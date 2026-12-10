@@ -9,3 +9,6 @@ out_demo/
 .pytest_cache/
 data/
 cache/
+
+# Local verification evidence
+.stroke-evidence/

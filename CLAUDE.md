@@ -56,3 +56,8 @@ Real clips live in `data/` (gitignored). If `data/` is empty, say so and work wi
 Docs, code comments and commit messages are in English. Short declarative sentences. No "crucial", "robust", "seamless", "leverage", "enhance". No em dashes.
 
 Reply to Bruce in Vietnamese unless he writes in English. Keep code terms in English.
+
+<!-- strokelab-harness:start -->
+## Quality-first autonomous workflow
+Apply `.claude/rules/stroke-routing.md` automatically; the user does not need to name skills. For nontrivial code work invoke P-Stack `poteto-mode` if installed, then apply the required StrokeLab skills at each gate. If a skill is unavailable, read its local SKILL.md or follow the documented fallback; never pretend it ran. Existing project docs remain authoritative for product and science. Use read-only independent reviewers on the exact candidate diff. Before declaring code complete, invoke `/verify` and `stroke-review`; before a PR, `stroke-ship`. Missing evidence is BLOCKED, not PASS. Never merge or push to main autonomously. Do not edit verification policy or thresholds to pass a gate. See `verification/README.md`.
+<!-- strokelab-harness:end -->
