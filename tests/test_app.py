@@ -22,6 +22,18 @@ def test_app_loads_with_history(tmp_path, monkeypatch):
     assert at.title[0].value == "Pool stroke analyzer"
 
 
+def test_history_with_one_session_shows_values_not_empty_charts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    raw, meta, _ = make_session([ShotSpec(), ShotSpec(elbow_drop_pre_px=15)], fps=120)
+    a = analyze_track(raw, meta, Config())
+    save_session("strokes.db", a.metrics, "synthetic.mp4", meta.fps, "right", ["hit", "miss"])
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    shown = {m.label: m.value for m in at.metric}
+    assert shown["elbow_drop_pre_contact_pct"] == f"{a.metrics['elbow_drop_pre_contact_pct'].median():.2f}"
+    assert shown["Hit rate"] == "50%"
+    assert any("One session so far" in c.value for c in at.caption)
+
+
 
 def no_arm_track(path, cfg, progress=None):
     raw, meta, _ = make_session([ShotSpec()], fps=120)

@@ -30,6 +30,20 @@ SHOW = {
     "tempo_ratio": "Back/forward time",
 }
 
+
+
+def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
+    """A line needs two points; with one value show it instead of an empty chart."""
+    values = per_session.dropna()
+    if len(values) > 1:
+        st.line_chart(values, y_label=label, x_label="Session")
+    elif len(values) == 1:
+        st.metric(label, fmt.format(values.iloc[0]))
+        st.caption("One session so far. Save more sessions to see a trend.")
+    else:
+        st.info(f"No {label} values yet.")
+
+
 st.set_page_config(page_title="Pool stroke analyzer", layout="wide")
 st.title("Pool stroke analyzer")
 
@@ -103,12 +117,12 @@ with tab_history:
     else:
         metric = st.selectbox("Metric", METRIC_COLUMNS, key="hist_metric")
         per_session = shots.groupby("created_at")[metric].median()
-        st.line_chart(per_session, y_label=metric, x_label="Session")
+        trend(per_session, metric)
         st.caption("Median of the final strokes in each session.")
         hits = shots.dropna(subset=["outcome"])
         if not hits.empty:
             rate = hits.groupby("created_at")["outcome"].apply(lambda s: (s == "hit").mean())
-            st.line_chart(rate, y_label="Hit rate", x_label="Session")
+            trend(rate, "Hit rate", "{:.0%}")
 
 with tab_insights:
     shots = load_shots(DB_PATH) if DB_PATH.exists() else pd.DataFrame()
