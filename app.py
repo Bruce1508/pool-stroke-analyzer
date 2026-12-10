@@ -5,7 +5,6 @@ Run with:  streamlit run app.py
 
 from __future__ import annotations
 
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -47,24 +46,24 @@ tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What ma
 with tab_analyze:
     upload = st.file_uploader("Session video", type=["mp4", "mov", "m4v", "avi"])
     if upload and st.button("Analyze", type="primary"):
-        st.session_state.pop("analysis", None)
-        work = Path(tempfile.mkdtemp())
-        video = work / upload.name
-        video.write_bytes(upload.getbuffer())
+        for key in ("analysis", "overlay", "video_name"):
+            st.session_state.pop(key, None)
         cfg = Config(arm=arm, model=model)
         bar = st.progress(0.0, text="Detecting pose")
         try:
-            a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
-            overlay = render_overlay(
-                a, video, work / "overlay.mp4",
-                progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
-            )
+            with tempfile.TemporaryDirectory() as work:
+                video = Path(work) / upload.name
+                video.write_bytes(upload.getbuffer())
+                a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
+                overlay = render_overlay(
+                    a, video, Path(work) / "overlay.mp4",
+                    progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
+                ).read_bytes()
         except VideoError as e:
-            shutil.rmtree(work)
             st.error(str(e).replace(str(video), upload.name))
         else:
             st.session_state["analysis"] = a
-            st.session_state["overlay"] = str(overlay)
+            st.session_state["overlay"] = overlay
             st.session_state["video_name"] = upload.name
         finally:
             bar.empty()

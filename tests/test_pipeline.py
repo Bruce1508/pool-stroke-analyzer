@@ -122,3 +122,16 @@ def test_backswing_and_tempo_without_a_pause(fps):
     assert m["pause_ms"] < 100
     assert 400 < m["backswing_ms"] < 800
     assert 3.0 < m["tempo_ratio"] < 5.0
+
+
+def test_overlay_of_unreadable_video_raises_and_cleans_up(tmp_path, monkeypatch):
+    import tempfile
+
+    from strokelab.render import render_overlay
+
+    (tmp_path / "tmp").mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
+    a, _ = run([GOOD], fps=30)
+    with pytest.raises(RuntimeError, match="No frames could be read"):
+        render_overlay(a, tmp_path / "missing.mp4", tmp_path / "overlay.mp4")
+    assert not list((tmp_path / "tmp").iterdir())
