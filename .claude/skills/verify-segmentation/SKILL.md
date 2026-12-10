@@ -21,11 +21,10 @@ Not covered: real MediaPipe tracks, camera angles other than the synthetic side 
 ```bash
 python -m pytest tests/test_segment_properties.py -q
 ```
-Under a minute. Expected today: `1 passed, 1 xfailed`. Add `--hypothesis-show-statistics` to see how many examples found strokes.
+Under a minute. Expected: `1 passed`. Add `--hypothesis-show-statistics` to see how many examples found strokes.
 
-## Known finding (2026-12-10)
-`test_pause_ends_before_forward_motion_starts` is `xfail(strict=True, raises=AssertionError)` and always runs the pinned counterexample `KNOWN`: one shot, zero pause, 30 fps, no noise, seed 0. Mechanism: the pause walk in `find_strokes` (`while pe < s and abs(vs[pe + 1]) < still`) stops at `pe == s` whenever the still-speed at `start` is below `still_speed`, and the stroke stores `pause_end = pe + 1 = start + 1`. Effect: `pause_ms` (`(pause_end - pause_start) * ms` in `strokelab/metrics.py`) is one frame too long, and the pause overlaps the first forward frame. The main test bounds the overshoot to one frame, so a larger regression still fails there. Fixing it is a product change that needs Bruce. When it is fixed the xfail turns into a failure (XPASS strict): remove the marker and fold the assertion back into the main test.
-
+## Past finding (fixed 2026-12-10)
+The pause walk in `find_strokes` could stop at `pe == s`, so `pause_end` was `start + 1` and `pause_ms` one frame long. `find_strokes` now clamps `pe` to `s - 1`. The counterexample `KNOWN` (one shot, zero pause, 30 fps, no noise, seed 0) runs on every test run through `@example(KNOWN)`.
 ## Reading a failure
 Hypothesis prints the smallest failing `session` tuple: `(shot specs, fps, noise, mirror, seed, dropout spans)`. Rebuild it in a REPL with `analyses(*session)` from the test module and print the strokes.
 - A real bug: the strokes violate the promise on a track that `make_session` can produce. Report it with the counterexample. Do not loosen the property.

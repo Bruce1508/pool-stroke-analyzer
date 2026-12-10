@@ -92,6 +92,8 @@ def find_strokes(kin: Kinematics, cfg: Config) -> list[Stroke]:
         else:
             pe = k0 - 1  # no still frame at the turnaround: zero pause
             ps = k0
+        # The pause ends before forward motion starts, even when the turnaround is at s.
+        pe = min(pe, s - 1)
         # Backswing start: walk back from the turnaround. The smoothed speed lags, so first
         # skip a few frames where it has not yet turned negative.
         bs = ps

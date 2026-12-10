@@ -1,6 +1,5 @@
 """Generated-input checks for stroke segmentation. See .claude/skills/verify-segmentation/SKILL.md."""
 import numpy as np
-import pytest
 from hypothesis import HealthCheck, event, example, given, settings
 from hypothesis import strategies as st
 
@@ -45,11 +44,15 @@ def analyses(shots, fps, noise, mirror, seed, gaps):
 
 sessions = st.tuples(st.lists(specs, min_size=1, max_size=3), st.sampled_from([30, 60, 120, 240]),
                      st.floats(0, 6), st.booleans(), st.integers(0, 2**16), dropouts)
+KNOWN = ([ShotSpec(practice_strokes=1, practice_amp_deg=12.0, practice_period_s=1.0, backswing_deg=5.0,
+                   backswing_s=1.0, pause_s=0.0, follow_deg=5.0, forward_s=0.5, hold_s=0.0,
+                   elbow_drop_pre_px=0.0, elbow_drop_post_px=0.0, head_lift_px=0.0)], 30, 0.0, False, 0, [])
 check = settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 
 
 @check
 @given(sessions)
+@example(KNOWN)
 def test_stroke_phases_are_ordered_and_shots_do_not_overlap(session):
     a, n = analyses(*session)
     if a is None:
@@ -70,26 +73,8 @@ def test_stroke_phases_are_ordered_and_shots_do_not_overlap(session):
         for stroke in shot.strokes:
             p = [getattr(stroke, name) for name in PHASE_NAMES]
             assert 0 <= p[0] and p[-1] < n, f"phase outside the clip: {p}, n={n}"
-            order = p[:2] + p[3:]  # pause_end vs start is the known finding below
-            assert order == sorted(order) and p[1] <= p[2] <= p[3] + 1, f"phases out of order: {dict(zip(PHASE_NAMES, p))}"
+            assert p == sorted(p), f"phases out of order: {dict(zip(PHASE_NAMES, p))}"
             assert stroke.start > prev_end, f"stroke starts at {stroke.start} before previous end {prev_end}"
             prev_end = stroke.end
     durations = a.metrics[["pause_ms", "backswing_ms", "forward_ms", "finish_hold_ms"]].to_numpy() if len(a.metrics) else np.zeros((0, 4))
     assert (durations >= 0).all() and np.isfinite(durations).all()
-
-
-KNOWN = ([ShotSpec(practice_strokes=1, practice_amp_deg=12.0, practice_period_s=1.0, backswing_deg=5.0,
-                   backswing_s=1.0, pause_s=0.0, follow_deg=5.0, forward_s=0.5, hold_s=0.0,
-                   elbow_drop_pre_px=0.0, elbow_drop_post_px=0.0, head_lift_px=0.0)], 30, 0.0, False, 0, [])
-
-
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="Finding 2026-12-10: segment.py pause walk lets pause_end = start + 1")
-@check
-@given(sessions)
-@example(KNOWN)
-def test_pause_ends_before_forward_motion_starts(session):
-    a, _ = analyses(*session)
-    for shot in a.shots if a else []:
-        for stroke in shot.strokes:
-            assert stroke.pause_end <= stroke.start, f"pause_end {stroke.pause_end} > start {stroke.start}"
