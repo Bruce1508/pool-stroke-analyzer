@@ -9,7 +9,7 @@ Status: v0. The pipeline is tested on synthetic strokes with known ground truth.
 1. **Pose.** MediaPipe Pose Landmarker gives shoulder, elbow, wrist, bridge wrist and head positions per frame.
 2. **Cleaning.** Low-confidence points are dropped, short gaps interpolated, signals smoothed (Savitzky-Golay).
 3. **Units.** Everything is divided by the upper-arm length measured in the same video, so results do not depend on camera distance. `% L` means percent of your upper arm.
-4. **Strokes.** Peaks in forward wrist speed mark strokes. Strokes inside one stretch of stance form a shot. The last one is the final stroke.
+4. **Strokes.** The stroke axis is the main direction of wrist motion relative to the shoulder. Peaks in wrist speed along that axis mark strokes. Strokes inside one stretch of stance form a shot. The fastest one is the final stroke; motion after it is ignored.
 5. **Contact.** Estimated as the centre of the peak-speed plateau. This is a proxy: pose alone cannot see the cue ball.
 6. **Metrics and flags.** Computed for the final stroke, checked against thresholds in `strokelab/config.py`.
 
@@ -18,7 +18,7 @@ Status: v0. The pipeline is tested on synthetic strokes with known ground truth.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest            # 11 tests, no video needed
+python -m pytest            # 12 tests, no video needed
 python -m strokelab demo    # synthetic clip -> out_demo/
 ```
 
@@ -55,6 +55,8 @@ streamlit run app.py
 Use the straight-in drill: cue ball on the head spot, shoot over the foot spot into the end rail, and see whether it comes back to the cue tip. Say "hit" or "miss" after each shot so the label is in the audio.
 
 ## Limitations
+
+First real clip (iPhone 14, 60 fps, handheld, camera behind and to the right of the player at about 45 degrees): the shot and the final stroke were found at the right time, but keypoint jitter was 4 to 5% L (median) and up to 20% L on single frames. Elbow, forearm and head metrics changed sign between two runs on the same clip. Pose-based metrics need the side view described above.
 
 - **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L the pause and finish-hold measurements break down. Run `jitter` before trusting anything.
 - **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 120 fps can shift the angle by several degrees.

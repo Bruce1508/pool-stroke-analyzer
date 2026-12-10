@@ -1,7 +1,9 @@
 """Find individual strokes and group them into shots.
 
 A shot is one visit to the table: some practice strokes, then the final stroke.
-The final stroke is the last stroke before the player stands up.
+The final stroke is the fastest stroke in the shot. Movement after it (getting up,
+adjusting) is ignored. This can pick the wrong stroke on very soft shots where a
+practice stroke is as fast as the real one.
 
 Contact with the cue ball is estimated as the frame of peak forward wrist speed.
 That is a proxy, not a measurement: pose alone cannot see the ball.
@@ -35,6 +37,7 @@ class Stroke:
 class Shot:
     index: int
     strokes: list[Stroke] = field(default_factory=list)
+    ignored_after: int = 0  # strokes detected after the final one, not analyzed
 
     @property
     def final(self) -> Stroke:
@@ -151,4 +154,8 @@ def group_shots(strokes: list[Stroke], kin: Kinematics, cfg: Config) -> list[Sho
             shots.append(Shot(index=len(shots) + 1))
         shots[-1].strokes.append(st)
         prev = st
+    for shot in shots:
+        fastest = int(np.argmax([x.peak_speed for x in shot.strokes]))
+        shot.ignored_after = len(shot.strokes) - fastest - 1
+        shot.strokes = shot.strokes[: fastest + 1]
     return shots

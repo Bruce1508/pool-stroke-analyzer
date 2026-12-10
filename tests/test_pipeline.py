@@ -70,3 +70,17 @@ def test_store_roundtrip_and_insights(tmp_path):
     res = metric_vs_outcome(shots)
     top = res.iloc[0]
     assert top["metric"] == "elbow_drop_pre_contact_pct" and top["r"] < -0.5
+
+
+def test_motion_after_the_final_stroke_is_ignored():
+    from strokelab.segment import Stroke, group_shots
+    from strokelab.signals import Kinematics
+
+    n = 1000
+    kin = Kinematics(L=100, sign=1, axis=np.array([1.0, 0.0]), u=np.zeros(n), v=np.zeros(n),
+                     v_still=np.zeros(n), head_y=np.zeros(n), down=np.ones(n, bool), fps=100)
+    mk = lambda c, speed: Stroke(c - 30, c - 20, c - 10, c - 5, c, c + 5, c + 10, speed, 0.5)
+    shots = group_shots([mk(100, 2.0), mk(200, 2.1), mk(300, 6.0), mk(400, 2.5)], kin, Config())
+    assert len(shots) == 1
+    assert shots[0].final.contact == 300
+    assert shots[0].practice_count == 2 and shots[0].ignored_after == 1

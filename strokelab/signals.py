@@ -60,6 +60,7 @@ class Kinematics:
 
     L: float  # upper arm length in pixels
     sign: int  # +1 if the player faces +x in the image, -1 otherwise
+    axis: np.ndarray  # unit vector of the stroke direction in the image
     u: np.ndarray  # grip wrist position along the stroke direction, relative to shoulder
     v: np.ndarray  # du/dt in L per second
     v_still: np.ndarray  # heavily smoothed du/dt, for deciding whether the arm is still
@@ -79,10 +80,30 @@ def kinematics(df: pd.DataFrame, fps: float, cfg: Config) -> Kinematics:
         raise ValueError("Shoulder and elbow were never detected. Check camera angle and arm setting.")
     L = float(np.nanmedian(upper))
 
-    facing = np.nanmedian(bx - wx)
-    sign = 1 if (np.isnan(facing) or facing >= 0) else -1
+    wy = df["wrist_y"].to_numpy()
+    by = df["bridge_wrist_y"].to_numpy()
+    with np.errstate(invalid="ignore"):
+        low_level = np.nanpercentile(sy, 90)
+        down = sy > low_level - cfg.down_margin * L
+    down &= ~np.isnan(sy)
 
-    u = sign * (wx - sx) / L
+    # Stroke axis: main direction of wrist motion relative to the shoulder while in stance.
+    # In a true side view this is close to horizontal; in an angled view it follows the cue.
+    rel = np.column_stack([wx - sx, wy - sy])
+    ok = down & ~np.isnan(rel).any(axis=1)
+    axis = np.array([1.0, 0.0])
+    if ok.sum() >= 10:
+        centered = rel[ok] - rel[ok].mean(axis=0)
+        axis = np.linalg.svd(centered, full_matrices=False)[2][0]
+    toward_bridge = np.array([np.nanmedian(bx - wx), np.nanmedian(by - wy)])
+    if not np.isnan(toward_bridge).any() and axis @ toward_bridge < 0:
+        axis = -axis
+    elif np.isnan(toward_bridge).any() and axis[0] < 0:
+        axis = -axis
+    sign = 1 if axis[0] >= 0 else -1
+
+    u = rel @ axis / L
+
     # Differentiating keypoints amplifies their jitter, so use a smoothed derivative.
     vwin = _odd(max(5, int(round(cfg.velocity_window_s * fps))))
     v = smooth(u, vwin, polyorder=2, deriv=1, delta=1.0 / fps)
@@ -94,11 +115,6 @@ def kinematics(df: pd.DataFrame, fps: float, cfg: Config) -> Kinematics:
         head_y = np.where(np.all(np.isnan(head), axis=1), np.nan, np.nanmean(head, axis=1))
     head_y = smooth(head_y, swin)  # head moves slowly, so smooth it hard
 
-    with np.errstate(invalid="ignore"):
-        low_level = np.nanpercentile(sy, 90)
-        down = sy > low_level - cfg.down_margin * L
-    down &= ~np.isnan(sy)
-
     return Kinematics(
-        L=L, sign=sign, u=u, v=v, v_still=v_still, head_y=head_y, down=down, fps=fps
+        L=L, sign=sign, axis=axis, u=u, v=v, v_still=v_still, head_y=head_y, down=down, fps=fps
     )
