@@ -1,0 +1,39 @@
+# Decisions
+
+One entry per decision. Add new entries at the bottom. Change status to "replaced by Dn" instead of deleting.
+
+## D1. License: Apache-2.0 (accepted, 2026-12-10)
+Same license as MediaPipe. Lets anyone use and modify the code, including commercially, with attribution and a patent grant. Not legal advice; chosen as the common default for ML tooling.
+
+## D2. Pose model: MediaPipe Pose Landmarker (accepted, 2026-12-10)
+Apache-2.0. Runs in Python and in the browser through `@mediapipe/tasks-vision` with the same model files. Gives 33 landmarks with a visibility score. Weak point: jitter on small or occluded arms. Alternatives are judged with the reliability harness, not by benchmark claims.
+
+## D3. No GPL or AGPL dependencies (accepted, 2026-12-10)
+Ultralytics states that use of its YOLO code or models requires either open-sourcing the whole project under AGPL-3.0 or buying an Enterprise License. That would force AGPL on everyone who reuses strokelab. MMPose, which includes RTMPose, is Apache-2.0 and is allowed. Check model weights' licenses separately from code licenses.
+
+## D4. Normalize lengths by upper-arm length in the same clip (accepted)
+Makes metrics independent of camera distance and resolution. Cost: L itself carries jitter, and a camera angle that foreshortens the upper arm changes every % L value. Report pixel L in every output so this is visible.
+
+## D5. Stroke axis from the main direction of wrist motion (accepted)
+Principal component of wrist minus shoulder during stance, oriented toward the bridge hand. Replaced "image x is forward", which failed on angled camera views (clip 1).
+
+## D6. Final stroke = fastest stroke in a shot (accepted)
+Replaced "last stroke before standing up", which picked post-shot movement on clip 1. Known failure: very soft shots. Revisit when contact comes from ball motion (D7).
+
+## D7. Contact = centre of the near-peak speed plateau, until ball detection exists (accepted, temporary)
+Pose cannot see the ball. Peak forward speed is close to contact for an accelerating stroke. Backlog B1-9 replaces it with cue ball motion where the ball is visible.
+
+## D8. Run pose in the browser for the public app (proposed)
+Video never leaves the device, no server cost, no storage of people's footage. Risk: speed on mid-range phones with 240 fps clips. Decide in Phase 3 from a measured benchmark: frames per second of pose on 3 devices.
+
+## D9. Compare players to themselves (accepted)
+No universal "correct stroke". Sensor products that enforce one ideal frustrate players with a pendulum stroke. Reports compare hits to misses and sessions to earlier sessions.
+
+## D10. Hide a metric rather than guess (accepted)
+When keypoint noise around a shot is above the limit, show "not measured" and why. A wrong number damages trust and can damage a stroke.
+
+## D11. Shared data is keypoints only, opt-in (proposed)
+If an open dataset is built (PRD R10), it stores keypoint CSVs and labels, never video or faces. Contributors opt in per session.
+
+## D12. Thresholds come from labeled data, not from guesses (accepted)
+Current flag thresholds in `config.py` are placeholders. Phase 2 sets them from at least 30 labeled shots per group. Until then flags are debug output only.

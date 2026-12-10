@@ -44,6 +44,9 @@ streamlit run app.py
 
 ## Filming
 
+Full protocol: [docs/RECORDING.md](docs/RECORDING.md). Short version:
+
+
 - Tripod, camera level with the table bed, on the side of your stroking arm, perpendicular to the cue line.
 - Whole upper body and arm in frame, as large as possible.
 - Slow motion, 120 or 240 fps. Under 100 fps the app warns that pause and contact timing are coarse.
@@ -68,24 +71,21 @@ Second clip (832x464, 60 fps, tripod-like view from the long rail, player small 
 
 ## Roadmap
 
-- [ ] Calibrate thresholds on real labeled sessions
-- [ ] Detect cue ball motion for true contact timing
-- [ ] Behind view: track coloured tape markers on the cue for straightness
-- [ ] Next.js + FastAPI front end
+Current phase: measure correctly. See [ROADMAP.md](ROADMAP.md).
 
-## Layout
+## Docs
 
-```
-strokelab/
-  pose.py       video -> keypoints (MediaPipe)
-  signals.py    cleaning, smoothing, forward position and speed
-  segment.py    strokes and shots
-  metrics.py    per-shot metrics and flags
-  pipeline.py   end to end
-  render.py     overlay video, charts
-  store.py      SQLite history, metric vs outcome
-  synthetic.py  stick-figure strokes with ground truth, for tests
-  cli.py        command line
-app.py          Streamlit UI
-tests/
-```
+- [PRD.md](PRD.md): what the product is, who it is for, requirements
+- [ROADMAP.md](ROADMAP.md): phases and exit checks
+- [docs/BACKLOG.md](docs/BACKLOG.md): next tasks with acceptance criteria
+- [docs/RECORDING.md](docs/RECORDING.md): how to film a session
+- [docs/METRICS.md](docs/METRICS.md): metric definitions and their reliability status
+- [docs/RELIABILITY.md](docs/RELIABILITY.md): how metrics are tested for repeatability
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md)
+- [CLAUDE.md](CLAUDE.md): instructions for AI coding agents
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
+
+Module layout: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
