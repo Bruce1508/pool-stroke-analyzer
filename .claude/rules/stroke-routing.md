@@ -1,6 +1,6 @@
 # Automatic routing (always loaded)
 
-For every engineering request classify intent and risk from the actual requested behavior, files and diff. Do not require slash commands. Invoke named skills with the Skill tool when available, using their actual listed names (plugins may be namespaced); otherwise read the local skill file. A missing upstream plugin is a disclosed fallback, not a reason to skip local gates. P-Stack `poteto-mode` owns its playbook; do not run a second general orchestration loop. Local skills are project-specific gates, not competing orchestration.
+For every engineering request classify intent and risk from the actual requested behavior, files and diff. Do not require slash commands. Invoke named skills with the Skill tool when available, using their actual listed names (plugins may be namespaced); otherwise read the local skill file. A missing upstream plugin is a disclosed fallback, not a reason to skip local gates. When Bruce runs `/pstack:poteto-mode`, it owns its playbook; do not run a second general orchestration loop. Local skills are project-specific gates, not competing orchestration.
 
 | Intent | Required route |
 |---|---|

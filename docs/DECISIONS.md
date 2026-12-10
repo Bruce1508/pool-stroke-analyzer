@@ -37,3 +37,6 @@ If an open dataset is built (PRD R10), it stores keypoint CSVs and labels, never
 
 ## D12. Thresholds come from labeled data, not from guesses (accepted)
 Current flag thresholds in `config.py` are placeholders. Phase 2 sets them from at least 30 labeled shots per group. Until then flags are debug output only.
+
+## D13. Harness names only skills Claude can invoke (proposed, 2026-12-10)
+The stroke skills own every automatic gate. They name upstream skills only when Claude can invoke them, written as `plugin:name`. Almost all P-Stack skills are slash-only, so they run when Bruce types them. `tests/test_harness.py` enforces this against the local plugin registry and skips where the registry or plugins are missing, as in CI.
