@@ -40,3 +40,6 @@ Current flag thresholds in `config.py` are placeholders. Phase 2 sets them from 
 
 ## D13. Harness names only skills Claude can invoke (proposed, 2026-12-10)
 The stroke skills own every automatic gate. They name upstream skills only when Claude can invoke them, written as `plugin:name`. Almost all P-Stack skills are slash-only, so they run when Bruce types them. `tests/test_harness.py` enforces this against the local plugin registry and skips where the registry or plugins are missing, as in CI.
+
+## D14. Hypothesis for generated-input checks (proposed, 2026-12-10)
+Segmentation promises phase order on every input, and fixed synthetic clips cannot show that. `tests/test_segment_properties.py` uses Hypothesis (MPL-2.0; its dependency sortedcontainers is Apache-2.0) to generate tracks for the real pipeline. No verifier runs on numpy and scipy code, so the check is bounded, not a proof. See `.claude/skills/verify-segmentation/SKILL.md`.

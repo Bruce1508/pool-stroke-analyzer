@@ -7,3 +7,4 @@ matplotlib>=3.8
 streamlit>=1.40
 imageio-ffmpeg>=0.5
 pytest>=8
+hypothesis>=6.100
