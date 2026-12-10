@@ -43,3 +43,6 @@ The stroke skills own every automatic gate. They name upstream skills only when 
 
 ## D14. Hypothesis for generated-input checks (accepted, 2026-12-10)
 Segmentation promises phase order on every input, and fixed synthetic clips cannot show that. `tests/test_segment_properties.py` uses Hypothesis (MPL-2.0; its dependency sortedcontainers is Apache-2.0) to generate tracks for the real pipeline. No verifier runs on numpy and scipy code, so the check is bounded, not a proof. See `.claude/skills/verify-segmentation/SKILL.md`.
+
+## D15. GitHub Issues track status, BACKLOG sets order (proposed, 2026-12-10)
+Each roadmap phase is a GitHub milestone with objective, scope, exit criteria and verification. Issues hold acceptance criteria, native dependencies and sub-issues. BACKLOG.md keeps the order and links each task to its issue; ROADMAP.md keeps phases and exit checks. A milestone closes when its exit check passes, not when its issues close. Phase 5 has no milestone until the pilot picks its scope. The FastAPI backend issue (#19) was closed because it conflicts with PRD principle 5 and the Phase 3 plan.

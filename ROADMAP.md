@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: **Phase 1**. Next tasks: [docs/BACKLOG.md](docs/BACKLOG.md).
+Current phase: **Phase 1**. Next tasks: [docs/BACKLOG.md](docs/BACKLOG.md). Task status: [GitHub milestones](https://github.com/Bruce1508/pool-stroke-analyzer/milestones), one per phase.
 
 Dates assume part-time work (school plus a part-time job). A phase ends when its exit check passes, not when its date passes.
 
