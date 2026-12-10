@@ -5,6 +5,7 @@ Run with:  streamlit run app.py
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import streamlit as st
 from strokelab.config import Config
 from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS
 from strokelab.pipeline import analyze_video
+from strokelab.pose import VideoError
 from strokelab.render import plot_shot, render_overlay
 from strokelab.store import load_shots, metric_vs_outcome, save_session
 
@@ -45,20 +47,27 @@ tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What ma
 with tab_analyze:
     upload = st.file_uploader("Session video", type=["mp4", "mov", "m4v", "avi"])
     if upload and st.button("Analyze", type="primary"):
+        st.session_state.pop("analysis", None)
         work = Path(tempfile.mkdtemp())
         video = work / upload.name
         video.write_bytes(upload.getbuffer())
         cfg = Config(arm=arm, model=model)
         bar = st.progress(0.0, text="Detecting pose")
-        a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
-        overlay = render_overlay(
-            a, video, work / "overlay.mp4",
-            progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
-        )
-        bar.empty()
-        st.session_state["analysis"] = a
-        st.session_state["overlay"] = str(overlay)
-        st.session_state["video_name"] = upload.name
+        try:
+            a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
+            overlay = render_overlay(
+                a, video, work / "overlay.mp4",
+                progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
+            )
+        except VideoError as e:
+            shutil.rmtree(work)
+            st.error(str(e).replace(str(video), upload.name))
+        else:
+            st.session_state["analysis"] = a
+            st.session_state["overlay"] = str(overlay)
+            st.session_state["video_name"] = upload.name
+        finally:
+            bar.empty()
 
     a = st.session_state.get("analysis")
     if a is not None:

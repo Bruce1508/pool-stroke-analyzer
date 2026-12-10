@@ -126,9 +126,10 @@ def jitter_report(video: Path, cfg: Config) -> None:
     import numpy as np
 
     from .pose import extract_track
+    from .signals import upper_arm_length
 
     raw, meta = extract_track(video, cfg, _progress("Pose"))
-    L = float(np.nanmedian(np.hypot(raw["elbow_x"] - raw["shoulder_x"], raw["elbow_y"] - raw["shoulder_y"])))
+    L = upper_arm_length(raw)
     print(f"{meta.n_frames} frames at {meta.fps:.0f} fps, upper arm = {L:.0f} px")
     print(f"{'point':<14}{'seen':>6}{'std px':>9}{'std % L':>9}")
     for p in ("shoulder", "elbow", "wrist", "nose", "ear"):

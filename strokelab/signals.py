@@ -9,7 +9,15 @@ import pandas as pd
 from scipy.signal import savgol_filter
 
 from .config import Config
-from .pose import POINTS
+from .pose import POINTS, VideoError
+
+
+def upper_arm_length(df: pd.DataFrame) -> float:
+    """Median shoulder-elbow distance in pixels. Raises VideoError when the arm is never seen."""
+    upper = np.hypot(df["elbow_x"] - df["shoulder_x"], df["elbow_y"] - df["shoulder_y"])
+    if upper.isna().all():
+        raise VideoError("Shoulder and elbow were never detected. Check camera angle and arm setting.")
+    return float(np.nanmedian(upper))
 
 
 def _odd(n: int) -> int:
@@ -71,14 +79,10 @@ class Kinematics:
 
 def kinematics(df: pd.DataFrame, fps: float, cfg: Config) -> Kinematics:
     sx, sy = df["shoulder_x"].to_numpy(), df["shoulder_y"].to_numpy()
-    ex, ey = df["elbow_x"].to_numpy(), df["elbow_y"].to_numpy()
     wx = df["wrist_x"].to_numpy()
     bx = df["bridge_wrist_x"].to_numpy()
 
-    upper = np.hypot(ex - sx, ey - sy)
-    if np.all(np.isnan(upper)):
-        raise ValueError("Shoulder and elbow were never detected. Check camera angle and arm setting.")
-    L = float(np.nanmedian(upper))
+    L = upper_arm_length(df)
 
     wy = df["wrist_y"].to_numpy()
     by = df["bridge_wrist_y"].to_numpy()

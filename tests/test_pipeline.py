@@ -1,9 +1,15 @@
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
+from strokelab.cli import main
 from strokelab.config import Config
 from strokelab.pipeline import analyze_track
+from strokelab.pose import VideoError
 from strokelab.store import load_shots, metric_vs_outcome, save_session
 from strokelab.synthetic import ShotSpec, make_session
 
@@ -50,8 +56,30 @@ def test_low_fps_warns():
 def test_missing_arm_is_reported_not_crashing():
     raw, meta, _ = make_session([GOOD], fps=120)
     raw.loc[:, ["elbow_vis", "wrist_vis"]] = 0.0
-    with pytest.raises(ValueError):
+    with pytest.raises(VideoError, match="never detected"):
         analyze_track(raw, meta, Config())
+
+
+def test_cli_reports_unreadable_video_without_traceback(tmp_path):
+    clip = tmp_path / "corrupt.mp4"
+    clip.write_bytes(b"not a video" * 100)
+    proc = subprocess.run(
+        [sys.executable, "-m", "strokelab", "analyze", str(clip), "--out", str(tmp_path / "out")],
+        capture_output=True, text=True, timeout=120, cwd=Path(__file__).resolve().parents[1],
+    )
+    assert proc.returncode == 1
+    assert proc.stderr.strip().splitlines()[-1] == f"strokelab: Cannot open video: {clip}"
+    assert "Traceback" not in proc.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_jitter_rejects_clip_without_arm(monkeypatch, capsys):
+    raw, meta, _ = make_session([GOOD], fps=120)
+    raw[["shoulder_x", "shoulder_y", "elbow_x", "elbow_y"]] = np.nan
+    monkeypatch.setattr("strokelab.pose.extract_track", lambda video, cfg, progress=None: (raw, meta))
+    with pytest.raises(VideoError, match="never detected"):
+        main(["jitter", "still.mp4"])
+    assert "nan" not in capsys.readouterr().out
 
 
 def test_store_roundtrip_and_insights(tmp_path):

@@ -1,3 +1,7 @@
 from .cli import main
+from .pose import VideoError
 
-main()
+try:
+    main()
+except VideoError as e:
+    raise SystemExit(f"strokelab: {e}")
