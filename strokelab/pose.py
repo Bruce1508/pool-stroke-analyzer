@@ -32,6 +32,10 @@ MODEL_URL = (
 )
 
 
+class VideoError(ValueError):
+    """The video cannot be analyzed. The message is written for the user."""
+
+
 @dataclass
 class VideoMeta:
     path: str
@@ -100,7 +104,7 @@ def extract_track(
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
-        raise ValueError(f"Cannot open video: {video_path}")
+        raise VideoError(f"Cannot open video: {video_path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
 
@@ -148,6 +152,8 @@ def extract_track(
                 progress(i, max(n_frames, i))
     cap.release()
     if not rows:
-        raise ValueError("Video has no readable frames")
+        raise VideoError("Video has no readable frames")
+    if progress:
+        progress(i, i)
     meta = VideoMeta(str(video_path), float(fps), width, height, len(rows))
     return pd.DataFrame(rows), meta

@@ -3,7 +3,7 @@ name: stroke-e2e-tester
 description: "Drive approved local real app via available browser tools or deterministic Playwright scripts, collect screenshots, console and outcomes. If browser unavailable report BLOCKED; no source edits or production access."
 model: sonnet
 effort: high
-tools: Read, Grep, Glob, Bash, mcp__playwright__*
+tools: Read, Grep, Glob, Bash, mcp__playwright__*, mcp__plugin_playwright_playwright__*
 ---
 # Role
 Drive approved local real app via available browser tools or deterministic Playwright scripts, collect screenshots, console and outcomes. If browser unavailable report BLOCKED; no source edits or production access.

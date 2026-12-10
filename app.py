@@ -14,6 +14,7 @@ import streamlit as st
 from strokelab.config import Config
 from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS
 from strokelab.pipeline import analyze_video
+from strokelab.pose import VideoError
 from strokelab.render import plot_shot, render_overlay
 from strokelab.store import load_shots, metric_vs_outcome, save_session
 
@@ -28,6 +29,19 @@ SHOW = {
     "finish_hold_ms": "Finish hold (ms)",
     "tempo_ratio": "Back/forward time",
 }
+
+
+def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
+    """A line needs two points; with one value show it instead of an empty chart."""
+    values = per_session.dropna()
+    if len(values) > 1:
+        st.line_chart(values, y_label=label, x_label="Session")
+    elif len(values) == 1:
+        st.metric(label, fmt.format(values.iloc[0]))
+        st.caption("Only one session has a value so far. Save more sessions to see a trend.")
+    else:
+        st.info(f"No {label} values yet.")
+
 
 st.set_page_config(page_title="Pool stroke analyzer", layout="wide")
 st.title("Pool stroke analyzer")
@@ -45,20 +59,27 @@ tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What ma
 with tab_analyze:
     upload = st.file_uploader("Session video", type=["mp4", "mov", "m4v", "avi"])
     if upload and st.button("Analyze", type="primary"):
-        work = Path(tempfile.mkdtemp())
-        video = work / upload.name
-        video.write_bytes(upload.getbuffer())
+        for key in ("analysis", "overlay", "video_name"):
+            st.session_state.pop(key, None)
         cfg = Config(arm=arm, model=model)
         bar = st.progress(0.0, text="Detecting pose")
-        a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
-        overlay = render_overlay(
-            a, video, work / "overlay.mp4",
-            progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
-        )
-        bar.empty()
-        st.session_state["analysis"] = a
-        st.session_state["overlay"] = str(overlay)
-        st.session_state["video_name"] = upload.name
+        try:
+            with tempfile.TemporaryDirectory() as work:
+                video = Path(work) / upload.name
+                video.write_bytes(upload.getbuffer())
+                a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
+                overlay = render_overlay(
+                    a, video, Path(work) / "overlay.mp4",
+                    progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
+                ).read_bytes()
+        except VideoError as e:
+            st.error(str(e).replace(str(video), upload.name))
+        else:
+            st.session_state["analysis"] = a
+            st.session_state["overlay"] = overlay
+            st.session_state["video_name"] = upload.name
+        finally:
+            bar.empty()
 
     a = st.session_state.get("analysis")
     if a is not None:
@@ -95,12 +116,12 @@ with tab_history:
     else:
         metric = st.selectbox("Metric", METRIC_COLUMNS, key="hist_metric")
         per_session = shots.groupby("created_at")[metric].median()
-        st.line_chart(per_session, y_label=metric, x_label="Session")
+        trend(per_session, metric)
         st.caption("Median of the final strokes in each session.")
         hits = shots.dropna(subset=["outcome"])
         if not hits.empty:
             rate = hits.groupby("created_at")["outcome"].apply(lambda s: (s == "hit").mean())
-            st.line_chart(rate, y_label="Hit rate", x_label="Session")
+            trend(rate, "Hit rate", "{:.0%}")
 
 with tab_insights:
     shots = load_shots(DB_PATH) if DB_PATH.exists() else pd.DataFrame()

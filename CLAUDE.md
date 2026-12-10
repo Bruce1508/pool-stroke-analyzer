@@ -57,7 +57,21 @@ Docs, code comments and commit messages are in English. Short declarative senten
 
 Reply to Bruce in Vietnamese unless he writes in English. Keep code terms in English.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on Bruce1508/pool-stroke-analyzer; `docs/BACKLOG.md` still sets the order. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` (created lazily) and `docs/DECISIONS.md` as the decision log. See `docs/agents/domain.md`.
+
 <!-- strokelab-harness:start -->
 ## Quality-first autonomous workflow
-Apply `.claude/rules/stroke-routing.md` automatically; the user does not need to name skills. For nontrivial code work invoke P-Stack `poteto-mode` if installed, then apply the required StrokeLab skills at each gate. If a skill is unavailable, read its local SKILL.md or follow the documented fallback; never pretend it ran. Existing project docs remain authoritative for product and science. Use read-only independent reviewers on the exact candidate diff. Before declaring code complete, invoke `/verify` and `stroke-review`; before a PR, `stroke-ship`. Missing evidence is BLOCKED, not PASS. Never merge or push to main autonomously. Do not edit verification policy or thresholds to pass a gate. See `verification/README.md`.
+Apply `.claude/rules/stroke-routing.md` automatically; the user does not need to name skills. Apply the required StrokeLab skills at each gate. P-Stack skills, and Matt Pocock skills that only a user can start, run only when Bruce types them (for example `/pstack:poteto-mode`); do not plan around them. If a skill is unavailable, read its local SKILL.md or follow the documented fallback; never pretend it ran. Existing project docs remain authoritative for product and science. Use read-only independent reviewers on the exact candidate diff. Before declaring code complete, invoke `/verify` and `stroke-review`; before a PR, `stroke-ship`. Missing evidence is BLOCKED, not PASS. Never merge or push to main autonomously. Do not edit verification policy or thresholds to pass a gate. See `verification/README.md`.
 <!-- strokelab-harness:end -->

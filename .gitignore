@@ -12,3 +12,6 @@ cache/
 
 # Local verification evidence
 .stroke-evidence/
+.playwright-mcp/
+.hypothesis/
+.DS_Store

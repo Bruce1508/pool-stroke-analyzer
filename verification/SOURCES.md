@@ -11,4 +11,4 @@ Primary documentation consulted:
 - Browser: https://github.com/microsoft/playwright-mcp ; https://code.claude.com/docs/en/chrome .
 - Branch protections: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches .
 
-Project-specific files are original instructions inspired by these sources, not verbatim upstream copies. Recheck upstream versions before enabling automatic updates; use actual installed skill names. No source checkout, real app run, dataset or Claude account was available to validate integration here.
+Project-specific files are original instructions inspired by these sources, not verbatim upstream copies. Recheck upstream versions before enabling automatic updates; use actual installed skill names. The original harness was written without a checkout or app run; the 2026-12-10 audit later ran the app, a real clip and activation evals (see docs/AGENT-HARNESS.md).
