@@ -84,3 +84,13 @@ def test_motion_after_the_final_stroke_is_ignored():
     assert len(shots) == 1
     assert shots[0].final.contact == 300
     assert shots[0].practice_count == 2 and shots[0].ignored_after == 1
+
+
+@pytest.mark.parametrize("fps", [240, 60])
+def test_backswing_and_tempo_without_a_pause(fps):
+    # Truth: 600 ms backswing and 150 ms from forward start to contact, so tempo about 4.
+    a, _ = run([ShotSpec(practice_strokes=2, pause_s=0.0)], fps=fps, noise_px=1.0)
+    m = a.metrics.iloc[0]
+    assert m["pause_ms"] < 100
+    assert 400 < m["backswing_ms"] < 800
+    assert 3.0 < m["tempo_ratio"] < 5.0
