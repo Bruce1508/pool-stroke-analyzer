@@ -1,0 +1,8 @@
+[project]
+name = "strokelab"
+version = "0.1.0"
+description = "Pool stroke analysis from side-view video"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

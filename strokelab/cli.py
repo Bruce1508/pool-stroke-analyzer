@@ -1,0 +1,139 @@
+"""Command line entry points.
+
+    python -m strokelab analyze clip.mp4 --arm right --out out/
+    python -m strokelab demo --out out/            (synthetic clip, no camera needed)
+    python -m strokelab insights strokes.db
+    python -m strokelab jitter still.mp4 --arm right   (hold still in stance for 5 s)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from .config import Config
+from .metrics import FLAG_TEXT
+from .pipeline import Analysis, analyze_track, analyze_video
+from .store import load_shots, metric_vs_outcome, save_session
+
+
+def _progress(label: str):
+    def cb(i: int, n: int) -> None:
+        sys.stderr.write(f"\r{label}: {i}/{n} frames")
+        if i >= n:
+            sys.stderr.write("\n")
+    return cb
+
+
+def write_outputs(a: Analysis, video: Path, out: Path, playback_fps: float | None) -> None:
+    from .render import plot_shot, render_overlay
+
+    out.mkdir(parents=True, exist_ok=True)
+    a.raw.to_csv(out / "keypoints_raw.csv", index=False)
+    a.metrics.to_csv(out / "shots.csv", index=False)
+    (out / "config.json").write_text(json.dumps(a.cfg.to_dict(), indent=2))
+    for shot in a.shots:
+        fig = plot_shot(a, shot.index)
+        fig.savefig(out / f"shot_{shot.index:02d}.png", dpi=120)
+    render_overlay(a, video, out / "overlay.mp4", playback_fps, progress=_progress("Rendering"))
+
+
+def print_summary(a: Analysis) -> None:
+    for w in a.warnings:
+        print(f"WARNING: {w}")
+    print(f"{len(a.shots)} shot(s) found. Upper arm = {a.kin.L:.0f} px.")
+    cols = ["shot", "practice_strokes", "elbow_drop_pre_contact_pct", "forearm_angle_contact_deg",
+            "head_lift_pct", "pause_ms", "finish_hold_ms", "tempo_ratio"]
+    if not a.metrics.empty:
+        with pd.option_context("display.width", 200, "display.max_columns", 20):
+            print(a.metrics[cols].round(1).to_string(index=False))
+        for _, m in a.metrics.iterrows():
+            text = ", ".join(FLAG_TEXT[f] for f in m["flags"]) or "no flags"
+            print(f"  shot {m['shot']}: {text}")
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="strokelab")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    an = sub.add_parser("analyze", help="analyze a side-view video")
+    an.add_argument("video", type=Path)
+    an.add_argument("--arm", choices=["right", "left"], default="right")
+    an.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    an.add_argument("--out", type=Path, default=Path("out"))
+    an.add_argument("--playback-fps", type=float, default=30.0,
+                    help="fps of the overlay video; 30 on a 240 fps clip = 8x slow motion")
+    an.add_argument("--db", type=Path, help="also save shots to this SQLite file")
+    an.add_argument("--outcomes", help="comma list of hit/miss per shot, e.g. hit,miss,hit")
+
+    de = sub.add_parser("demo", help="run on a synthetic clip, no camera needed")
+    de.add_argument("--out", type=Path, default=Path("out_demo"))
+
+    ins = sub.add_parser("insights", help="which metrics separate hits from misses")
+    ins.add_argument("db", type=Path)
+
+    ji = sub.add_parser("jitter", help="measure keypoint noise on a clip where you hold still")
+    ji.add_argument("video", type=Path)
+    ji.add_argument("--arm", choices=["right", "left"], default="right")
+    ji.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+
+    args = ap.parse_args(argv)
+
+    if args.cmd == "analyze":
+        cfg = Config(arm=args.arm, model=args.model)
+        a = analyze_video(args.video, cfg, _progress("Pose"))
+        print_summary(a)
+        write_outputs(a, args.video, args.out, args.playback_fps)
+        if args.db:
+            outcomes = args.outcomes.split(",") if args.outcomes else None
+            sid = save_session(args.db, a.metrics, args.video.name, a.meta.fps, cfg.arm, outcomes)
+            print(f"Saved as session {sid} in {args.db}")
+        print(f"Outputs in {args.out}/")
+
+    elif args.cmd == "demo":
+        from .synthetic import ShotSpec, make_session, render_video
+
+        good = ShotSpec(practice_strokes=2)
+        bad = ShotSpec(practice_strokes=3, pause_s=0.0, elbow_drop_pre_px=15, head_lift_px=12, hold_s=0.1)
+        raw, meta, _ = make_session([good, bad], fps=120, noise_px=1.5)
+        args.out.mkdir(parents=True, exist_ok=True)
+        video = args.out / "synthetic.mp4"
+        render_video(raw, meta, str(video))
+        meta.path = str(video)
+        a = analyze_track(raw, meta, Config())
+        print_summary(a)
+        write_outputs(a, video, args.out, 30.0)
+        print(f"Outputs in {args.out}/")
+
+    elif args.cmd == "insights":
+        res = metric_vs_outcome(load_shots(args.db))
+        if res.empty:
+            print("No labeled shots yet.")
+        else:
+            print(res.round(3).to_string(index=False))
+            print("\nPositive r: larger values go with hits. Under ~30 shots per group, treat as hints.")
+
+    elif args.cmd == "jitter":
+        jitter_report(args.video, Config(arm=args.arm, model=args.model))
+
+
+def jitter_report(video: Path, cfg: Config) -> None:
+    """Keypoint noise while the player holds still. This sets the floor for every metric."""
+    import numpy as np
+
+    from .pose import extract_track
+
+    raw, meta = extract_track(video, cfg, _progress("Pose"))
+    L = float(np.nanmedian(np.hypot(raw["elbow_x"] - raw["shoulder_x"], raw["elbow_y"] - raw["shoulder_y"])))
+    print(f"{meta.n_frames} frames at {meta.fps:.0f} fps, upper arm = {L:.0f} px")
+    print(f"{'point':<14}{'seen':>6}{'std px':>9}{'std % L':>9}")
+    for p in ("shoulder", "elbow", "wrist", "nose", "ear"):
+        ok = raw[f"{p}_vis"] >= cfg.min_visibility
+        xy = raw.loc[ok, [f"{p}_x", f"{p}_y"]].to_numpy()
+        sd = float(np.sqrt(np.nanmean(np.nanvar(xy, axis=0)))) if len(xy) > 1 else float("nan")
+        print(f"{p:<14}{ok.mean():>6.0%}{sd:>9.1f}{sd / L * 100:>9.1f}")
+    print("Rule of thumb: elbow and wrist under ~1.5% L is good. Over ~3% L, timing metrics get unreliable.")

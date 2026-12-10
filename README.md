@@ -1,0 +1,87 @@
+# Pool stroke analyzer
+
+Analyzes a pool player's stroke from a side-view phone video. It finds each shot, separates practice strokes from the final stroke, and measures the final stroke: elbow drop before contact, forearm angle at contact, head movement, pause at the back, finish hold and tempo. You label shots as hit or miss, and the app shows which metrics actually separate your hits from your misses.
+
+Status: v0. The pipeline is tested on synthetic strokes with known ground truth. Thresholds are not yet calibrated on real footage.
+
+## How it works
+
+1. **Pose.** MediaPipe Pose Landmarker gives shoulder, elbow, wrist, bridge wrist and head positions per frame.
+2. **Cleaning.** Low-confidence points are dropped, short gaps interpolated, signals smoothed (Savitzky-Golay).
+3. **Units.** Everything is divided by the upper-arm length measured in the same video, so results do not depend on camera distance. `% L` means percent of your upper arm.
+4. **Strokes.** Peaks in forward wrist speed mark strokes. Strokes inside one stretch of stance form a shot. The last one is the final stroke.
+5. **Contact.** Estimated as the centre of the peak-speed plateau. This is a proxy: pose alone cannot see the cue ball.
+6. **Metrics and flags.** Computed for the final stroke, checked against thresholds in `strokelab/config.py`.
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest            # 11 tests, no video needed
+python -m strokelab demo    # synthetic clip -> out_demo/
+```
+
+The pose model (about 9 MB) downloads to `~/.cache/strokelab` on first use.
+
+## Use
+
+```bash
+# 1. Measure keypoint noise first: get down in stance and hold still for 5 s.
+python -m strokelab jitter still.mp4 --arm right
+
+# 2. Analyze a session
+python -m strokelab analyze session.mp4 --arm right --db strokes.db --outcomes hit,miss,hit
+
+# 3. After enough labeled shots
+python -m strokelab insights strokes.db
+
+# Or the UI
+streamlit run app.py
+```
+
+`analyze` writes `overlay.mp4` (slow motion with the arm and phases drawn on), `shots.csv`, a chart per shot and the raw keypoints.
+
+## Filming
+
+- Tripod, camera level with the table bed, on the side of your stroking arm, perpendicular to the cue line.
+- Whole upper body and arm in frame, as large as possible.
+- Slow motion, 120 or 240 fps. Under 100 fps the app warns that pause and contact timing are coarse.
+- Mark the tripod position on the floor so sessions are comparable.
+- One player in frame if possible. The largest detected person is used.
+
+## Getting labels
+
+Use the straight-in drill: cue ball on the head spot, shoot over the foot spot into the end rail, and see whether it comes back to the cue tip. Say "hit" or "miss" after each shot so the label is in the audio.
+
+## Limitations
+
+- **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L the pause and finish-hold measurements break down. Run `jitter` before trusting anything.
+- **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 120 fps can shift the angle by several degrees.
+- **Side view only.** Cue straightness (side-to-side deviation) needs a view from behind and cue tracking. Not built yet.
+- **Thresholds are guesses.** Calibrate them on your own labeled shots.
+- **Thresholds from one player** do not transfer to another.
+
+## Roadmap
+
+- [ ] Calibrate thresholds on real labeled sessions
+- [ ] Detect cue ball motion for true contact timing
+- [ ] Behind view: track coloured tape markers on the cue for straightness
+- [ ] Next.js + FastAPI front end
+
+## Layout
+
+```
+strokelab/
+  pose.py       video -> keypoints (MediaPipe)
+  signals.py    cleaning, smoothing, forward position and speed
+  segment.py    strokes and shots
+  metrics.py    per-shot metrics and flags
+  pipeline.py   end to end
+  render.py     overlay video, charts
+  store.py      SQLite history, metric vs outcome
+  synthetic.py  stick-figure strokes with ground truth, for tests
+  cli.py        command line
+app.py          Streamlit UI
+tests/
+```
