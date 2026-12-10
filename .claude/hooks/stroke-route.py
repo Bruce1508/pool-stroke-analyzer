@@ -16,12 +16,15 @@ ROUTES = [
     (r"\b(refactor\w*|clean ?up|duplicat\w*|simplif\w*)\b", "stroke-implement, then stroke-unslop and stroke-review"),
     (r"\b(add|implement|build|support|feature|export)\b", "stroke-design if behavior is ambiguous, then stroke-plan and stroke-implement"),
 ]
-QUESTION = r"^\s*(what|why|how|where|which|who|explain|does)\b(?!.*\b(fix|change|add|implement|refactor|remove)\b)"
+QUESTION = re.compile(
+    r"^\s*(what|why|how|where|which|who|explain|does|do|is|are|can|could|should|would)\b(?!['’])"
+    r"(?!.*\b(fix|change|add|implement|refactor|remove|update|rename|delete|make|write|create|clean|simplif|review|merge|ship|patch)\w*)",
+    re.I | re.S)
 
 
 def context(prompt: str) -> str:
     # Harness payloads are not requests; questions stay read-only.
-    if re.search(r"<(task-notification|agent-message)\b", prompt) or re.match(QUESTION, prompt, re.I):
+    if re.search(r"<(task-notification|agent-message)\b", prompt) or QUESTION.match(prompt):
         return BASE
     for pattern, route in ROUTES:
         if re.search(pattern, prompt, re.I):

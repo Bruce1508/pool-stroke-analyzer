@@ -31,7 +31,6 @@ SHOW = {
 }
 
 
-
 def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
     """A line needs two points; with one value show it instead of an empty chart."""
     values = per_session.dropna()
@@ -39,7 +38,7 @@ def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
         st.line_chart(values, y_label=label, x_label="Session")
     elif len(values) == 1:
         st.metric(label, fmt.format(values.iloc[0]))
-        st.caption("One session so far. Save more sessions to see a trend.")
+        st.caption("Only one session has a value so far. Save more sessions to see a trend.")
     else:
         st.info(f"No {label} values yet.")
 

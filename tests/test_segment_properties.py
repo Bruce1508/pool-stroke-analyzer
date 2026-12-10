@@ -69,12 +69,11 @@ def test_stroke_phases_are_ordered_and_shots_do_not_overlap(session):
         assert shot.final.peak_speed == max(s.peak_speed for s in taken), "final stroke is not the fastest in its shot"
     assert i == len(found), "group_shots lost strokes"
     prev_end = -1
-    for shot in a.shots:
-        for stroke in shot.strokes:
-            p = [getattr(stroke, name) for name in PHASE_NAMES]
-            assert 0 <= p[0] and p[-1] < n, f"phase outside the clip: {p}, n={n}"
-            assert p == sorted(p), f"phases out of order: {dict(zip(PHASE_NAMES, p))}"
-            assert stroke.start > prev_end, f"stroke starts at {stroke.start} before previous end {prev_end}"
-            prev_end = stroke.end
+    for stroke in found:
+        p = [getattr(stroke, name) for name in PHASE_NAMES]
+        assert 0 <= p[0] and p[-1] < n, f"phase outside the clip: {p}, n={n}"
+        assert p == sorted(p), f"phases out of order: {dict(zip(PHASE_NAMES, p))}"
+        assert stroke.start > prev_end, f"stroke starts at {stroke.start} before previous end {prev_end}"
+        prev_end = stroke.end
     durations = a.metrics[["pause_ms", "backswing_ms", "forward_ms", "finish_hold_ms"]].to_numpy() if len(a.metrics) else np.zeros((0, 4))
     assert (durations >= 0).all() and np.isfinite(durations).all()

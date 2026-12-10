@@ -132,6 +132,17 @@ def test_overlay_of_unreadable_video_raises_and_cleans_up(tmp_path, monkeypatch)
     (tmp_path / "tmp").mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
     a, _ = run([GOOD], fps=30)
-    with pytest.raises(RuntimeError, match="No frames could be read"):
+    with pytest.raises(VideoError, match="Could read only 0 of"):
         render_overlay(a, tmp_path / "missing.mp4", tmp_path / "overlay.mp4")
     assert not list((tmp_path / "tmp").iterdir())
+
+
+def test_overlay_of_truncated_video_raises(tmp_path):
+    from strokelab.render import render_overlay
+    from strokelab.synthetic import render_video
+
+    raw, meta, _ = make_session([GOOD], fps=30)
+    a = analyze_track(raw, meta, Config())
+    render_video(raw.iloc[:20], meta, str(tmp_path / "short.mp4"))
+    with pytest.raises(VideoError, match=f"Could read only 20 of {len(raw)}"):
+        render_overlay(a, tmp_path / "short.mp4", tmp_path / "overlay.mp4")

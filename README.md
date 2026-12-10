@@ -18,7 +18,7 @@ Status: v0. The pipeline is tested on synthetic strokes with known ground truth.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest            # 14 tests, no video needed
+python -m pytest            # no video needed
 python -m strokelab demo    # synthetic clip -> out_demo/
 ```
 

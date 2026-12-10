@@ -31,7 +31,7 @@ def test_history_with_one_session_shows_values_not_empty_charts(tmp_path, monkey
     shown = {m.label: m.value for m in at.metric}
     assert shown["elbow_drop_pre_contact_pct"] == f"{a.metrics['elbow_drop_pre_contact_pct'].median():.2f}"
     assert shown["Hit rate"] == "50%"
-    assert any("One session so far" in c.value for c in at.caption)
+    assert any("Only one session has a value so far" in c.value for c in at.caption)
 
 
 

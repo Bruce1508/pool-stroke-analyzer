@@ -12,6 +12,7 @@ import numpy as np
 
 from .metrics import FLAG_TEXT
 from .pipeline import Analysis
+from .pose import VideoError
 
 PHASE_COLORS = {  # BGR
     "practice": (160, 160, 160),
@@ -151,8 +152,8 @@ def render_overlay(
                 progress(i, a.meta.n_frames)
         writer.release()
         cap.release()
-        if i == 0:
-            raise RuntimeError(f"No frames could be read from {video_path} for the overlay")
+        if i < len(df):
+            raise VideoError(f"Could read only {i} of {len(df)} frames of the video for the overlay")
 
         exe = _ffmpeg()
         if exe:
