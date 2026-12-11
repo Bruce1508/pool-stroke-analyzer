@@ -78,3 +78,22 @@ Known limits (scientific audit, 2026-12-11):
 3. Not hidden and not judged: shoulder (enters `follow_through_pct` through the axis position), `peak_speed_Lps` (Bruce's choice), contact time and the timing metrics. Not hidden does not mean validated.
 4. The harness drops a shot that is hidden in every run and reports no measured-over-total count, so a spread can look better only because shots were hidden. This needs a D19 amendment before any stable promotion.
 5. Real evidence so far: `data/clip1.mp4` reads 0.85 to 1.09% L, so nothing is hidden there. There is no 240 fps clip, no still clip and no independent ground truth.
+
+## D24. Pose model comparison on clip1: heavy is a candidate, default stays full (accepted, 2026-12-11)
+Harness on `data/clip1.mp4` (60 fps, 832x464, one shot, base plus 8 perturbations, fresh keypoint cache per model, this laptop, MediaPipe CPU). Pose runtime is seconds per video second, mean over the 9 runs. Worst spread across perturbations, lite then full then heavy:
+
+| Metric | lite | full | heavy |
+|---|---|---|---|
+| runtime (pose s per video s) | 0.72 | 0.78 | 1.23 |
+| elbow_drop_pre_contact_pct | 6.1 | 8.7 | 5.4 |
+| forearm_angle_contact_deg | 12.6 | 13.3 | 13.6 |
+| head_lift_pct | 4.5 | 4.6 | 2.2 |
+| pause_ms | 17 | 17 | 17 |
+| finish_hold_ms | 617 | 617 | 183 |
+| backswing_ms | 50 | 67 | 83 |
+| forward_ms | 33 | 67 | 50 |
+| tempo_ratio | 0.60 | 1.33 | 1.00 |
+| follow_through_pct | 20.1 | 14.3 | 15.8 |
+| local jitter elbow / wrist (% L, base run) | 2.2 / 1.6 | 1.8 / 1.3 | 1.1 / 0.9 |
+
+Shot count was 1 in every run for all three models; contact_time spread was 1 frame for all. All three FAIL overall. Heavy runs at 1.6 times the runtime of full, inside the backlog's 3 times limit, and lowers jitter and the spread of elbow drop, head lift, finish hold, forward time and tempo. It does not improve backswing, forearm angle or follow-through. This is one shot on one 60 fps clip, so the default stays `full`. Heavy is the model to compare again when a clip with many shots exists. Switching the default changes every number and needs Bruce's approval.
