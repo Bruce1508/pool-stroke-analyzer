@@ -73,6 +73,8 @@ def main(argv: list[str] | None = None) -> None:
     an.add_argument("--keypoints", type=Path, help="raw track CSV from an earlier run; skips pose")
     an.add_argument("--arm", choices=["right", "left"], default="right")
     an.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    an.add_argument("--contact-source", choices=["proxy", "ball"], default="proxy",
+                    help="contact from peak speed (default) or from the cue ball leaving its spot (D25)")
     an.add_argument("--out", type=Path, default=Path("out"))
     an.add_argument("--playback-fps", type=float, default=30.0,
                     help="fps of the overlay video; 30 on a 240 fps clip = 8x slow motion")
@@ -107,7 +109,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "analyze":
         if (args.video is None) == (args.keypoints is None):
             an.error("give exactly one of: a video, --keypoints")
-        cfg = Config(arm=args.arm, model=args.model)
+        cfg = Config(arm=args.arm, model=args.model, contact_source=args.contact_source)
         if args.keypoints:
             raw, fps = load_track(args.keypoints)
             # Frame size is only used by the overlay, which needs the video.

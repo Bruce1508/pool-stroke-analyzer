@@ -9,6 +9,7 @@ from typing import Callable
 import pandas as pd
 
 from .config import Config
+from .ball import ReadGray, ball_contact
 from .metrics import shot_metrics
 from .pose import VideoMeta, extract_track
 from .segment import Shot, find_strokes, group_shots
@@ -27,7 +28,10 @@ class Analysis:
     warnings: list[str] = field(default_factory=list)
 
 
-def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> Analysis:
+def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config, read_gray: ReadGray | None = None) -> Analysis:
+    """Shots and metrics from a raw track. `read_gray(frame)` gives video frames for the cue-ball contact (D25)."""
+    if cfg.contact_source not in ("proxy", "ball"):
+        raise ValueError(f"contact_source must be 'proxy' or 'ball', not {cfg.contact_source!r}")
     warnings: list[str] = []
     if meta.fps < 100:
         warnings.append(
@@ -46,6 +50,12 @@ def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> Analysis:
     shots = group_shots(find_strokes(kin, cfg), kin, cfg)
     if not shots:
         warnings.append("No strokes found. Check that the whole arm is in frame and the camera is still.")
+    for shot in shots:
+        shot.proxy_contact = shot.final.contact
+        if read_gray is not None:
+            shot.ball_contact = ball_contact(read_gray, shot.final, track, kin, cfg)
+        if cfg.contact_source == "ball" and shot.ball_contact is not None:
+            shot.final.contact = shot.ball_contact
     rows = [shot_metrics(track, kin, shot, cfg, raw) for shot in shots]
     metrics = pd.DataFrame(rows)
     return Analysis(meta, cfg, raw, track, kin, shots, metrics, warnings)
@@ -57,4 +67,29 @@ def analyze_video(
     progress: Callable[[int, int], None] | None = None,
 ) -> Analysis:
     raw, meta = extract_track(path, cfg, progress)
-    return analyze_track(raw, meta, cfg)
+    with VideoGray(path) as read_gray:
+        return analyze_track(raw, meta, cfg, read_gray)
+
+
+class VideoGray:
+    """Gray frames of a video by index, read lazily and kept, for the cue-ball search."""
+
+    def __init__(self, path: str | Path):
+        import cv2
+
+        self._cv2, self._cap, self._frames, self._next = cv2, cv2.VideoCapture(str(path)), {}, 0
+
+    def __call__(self, i: int):
+        if i not in self._frames:
+            if i != self._next:
+                self._cap.set(self._cv2.CAP_PROP_POS_FRAMES, i)
+            ok, frame = self._cap.read()
+            self._next = i + 1
+            self._frames[i] = self._cv2.cvtColor(frame, self._cv2.COLOR_BGR2GRAY) if ok else None
+        return self._frames[i]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._cap.release()

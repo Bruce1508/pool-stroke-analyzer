@@ -39,6 +39,16 @@ class Config:
     check_min_body_span: float = 0.5  # setup check: nose to the lower of wrist and hip, share of frame height
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
     check_min_arm_visible: float = 0.9  # setup check: share of stance frames with elbow and wrist visible
+    contact_source: str = "proxy"  # "proxy" (peak speed) or "ball" (cue ball leaves its spot, falls back to the proxy; D25)
+    ball_search_near_L: float = 0.3  # cue ball search window ahead of the bridge hand, in L: near edge
+    ball_search_far_L: float = 6.0  # far edge
+    ball_search_half_height_L: float = 1.5  # half height around the bridge hand
+    ball_min_radius_L: float = 0.06  # ball radius range in L (a 5.7 cm ball against a 28 cm upper arm is about 0.1)
+    ball_max_radius_L: float = 0.16
+    ball_hough_votes: float = 12.0  # Hough accumulator threshold, lower finds fainter circles
+    ball_min_brightness: float = 170.0  # gray level of a near-white cue ball
+    ball_match_min_score: float = 0.6  # template match score for the ball to count as at rest
+    ball_move_fraction: float = 0.25  # contact: the ball centre has moved this share of its diameter
     reliability_match_window_s: float = 0.25  # harness: shots in two runs match when contact times differ by at most this
 
     # Rule thresholds (placeholders until calibrated)
