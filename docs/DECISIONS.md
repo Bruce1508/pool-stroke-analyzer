@@ -78,3 +78,6 @@ Known limits (scientific audit, 2026-12-11):
 3. Not hidden and not judged: shoulder (enters `follow_through_pct` through the axis position), `peak_speed_Lps` (Bruce's choice), contact time and the timing metrics. Not hidden does not mean validated.
 4. The harness drops a shot that is hidden in every run and reports no measured-over-total count, so a spread can look better only because shots were hidden. This needs a D19 amendment before any stable promotion.
 5. Real evidence so far: `data/clip1.mp4` reads 0.85 to 1.09% L, so nothing is hidden there. There is no 240 fps clip, no still clip and no independent ground truth.
+
+## D22. Harness reports shots measured over total (accepted, 2026-12-11)
+Each metric in a reliability report carries `shots_measured` and `shots_total`, and the Markdown table shows them as `n/total`. A shot counts as measured when its spread could be computed; a shot hidden as Not measured in every run (D21) is not counted, so a spread can no longer improve silently by hiding shots. The verdict rules of D19 are unchanged: the count is reported, not gated. RELIABILITY.md says to compare two runs only when the counts match. Added after the B1-10 scientific audit; a gate on the count needs Bruce's approval.
