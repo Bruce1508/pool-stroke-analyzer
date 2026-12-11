@@ -154,19 +154,40 @@ def _moving_blob_video(path, content_frames, repeat, header_fps, step=10):
     return path
 
 
+def _slow_phase_video(path, header_fps=240.0):
+    """Every frame distinct, but a long slow phase (0.4 px per frame) before a fast one: quiet pairs, no repeats."""
+    import cv2
+
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), header_fps, (832, 464))
+    x = 100.0
+    for i in range(720):
+        x += 0.4 if i < 480 else 3.0
+        m = np.float32([[1, 0, x - 100], [0, 1, 0]])
+        base = np.zeros((464, 832, 3), np.uint8)
+        cv2.rectangle(base, (100, 150), (140, 330), (200, 200, 200), -1)
+        out.write(cv2.warpAffine(base, m, (832, 464)))
+    out.release()
+    return path
+
+
 def test_a_video_that_repeats_frames_reports_its_real_frame_rate(tmp_path):
     from strokelab.check import distinct_frame_rate
 
     path = _moving_blob_video(tmp_path / "dup.mp4", content_frames=60, repeat=4, header_fps=120.0)
-    rate = distinct_frame_rate(path, Config())
-    assert rate is not None and rate == pytest.approx(30.0, abs=6.0)
+    assert distinct_frame_rate(path, Config()) == pytest.approx(30.0, abs=1.0)
 
 
 def test_a_video_with_every_frame_distinct_keeps_its_header_rate(tmp_path):
     from strokelab.check import distinct_frame_rate
 
     path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=120.0, step=3)
-    assert distinct_frame_rate(path, Config()) == pytest.approx(120.0, abs=6.0)
+    assert distinct_frame_rate(path, Config()) == pytest.approx(120.0)
+
+
+def test_a_genuine_high_fps_clip_with_slow_phases_is_not_taken_for_repeats(tmp_path):
+    from strokelab.check import distinct_frame_rate
+
+    assert distinct_frame_rate(_slow_phase_video(tmp_path / "slow.mp4"), Config()) == pytest.approx(240.0)
 
 
 def test_a_video_with_no_motion_cannot_be_judged(tmp_path):
@@ -179,7 +200,14 @@ def test_a_video_with_no_motion_cannot_be_judged(tmp_path):
     for _ in range(300):
         out.write(np.full((180, 320, 3), 60, np.uint8))
     out.release()
+    assert cv2.VideoCapture(str(path)).get(cv2.CAP_PROP_FRAME_COUNT) == 300
     assert distinct_frame_rate(path, Config()) is None
+
+
+def test_an_unreadable_file_cannot_be_judged(tmp_path):
+    from strokelab.check import distinct_frame_rate
+
+    assert distinct_frame_rate(tmp_path / "nope.mp4", Config()) is None
 
 
 def test_check_rejects_repeated_frames_before_running_pose(tmp_path, monkeypatch):
@@ -203,3 +231,11 @@ def test_check_adds_the_frame_rate_result_after_the_header_check_for_a_real_clip
     path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=240.0, step=3)
     names = [r.name for r in check_video(path, Config())]
     assert names[:2] == ["fps", "frame_rate"] and names[2:] == ["body_span", "side_view", "arm_visible", "jitter"]
+
+
+@pytest.mark.parametrize("repeat", [2, 3, 4, 6])
+def test_the_repeat_factor_is_found_exactly(tmp_path, repeat):
+    from strokelab.check import distinct_frame_rate
+
+    path = _moving_blob_video(tmp_path / f"dup{repeat}.mp4", content_frames=80, repeat=repeat, header_fps=120.0)
+    assert distinct_frame_rate(path, Config()) == pytest.approx(120.0 / repeat)

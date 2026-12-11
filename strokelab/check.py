@@ -106,33 +106,42 @@ def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckRes
 
 
 def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
-    """Frames per second that really differ, from the first `check_probe_s` seconds. None when nothing moves.
+    """Frames per second that really differ, from the first `check_probe_s` seconds. None when it cannot be told.
 
-    A file that repeats frames (a 60 fps clip re-encoded to 240 fps, often by a messaging app) keeps its header
-    rate but most frame pairs are identical. Only stretches of about a quarter second where something moves count,
-    so a still scene is not mistaken for repeats."""
+    A file that repeats every frame k times (a 60 fps clip re-encoded to 240 fps, often by a messaging app) has a
+    periodic signature: of every k consecutive frame pairs one has changed and k-1 have not. Slow genuine motion has
+    no such structure (every pair changes a little), and neither does a still scene, so neither is taken for repeats.
+    When no repeat pattern is found the header rate is returned."""
     import cv2
 
     cap = cv2.VideoCapture(str(video))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    prev, diffs = None, []
-    while len(diffs) < int(cfg.check_probe_s * fps):
-        ok, frame = cap.read()
-        if not ok:
-            break
-        small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (208, 116), interpolation=cv2.INTER_AREA).astype(np.float32)
-        if prev is not None:
-            diffs.append(float(np.abs(small - prev).mean()))
-        prev = small
-    cap.release()
-    d, w = np.array(diffs), max(2, int(fps / 4))
-    moving = np.zeros(len(d), bool)
-    for i in range(max(0, len(d) - w)):
-        if d[i : i + w].max() > cfg.check_motion_diff:
-            moving[i : i + w] = True
-    if not moving.any():
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if not fps or fps != fps:
+        cap.release()
         return None
-    return float(fps * (1 - (d[moving] < cfg.check_repeat_diff).mean()))
+    prev, diffs = None, []
+    try:
+        while len(diffs) < int(cfg.check_probe_s * fps):
+            ok, frame = cap.read()
+            if not ok:
+                break
+            small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (208, 116), interpolation=cv2.INTER_AREA).astype(np.float32)
+            if prev is not None:
+                diffs.append(float(np.abs(small - prev).mean()))
+            prev = small
+    finally:
+        cap.release()
+    d = np.array(diffs)
+    if len(d) < 4 * cfg.check_max_repeat or d.max() < cfg.check_repeat_diff:
+        return None
+    changed = d > cfg.check_repeat_diff
+    for k in range(2, cfg.check_max_repeat + 1):
+        share = [float(changed[p::k].mean()) for p in range(k)]
+        live = [s for s in share if s >= cfg.check_repeat_share]
+        dead = [s for s in share if s <= 1 - cfg.check_repeat_share]
+        if len(live) == 1 and len(live) + len(dead) == k:
+            return fps / k
+    return fps
 
 
 def check_video(video: Path, cfg: Config, progress=None) -> list[CheckResult]:
