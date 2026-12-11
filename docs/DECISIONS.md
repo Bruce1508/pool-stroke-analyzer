@@ -65,3 +65,6 @@ A perturbation changes only what the pose model sees. `extract_track` maps keypo
 - **Jitter gate:** elbow and wrist, on in-stance frames outside every detected stroke. Reported with a flag against 1.5% L. It does not change the verdict.
 - **Thresholds** live in `reliability.py`, not in `Config`, so a flag cannot loosen them. A test compares them with the table in RELIABILITY.md.
 - **Report:** stem, clip hash prefix, fps, settings and numbers only. No paths, keypoints or frames. Runtime is null for a cached run. Exit code 1 unless the verdict is `PASS`.
+
+## D20. Setup check stops at the first failure (accepted, 2026-12-11)
+`strokelab check` runs fps, body span, side view, arm visibility and jitter in that order and stops at the first failure, so the fix it prints is the one to do next. The four new limits are in `config.py` (`check_min_fps`, `check_min_body_span`, `check_max_axis_deg`, `check_min_arm_visible`); jitter reuses the harness definition and its 1.5% L target. Body span and visibility use in-stance frames. It runs pose on the whole clip first, so a slow clip is rejected only after pose finishes. The first check is on fps from the video header alone, so this order can be revisited if that wait matters.

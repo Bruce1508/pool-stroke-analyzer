@@ -95,6 +95,11 @@ def main(argv: list[str] | None = None) -> None:
     rel.add_argument("--out", type=Path, default=Path("reports/reliability"))
     rel.add_argument("--cache", type=Path, default=Path("cache"))
 
+    ck = sub.add_parser("check", help="is this clip good enough to measure?")
+    ck.add_argument("video", type=Path)
+    ck.add_argument("--arm", choices=["right", "left"], default="right")
+    ck.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+
     args = ap.parse_args(argv)
 
     if args.cmd == "analyze":
@@ -141,6 +146,18 @@ def main(argv: list[str] | None = None) -> None:
 
     elif args.cmd == "jitter":
         jitter_report(args.video, Config(arm=args.arm, model=args.model))
+
+    elif args.cmd == "check":
+        from .check import check_video
+
+        results = check_video(args.video, Config(arm=args.arm, model=args.model), _progress("Pose"))
+        for r in results:
+            print(f"{'ok  ' if r.ok else 'FAIL'} {r.name}: {r.detail}")
+        if results[-1].ok:
+            print("PASS")
+        else:
+            print(f"Fix: {results[-1].fix}")
+            raise SystemExit(1)
 
     elif args.cmd == "reliability":
         reliability_cmd(args.path, Config(arm=args.arm, model=args.model), args.out, args.cache)

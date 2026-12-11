@@ -35,6 +35,10 @@ class Config:
     max_gap_in_shot_s: float = 4.0
     max_finish_hold_s: float = 2.0
     head_window_after_contact_s: float = 0.3
+    check_min_fps: float = 120.0  # setup check: slower clips make timing metrics coarse
+    check_min_body_span: float = 0.5  # setup check: nose to the lower of wrist and hip, share of frame height
+    check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
+    check_min_arm_visible: float = 0.9  # setup check: share of stance frames with elbow and wrist visible
     reliability_match_window_s: float = 0.25  # harness: shots in two runs match when contact times differ by at most this
 
     # Rule thresholds (placeholders until calibrated)
