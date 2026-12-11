@@ -10,7 +10,7 @@ from typing import Callable
 
 import numpy as np
 
-from .metrics import FLAG_TEXT
+from .metrics import FLAG_TEXT, fmt
 from .pipeline import Analysis
 from .pose import VideoError
 
@@ -60,6 +60,18 @@ def _ffmpeg() -> str | None:
         return None
 
 
+def shot_lines(shot, m) -> list[str]:
+    """Overlay text for one shot. A metric that was not measured says so."""
+    lines = [
+        f"Shot {shot.index}  practice strokes: {shot.practice_count}",
+        f"Elbow drop before contact: {fmt(m['elbow_drop_pre_contact_pct'], '.1f', '% L')}",
+        f"Forearm at contact: {fmt(m['forearm_angle_contact_deg'], '.1f', ' deg')}",
+        f"Head lift: {fmt(m['head_lift_pct'], '.1f', '% L')}",
+        f"Pause: {fmt(m['pause_ms'], '.0f', ' ms')}  Hold: {fmt(m['finish_hold_ms'], '.0f', ' ms')}",
+    ]
+    return lines + ([FLAG_TEXT[f] for f in m["flags"]] or ["No flags"])
+
+
 def render_overlay(
     a: Analysis,
     video_path: str | Path,
@@ -83,17 +95,7 @@ def render_overlay(
     scale = min(1.0, max_width / a.meta.width)
     size = (int(a.meta.width * scale) // 2 * 2, int(a.meta.height * scale) // 2 * 2)
 
-    summary: dict[int, list[str]] = {}
-    for shot, (_, m) in zip(a.shots, a.metrics.iterrows()):
-        lines = [
-            f"Shot {shot.index}  practice strokes: {shot.practice_count}",
-            f"Elbow drop before contact: {m['elbow_drop_pre_contact_pct']:.1f}% L",
-            f"Forearm at contact: {m['forearm_angle_contact_deg']:.1f} deg",
-            f"Head lift: {m['head_lift_pct']:.1f}% L",
-            f"Pause: {m['pause_ms']:.0f} ms  Hold: {m['finish_hold_ms']:.0f} ms",
-        ]
-        lines += [FLAG_TEXT[f] for f in m["flags"]] or ["No flags"]
-        summary[shot.final.hold_end] = lines
+    summary = {shot.final.hold_end: shot_lines(shot, m) for shot, (_, m) in zip(a.shots, a.metrics.iterrows())}
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp = Path(tmp_dir) / "raw.mp4"

@@ -12,7 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from strokelab.config import Config
-from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS
+from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS, NOT_MEASURED
 from strokelab.pipeline import analyze_video
 from strokelab.pose import VideoError
 from strokelab.render import plot_shot, render_overlay
@@ -92,7 +92,8 @@ with tab_analyze:
             st.metric("Shots found", len(a.shots))
             st.caption(f"{a.meta.fps:.0f} fps, upper arm {a.kin.L:.0f} px")
         if not a.metrics.empty:
-            table = a.metrics[list(SHOW)].rename(columns=SHOW).round(1)
+            shown = a.metrics[list(SHOW)].round(1)
+            table = shown.astype(object).where(shown.notna(), NOT_MEASURED).rename(columns=SHOW)
             table["Flags"] = [", ".join(FLAG_TEXT[f] for f in fl) or "None" for fl in a.metrics["flags"]]
             table["Outcome"] = "unlabeled"
             edited = st.data_editor(

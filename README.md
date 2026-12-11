@@ -63,6 +63,8 @@ Use the straight-in drill: cue ball on the head spot, shoot over the foot spot i
 
 First real clip (iPhone 14, 60 fps, handheld, camera behind and to the right of the player at about 45 degrees): the shot and the final stroke were found at the right time, but keypoint jitter was 4 to 5% L (median) and up to 20% L on single frames. Elbow, forearm and head metrics changed sign between two runs on the same clip. Pose-based metrics need the side view described above.
 
+Position metrics (elbow drop, forearm angle, head lift, follow-through) show "Not measured" for a shot when the keypoints they need jitter by more than 2.0% L near contact (D21). The limit is untuned. On `data/clip1.mp4` (832x464, 60 fps) the local jitter near the one shot is 0.9 to 1.1% L, so nothing is hidden there, even though earlier runs of this clip disagreed on elbow drop and forearm angle (below). The gate catches high-frequency scatter only; it does not show that a metric is repeatable. Use `reliability` for that.
+
 Second clip (832x464, 60 fps, tripod-like view from the long rail, player small in frame): jitter was 1.4 to 2% L for elbow and wrist. The shot and contact time were the same (5.75 s) on the full frame and on a 2x upscaled crop. Elbow drop (16% vs 8%), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms) differed between the two runs. Treat timing as usable and angles and drops as +/- 8 until jitter is lower.
 
 - **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L the pause and finish-hold measurements break down. Run `jitter` before trusting anything.

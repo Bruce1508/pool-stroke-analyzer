@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import Config
-from .metrics import FLAG_TEXT
+from .metrics import FLAG_TEXT, NOT_MEASURED
 from .pipeline import Analysis, analyze_track, analyze_video
 from .pose import VideoMeta
 from .trackio import load_track
@@ -56,10 +56,12 @@ def print_summary(a: Analysis) -> None:
             "head_lift_pct", "pause_ms", "finish_hold_ms", "tempo_ratio"]
     if not a.metrics.empty:
         with pd.option_context("display.width", 200, "display.max_columns", 20):
-            print(a.metrics[cols].round(1).to_string(index=False))
+            print(a.metrics[cols].round(1).astype(object).where(a.metrics[cols].notna(), NOT_MEASURED).to_string(index=False))
         for _, m in a.metrics.iterrows():
             text = ", ".join(FLAG_TEXT[f] for f in m["flags"]) or "no flags"
             print(f"  shot {m['shot']}: {text}")
+            for reason in m["not_measured"]:
+                print(f"    {NOT_MEASURED}: {reason}")
 
 
 def main(argv: list[str] | None = None) -> None:

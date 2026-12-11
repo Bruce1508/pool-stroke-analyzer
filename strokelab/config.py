@@ -48,6 +48,7 @@ class Config:
     min_pause_ms: float = 150.0
     min_finish_hold_ms: float = 300.0
     min_arm_visibility: float = 0.6
+    max_local_jitter_pct: float = 2.0  # % L, a shot's position metrics are not measured above this keypoint jitter (D21)
 
     def to_dict(self) -> dict:
         return asdict(self)
