@@ -18,7 +18,7 @@ ARMS = {name: c.get("arm", "right") for name, c in ENTRIES.items()}
 # Only clips the manifest labels with at least one shot: a still jitter clip has no stroke to find.
 CLIPS = sorted(
     p for p in DATA.glob("*")
-    if p.suffix.lower() in VIDEO_SUFFIXES and (ENTRIES.get(p.name, {}).get("labels") or {}).get("shots", 0) >= 1
+    if p.suffix.lower() in VIDEO_SUFFIXES and ((ENTRIES.get(p.name, {}).get("labels") or {}).get("shots") or 0) >= 1
 ) if DATA.is_dir() else []
 
 pytestmark = pytest.mark.skipif(not CLIPS, reason="no clips labelled with a shot in data/manifest.json")
