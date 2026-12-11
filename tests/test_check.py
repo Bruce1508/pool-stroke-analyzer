@@ -258,7 +258,7 @@ def _repeated_with_quiet_stretches(path, repeat, still_lead=45, pause_every=None
     return path
 
 
-@pytest.mark.parametrize("still_lead, pause_every", [(45, None), (0, 15), (60, 20)])
+@pytest.mark.parametrize("still_lead, pause_every", [(45, None), (0, 15), (60, 20), (200, None)])
 def test_repeats_are_found_when_the_content_has_quiet_stretches(tmp_path, still_lead, pause_every):
     from strokelab.check import distinct_frame_rate
 
@@ -271,3 +271,13 @@ def test_a_clip_too_short_to_judge_gives_none(tmp_path):
 
     path = _moving_blob_video(tmp_path / "short.mp4", content_frames=3, repeat=4, header_fps=120.0)
     assert distinct_frame_rate(path, Config()) is None
+
+
+def test_the_frame_rate_line_says_when_it_found_no_repeats_instead_of_claiming_a_measurement(tmp_path, monkeypatch):
+    from strokelab.check import check_video
+
+    raw, meta = session()
+    monkeypatch.setattr("strokelab.check.extract_track", lambda *a, **k: (raw, meta))
+    path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=240.0, step=3)
+    line = next(r for r in check_video(path, Config()) if r.name == "frame_rate")
+    assert line.ok and "no repeated frames" in line.detail

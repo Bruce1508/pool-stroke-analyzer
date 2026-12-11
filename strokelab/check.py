@@ -109,8 +109,8 @@ def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
     """Frames per second that really differ, from the first `check_probe_s` seconds. None when it cannot be told.
 
     A file that repeats every frame k times (a 60 fps clip re-encoded to 240 fps, often by a messaging app) has a
-    periodic signature: of every k consecutive frame pairs only one phase ever changes. Quiet stretches in the content
-    (a still lead, pauses) only lower the share of that one phase, so it is compared with the others, not with 1.
+    periodic signature: of every k consecutive frame pairs only one phase ever changes. The live phase is compared
+    with the others by count, so quiet stretches in the content (a still lead, pauses) do not hide the repeats.
     Slow genuine motion changes every phase alike, and a still scene changes none, so neither is taken for repeats.
     When no repeat pattern is found the header rate is returned."""
     import cv2
@@ -137,8 +137,8 @@ def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
         return None
     changed = d > cfg.check_repeat_diff
     for k in range(cfg.check_max_repeat, 1, -1):  # the largest factor first: a 4x file also looks like a 2x file
-        share = sorted((float(changed[p::k].mean()) for p in range(k)), reverse=True)
-        if share[0] >= cfg.check_repeat_min_live and share[1] <= 1 - cfg.check_repeat_share:
+        counts = sorted((int(changed[p::k].sum()) for p in range(k)), reverse=True)
+        if counts[0] >= cfg.check_repeat_min_pairs and counts[1] <= cfg.check_repeat_leak * counts[0]:
             return fps / k
     return fps
 
@@ -154,7 +154,11 @@ def check_video(video: Path, cfg: Config, progress=None) -> list[CheckResult]:
     if real is not None and header >= cfg.check_min_fps:
         frame_rate = CheckResult(
             "frame_rate", real >= cfg.check_min_fps, real,
-            f"about {real:.0f} different frames per second in a file that says {header:.0f} fps (need {cfg.check_min_fps:.0f} or more)",
+            (
+                f"no repeated frames found in the first {cfg.check_probe_s:g} s (file says {header:.0f} fps)"
+                if real >= header * 0.99
+                else f"about {real:.0f} different frames per second in a file that says {header:.0f} fps (need {cfg.check_min_fps:.0f} or more)"
+            ),
             "The file repeats frames, usually because an app re-encoded it. Film in Slo-mo and send the original file by AirDrop or cable.",
         )
         if not frame_rate.ok:
