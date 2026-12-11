@@ -207,7 +207,7 @@ def run_clip(
     report.update({
         "clip": video.stem, "clip_sha256": clip_sha256(video)[:16], "fps": runs["base"].fps,
         "frames": len(base_analysis.raw), "video_s": round(video_s, 3),
-        "settings": {"arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width},
+        "settings": {"arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width, "filter": cfg.filter},
         "perturbations": info, "jitter": jitter(base_analysis),
     })
     return report

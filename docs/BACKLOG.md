@@ -16,7 +16,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 - [ ] **B1-4 Baseline reports.** ([#6](https://github.com/Bruce1508/pool-stroke-analyzer/issues/6)) Run the harness on every clip in `data/`. Commit the reports. Update the evidence column in [METRICS.md](METRICS.md). Done when: reports exist for each clip and README Limitations quotes the worst spreads.
 
-- [ ] **B1-5 One Euro filter.** ([#7](https://github.com/Bruce1508/pool-stroke-analyzer/issues/7)) Add `filter: "savgol" | "one_euro"` to `Config`, implement in `signals.py` (pure NumPy, no dependency). Compare with the harness. Done when: the commit message has before and after worst spreads, and the default is whichever is better.
+- [x] **B1-5 One Euro filter.** (option added, default stays savgol, D23) ([#7](https://github.com/Bruce1508/pool-stroke-analyzer/issues/7)) Add `filter: "savgol" | "one_euro"` to `Config`, implement in `signals.py` (pure NumPy, no dependency). Compare with the harness. Done when: the commit message has before and after worst spreads, and the default is whichever is better.
 
 - [ ] **B1-6 Heavy model.** ([#8](https://github.com/Bruce1508/pool-stroke-analyzer/issues/8)) Run the harness with `model="heavy"` and `"lite"`. Record spread and runtime per second of video in a DECISIONS entry. Change the default only if spread drops and runtime stays under 3x of `full`.
 

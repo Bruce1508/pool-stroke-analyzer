@@ -23,6 +23,10 @@ class Config:
     min_visibility: float = 0.5
     max_gap_s: float = 0.2  # interpolate missing keypoints over gaps up to this long
     smooth_window_s: float = 0.06
+    filter: str = "savgol"  # keypoint smoothing: "savgol" (Savitzky-Golay) or "one_euro" (D23, not the default)
+    one_euro_min_cutoff_hz: float = 2.0  # one_euro: cutoff when the point is still
+    one_euro_beta: float = 5.0  # one_euro: cutoff increase per L/s of point speed
+    one_euro_d_cutoff_hz: float = 1.0  # one_euro: cutoff of the speed estimate
     velocity_window_s: float = 0.08  # smoothed derivative used to find strokes
     still_window_s: float = 0.15  # heavier smoothing used to judge stillness (pause, finish)
 
