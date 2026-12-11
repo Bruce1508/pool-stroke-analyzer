@@ -233,9 +233,41 @@ def test_check_adds_the_frame_rate_result_after_the_header_check_for_a_real_clip
     assert names[:2] == ["fps", "frame_rate"] and names[2:] == ["body_span", "side_view", "arm_visible", "jitter"]
 
 
-@pytest.mark.parametrize("repeat", [2, 3, 4, 6])
+@pytest.mark.parametrize("repeat", [2, 3, 4, 5, 6])
 def test_the_repeat_factor_is_found_exactly(tmp_path, repeat):
     from strokelab.check import distinct_frame_rate
 
     path = _moving_blob_video(tmp_path / f"dup{repeat}.mp4", content_frames=80, repeat=repeat, header_fps=120.0)
     assert distinct_frame_rate(path, Config()) == pytest.approx(120.0 / repeat)
+
+
+def _repeated_with_quiet_stretches(path, repeat, still_lead=45, pause_every=None):
+    """A moving blob whose content has quiet stretches (a still lead, and pauses), every content frame repeated."""
+    import cv2
+
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 240.0, (320, 180))
+    x = 20
+    for i in range(still_lead + 160):
+        moving = i >= still_lead and not (pause_every and ((i - still_lead) // pause_every) % 2 == 1)
+        x = (x + 7) % 280 if moving else x
+        img = np.zeros((180, 320, 3), np.uint8)
+        cv2.circle(img, (20 + x, 90), 25, (255, 255, 255), -1)
+        for _ in range(repeat):
+            out.write(img)
+    out.release()
+    return path
+
+
+@pytest.mark.parametrize("still_lead, pause_every", [(45, None), (0, 15), (60, 20)])
+def test_repeats_are_found_when_the_content_has_quiet_stretches(tmp_path, still_lead, pause_every):
+    from strokelab.check import distinct_frame_rate
+
+    path = _repeated_with_quiet_stretches(tmp_path / "quiet.mp4", repeat=4, still_lead=still_lead, pause_every=pause_every)
+    assert distinct_frame_rate(path, Config()) == pytest.approx(60.0)
+
+
+def test_a_clip_too_short_to_judge_gives_none(tmp_path):
+    from strokelab.check import distinct_frame_rate
+
+    path = _moving_blob_video(tmp_path / "short.mp4", content_frames=3, repeat=4, header_fps=120.0)
+    assert distinct_frame_rate(path, Config()) is None

@@ -50,7 +50,8 @@ class Config:
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
     check_probe_s: float = 4.0  # setup check: seconds of video read to count repeated frames
     check_repeat_diff: float = 0.02  # repeats: a frame pair whose mean gray difference is above this has changed
-    check_repeat_share: float = 0.8  # repeats: one phase of k has changed in this share of pairs and the others in at most 1 minus it
+    check_repeat_share: float = 0.8  # repeats: the other k-1 phases changed in at most 1 minus this share of their pairs
+    check_repeat_min_live: float = 0.3  # repeats: the live phase changed in at least this share, so quiet content does not hide repeats
     check_max_repeat: int = 6  # repeats: the largest repeat factor looked for
     check_min_arm_visible: float = 0.9  # setup check: share of stance frames with elbow and wrist visible
     contact_source: str = "proxy"  # "proxy" (peak speed) or "ball" (cue ball leaves its spot, falls back to the proxy; D25)

@@ -109,8 +109,9 @@ def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
     """Frames per second that really differ, from the first `check_probe_s` seconds. None when it cannot be told.
 
     A file that repeats every frame k times (a 60 fps clip re-encoded to 240 fps, often by a messaging app) has a
-    periodic signature: of every k consecutive frame pairs one has changed and k-1 have not. Slow genuine motion has
-    no such structure (every pair changes a little), and neither does a still scene, so neither is taken for repeats.
+    periodic signature: of every k consecutive frame pairs only one phase ever changes. Quiet stretches in the content
+    (a still lead, pauses) only lower the share of that one phase, so it is compared with the others, not with 1.
+    Slow genuine motion changes every phase alike, and a still scene changes none, so neither is taken for repeats.
     When no repeat pattern is found the header rate is returned."""
     import cv2
 
@@ -135,11 +136,9 @@ def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
     if len(d) < 4 * cfg.check_max_repeat or d.max() < cfg.check_repeat_diff:
         return None
     changed = d > cfg.check_repeat_diff
-    for k in range(2, cfg.check_max_repeat + 1):
-        share = [float(changed[p::k].mean()) for p in range(k)]
-        live = [s for s in share if s >= cfg.check_repeat_share]
-        dead = [s for s in share if s <= 1 - cfg.check_repeat_share]
-        if len(live) == 1 and len(live) + len(dead) == k:
+    for k in range(cfg.check_max_repeat, 1, -1):  # the largest factor first: a 4x file also looks like a 2x file
+        share = sorted((float(changed[p::k].mean()) for p in range(k)), reverse=True)
+        if share[0] >= cfg.check_repeat_min_live and share[1] <= 1 - cfg.check_repeat_share:
             return fps / k
     return fps
 
