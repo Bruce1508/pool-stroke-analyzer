@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import tempfile
 import urllib.request
+import warnings
+from contextlib import contextmanager
 from dataclasses import dataclass
+from importlib.metadata import version
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -25,6 +31,9 @@ NOSE = 0
 
 # Points stored in a track. "bridge_wrist" is the wrist of the front (bridge) hand.
 POINTS = ("nose", "ear", "shoulder", "elbow", "wrist", "hip", "bridge_wrist")
+
+CACHE_DIR = Path("cache")  # keypoint cache, gitignored
+POSE_CONFIDENCE = 0.5  # MediaPipe detection, presence and tracking confidence
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
@@ -71,6 +80,33 @@ def ensure_model(name: str = "full", cache_dir: str | Path | None = None) -> Pat
     return path
 
 
+def _file_sha256(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def cache_path(
+    video_path: str | Path, cfg: Config, cache_dir: str | Path = CACHE_DIR, perturbation: str = "base"
+) -> Path:
+    """Cache file for a clip's keypoints.
+
+    A change to the clip, perturbation, model file, pose settings, this module or the
+    MediaPipe and OpenCV versions changes it.
+    """
+    import cv2
+
+    settings = {
+        "arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width, "num_poses": cfg.num_poses,
+        "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"), "opencv": cv2.__version__,
+        "model_file": _file_sha256(ensure_model(cfg.model)), "pose_code": _file_sha256(__file__),
+    }
+    key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
+    return Path(cache_dir) / _file_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
+
+
 def empty_row(frame: int, t: float) -> dict:
     row = {"frame": frame, "t": t}
     for p in POINTS:
@@ -91,36 +127,64 @@ def _pick_largest(poses) -> list | None:
     return best
 
 
+@contextmanager
+def _pose_model(cfg: Config) -> Iterator[Callable[[np.ndarray, int], list]]:
+    """Build the MediaPipe landmarker. Yields detect(rgb frame, timestamp ms) -> detected poses."""
+    import mediapipe as mp
+    from mediapipe.tasks import python as mp_python
+    from mediapipe.tasks.python import vision
+
+    options = vision.PoseLandmarkerOptions(
+        base_options=mp_python.BaseOptions(model_asset_path=str(ensure_model(cfg.model))),
+        running_mode=vision.RunningMode.VIDEO,
+        num_poses=cfg.num_poses,
+        min_pose_detection_confidence=POSE_CONFIDENCE,
+        min_pose_presence_confidence=POSE_CONFIDENCE,
+        min_tracking_confidence=POSE_CONFIDENCE,
+    )
+    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+        yield lambda rgb, ts: landmarker.detect_for_video(
+            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
+        ).pose_landmarks
+
+
 def extract_track(
     video_path: str | Path,
     cfg: Config,
     progress: Callable[[int, int], None] | None = None,
+    cache_dir: str | Path = CACHE_DIR,
 ) -> tuple[pd.DataFrame, VideoMeta]:
-    """Run pose estimation on every frame. Coordinates are in original video pixels."""
+    """Run pose estimation on every frame, or read the cached run. Coordinates are in original video pixels."""
     import cv2
-    import mediapipe as mp
-    from mediapipe.tasks import python as mp_python
-    from mediapipe.tasks.python import vision
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise VideoError(f"Cannot open video: {video_path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    from .trackio import load_track
 
-    options = vision.PoseLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=str(ensure_model(cfg.model))),
-        running_mode=vision.RunningMode.VIDEO,
-        num_poses=cfg.num_poses,
-        min_pose_detection_confidence=0.5,
-        min_pose_presence_confidence=0.5,
-        min_tracking_confidence=0.5,
-    )
+    cached = cache_path(video_path, cfg, cache_dir)
+    if cached.exists():
+        try:
+            raw, _ = load_track(cached)
+        except VideoError as e:
+            warnings.warn(f"Ignoring bad keypoint cache, running pose again: {e}")
+        else:
+            ok, frame = cap.read()
+            cap.release()
+            if not ok:
+                raise VideoError("Video has no readable frames")
+            if progress:
+                progress(len(raw), len(raw))
+            height, width = frame.shape[:2]
+            return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw))
+
     idx = landmark_indices(cfg.arm)
     rows: list[dict] = []
     width = height = 0
     last_ts = -1
-    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+    with _pose_model(cfg) as detect:
         i = 0
         while True:
             ok, frame = cap.read()
@@ -134,11 +198,9 @@ def extract_track(
             rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
             ts = max(int(round(i * 1000.0 / fps)), last_ts + 1)
             last_ts = ts
-            result = landmarker.detect_for_video(
-                mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
-            )
+            poses = detect(rgb, ts)
             row = empty_row(i, i / fps)
-            pose = _pick_largest(result.pose_landmarks) if result.pose_landmarks else None
+            pose = _pick_largest(poses) if poses else None
             if pose is not None:
                 for name, k in idx.items():
                     lm = pose[k]
@@ -155,5 +217,25 @@ def extract_track(
         raise VideoError("Video has no readable frames")
     if progress:
         progress(i, i)
-    meta = VideoMeta(str(video_path), float(fps), width, height, len(rows))
-    return pd.DataFrame(rows), meta
+    raw = pd.DataFrame(rows)
+    _write_cache(raw, cached)
+    return raw, VideoMeta(str(video_path), float(fps), width, height, len(rows))
+
+
+def _write_cache(raw: pd.DataFrame, cached: Path) -> None:
+    """Write atomically. A failed write costs only the speed-up, never the analysis."""
+    if len(raw) < 2:  # load_track rejects it, so a cache entry would never be used
+        return
+    part = None
+    try:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        fd, part = tempfile.mkstemp(dir=cached.parent, suffix=".part")
+        with os.fdopen(fd, "w") as f:
+            raw.to_csv(f, index=False)
+        os.replace(part, cached)
+        part = None
+    except OSError as e:
+        warnings.warn(f"Could not write keypoint cache {cached}: {e}")
+    finally:
+        if part:
+            Path(part).unlink(missing_ok=True)

@@ -18,6 +18,7 @@ pip install -r requirements.txt
 python -m pytest                                   # must pass before every commit
 python -m strokelab demo                           # synthetic clip, no camera
 python -m strokelab analyze data/clip.mp4 --arm right --out out/
+python -m strokelab analyze --keypoints out/keypoints_raw.csv --out out_rerun/   # rerun without pose
 python -m strokelab jitter data/still.mp4 --arm right
 python -m strokelab insights strokes.db
 streamlit run app.py

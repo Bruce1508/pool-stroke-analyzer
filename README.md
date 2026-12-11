@@ -40,7 +40,7 @@ python -m strokelab insights strokes.db
 streamlit run app.py
 ```
 
-`analyze` writes `overlay.mp4` (slow motion with the arm and phases drawn on), `shots.csv`, a chart per shot and the raw keypoints.
+`analyze` writes `overlay.mp4` (slow motion with the arm and phases drawn on), `shots.csv`, a chart per shot and the raw keypoints. Keypoints are also cached in `cache/`, so a second run on the same clip and pose settings skips pose. `analyze --keypoints out/keypoints_raw.csv --out out_rerun/` reruns the analysis from a saved track, without the overlay. Use a new `--out` folder, so the old overlay does not sit next to new numbers.
 
 ## Filming
 
