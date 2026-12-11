@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -49,3 +52,22 @@ def _neighbours(x: float, ulps: int) -> list[float]:
         lo, hi = np.nextafter(lo, -np.inf), np.nextafter(hi, np.inf)
         out += [lo, hi]
     return out
+
+
+def write_track(raw: pd.DataFrame, cached: Path) -> None:
+    """Write a raw track CSV atomically. A failed write costs only the speed-up, never the analysis."""
+    if len(raw) < 2:  # load_track rejects it, so a cache entry would never be used
+        return
+    part = None
+    try:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        fd, part = tempfile.mkstemp(dir=cached.parent, suffix=".part")
+        with os.fdopen(fd, "w") as f:
+            raw.to_csv(f, index=False)
+        os.replace(part, cached)
+        part = None
+    except OSError as e:
+        warnings.warn(f"Could not write keypoint cache {cached}: {e}")
+    finally:
+        if part:
+            Path(part).unlink(missing_ok=True)
