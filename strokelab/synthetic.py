@@ -52,20 +52,16 @@ def make_session(
 ) -> tuple[pd.DataFrame, VideoMeta, list[dict]]:
     """Return (raw track, meta, truth per shot). Contact is the forward midpoint."""
     rng = np.random.default_rng(seed)
-    dt = 1.0 / fps
     rows: list[dict] = []
     truth: list[dict] = []
-    t_total = 0.0
 
     def emit(duration: float, fn):
-        nonlocal t_total
         steps = max(1, int(round(duration * fps)))
         for k in range(steps):
             theta, drop, lift, up = fn(k / steps)
-            row = _frame(len(rows), t_total, theta, drop, lift, up)
+            row = _frame(len(rows), len(rows) / fps, theta, drop, lift, up)
             row["_theta"], row["_drop"] = theta, drop
             rows.append(row)
-            t_total += dt
 
     for spec in shots:
         b, c = math.radians(spec.backswing_deg), math.radians(spec.follow_deg)

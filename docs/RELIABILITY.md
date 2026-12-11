@@ -59,7 +59,7 @@ These are set so a spread under the threshold is smaller than the differences a 
 
 ## Cost
 
-Ten perturbations means ten pose runs. Cache keypoints in `cache/<clip-hash>/<perturbation>_<model>.csv` (gitignored). Reruns of the analysis then take seconds. A cache entry is valid only for the same clip hash, model and pose settings.
+Ten perturbations means ten pose runs. Cache keypoints in `cache/<clip-hash>/<perturbation>_<model>_<pose-settings-hash>.csv` (gitignored). Reruns of the analysis then take seconds. A cache entry is valid only for the same clip hash, model and pose settings.
 
 ## Using it to judge a change
 

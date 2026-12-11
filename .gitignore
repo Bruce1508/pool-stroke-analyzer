@@ -15,3 +15,4 @@ cache/
 .playwright-mcp/
 .hypothesis/
 .DS_Store
+out_rerun/

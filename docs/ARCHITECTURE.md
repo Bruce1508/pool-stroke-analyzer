@@ -19,7 +19,8 @@ video ─► pose.extract_track ─► raw track (DataFrame, pixels)
 | File | Job | Notes |
 |---|---|---|
 | `config.py` | Every tunable number | Thresholds are untuned guesses |
-| `pose.py` | Video to keypoints with MediaPipe | Keeps the largest of up to 2 detected people |
+| `pose.py` | Video to keypoints with MediaPipe | Keeps the largest of up to 2 detected people. Caches tracks in `cache/` |
+| `trackio.py` | Load a saved keypoint CSV | Rejects missing columns and bad values, recovers fps from `t` |
 | `signals.py` | Cleaning, smoothing, derived signals | All lengths divided by L |
 | `segment.py` | Strokes and shots | Contact is a proxy, see below |
 | `metrics.py` | Per-shot metrics, rule flags | Definitions in [METRICS.md](METRICS.md) |
@@ -27,7 +28,7 @@ video ─► pose.extract_track ─► raw track (DataFrame, pixels)
 | `render.py` | Overlay video (H.264 via ffmpeg), charts | Overlay defaults to 30 fps playback |
 | `store.py` | SQLite history, hit vs miss statistics | Point-biserial r per metric |
 | `synthetic.py` | Stick-figure strokes with ground truth | Basis of all unit tests |
-| `cli.py` | `analyze`, `demo`, `insights`, `jitter` | |
+| `cli.py` | `analyze` (video or `--keypoints`), `demo`, `insights`, `jitter` | |
 | `app.py` | Streamlit UI | |
 
 ## Data contracts

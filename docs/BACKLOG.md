@@ -8,7 +8,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 ## Phase 1: measure correctly
 
-- [ ] **B1-1 Keypoint cache.** ([#2](https://github.com/Bruce1508/pool-stroke-analyzer/issues/2)) `analyze --keypoints <csv>` skips pose and runs `analyze_track` on a saved raw track. `extract_track` writes to `cache/<sha1 of file>/<model>_<perturbation>.csv` and reuses it when present. Add `cache/` and `reports/` handling to `.gitignore` (cache ignored, reports kept). Files: `pose.py`, `cli.py`, `.gitignore`. Done when: a test shows analysis from the CSV equals analysis from the video on the synthetic clip.
+- [x] **B1-1 Keypoint cache.** ([#2](https://github.com/Bruce1508/pool-stroke-analyzer/issues/2)) `analyze --keypoints <csv>` skips pose and runs `analyze_track` on a saved raw track. `extract_track` writes to `cache/<clip sha256>/<perturbation>_<model>_<pose settings hash>.csv` and reuses it when present. Add `cache/` and `reports/` handling to `.gitignore` (cache ignored, reports kept). Files: `pose.py`, `cli.py`, `.gitignore`. Done when: a test shows analysis from the CSV equals analysis from the video on the synthetic clip.
 
 - [ ] **B1-2 Perturbations.** ([#1](https://github.com/Bruce1508/pool-stroke-analyzer/issues/1)) New `strokelab/perturb.py` with a frame transform per perturbation ID from [RELIABILITY.md](RELIABILITY.md). `extract_track` takes an optional transform. Keypoints stay in transformed-frame pixels. Done when: unit tests show each transform returns the expected frame size, and `skip3` shifts frame indices by 3.
 

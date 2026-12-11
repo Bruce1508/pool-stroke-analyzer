@@ -1,6 +1,7 @@
 """Command line entry points.
 
     python -m strokelab analyze clip.mp4 --arm right --out out/
+    python -m strokelab analyze --keypoints out/keypoints_raw.csv --out out_rerun/   (no pose, no overlay)
     python -m strokelab demo --out out/            (synthetic clip, no camera needed)
     python -m strokelab insights strokes.db
     python -m strokelab jitter still.mp4 --arm right   (hold still in stance for 5 s)
@@ -18,6 +19,8 @@ import pandas as pd
 from .config import Config
 from .metrics import FLAG_TEXT
 from .pipeline import Analysis, analyze_track, analyze_video
+from .pose import VideoMeta
+from .trackio import load_track
 from .store import load_shots, metric_vs_outcome, save_session
 
 
@@ -29,7 +32,7 @@ def _progress(label: str):
     return cb
 
 
-def write_outputs(a: Analysis, video: Path, out: Path, playback_fps: float | None) -> None:
+def write_outputs(a: Analysis, video: Path | None, out: Path, playback_fps: float | None) -> None:
     from .render import plot_shot, render_overlay
 
     out.mkdir(parents=True, exist_ok=True)
@@ -39,7 +42,8 @@ def write_outputs(a: Analysis, video: Path, out: Path, playback_fps: float | Non
     for shot in a.shots:
         fig = plot_shot(a, shot.index)
         fig.savefig(out / f"shot_{shot.index:02d}.png", dpi=120)
-    render_overlay(a, video, out / "overlay.mp4", playback_fps, progress=_progress("Rendering"))
+    if video is not None:
+        render_overlay(a, video, out / "overlay.mp4", playback_fps, progress=_progress("Rendering"))
 
 
 def print_summary(a: Analysis) -> None:
@@ -61,7 +65,8 @@ def main(argv: list[str] | None = None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     an = sub.add_parser("analyze", help="analyze a side-view video")
-    an.add_argument("video", type=Path)
+    an.add_argument("video", type=Path, nargs="?")
+    an.add_argument("--keypoints", type=Path, help="raw track CSV from an earlier run; skips pose")
     an.add_argument("--arm", choices=["right", "left"], default="right")
     an.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
     an.add_argument("--out", type=Path, default=Path("out"))
@@ -84,13 +89,21 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
 
     if args.cmd == "analyze":
+        if (args.video is None) == (args.keypoints is None):
+            an.error("give exactly one of: a video, --keypoints")
         cfg = Config(arm=args.arm, model=args.model)
-        a = analyze_video(args.video, cfg, _progress("Pose"))
+        if args.keypoints:
+            raw, fps = load_track(args.keypoints)
+            # Frame size is only used by the overlay, which needs the video.
+            a = analyze_track(raw, VideoMeta(str(args.keypoints), fps, 0, 0, len(raw)), cfg)
+        else:
+            a = analyze_video(args.video, cfg, _progress("Pose"))
         print_summary(a)
         write_outputs(a, args.video, args.out, args.playback_fps)
         if args.db:
             outcomes = args.outcomes.split(",") if args.outcomes else None
-            sid = save_session(args.db, a.metrics, args.video.name, a.meta.fps, cfg.arm, outcomes)
+            source = args.video or args.keypoints
+            sid = save_session(args.db, a.metrics, source.name, a.meta.fps, cfg.arm, outcomes)
             print(f"Saved as session {sid} in {args.db}")
         print(f"Outputs in {args.out}/")
 

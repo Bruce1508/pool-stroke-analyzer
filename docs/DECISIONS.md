@@ -46,3 +46,6 @@ Segmentation promises phase order on every input, and fixed synthetic clips cann
 
 ## D15. GitHub Issues track status, BACKLOG sets order (proposed, 2026-12-10)
 Each roadmap phase is a GitHub milestone with objective, scope, exit criteria and verification. Issues hold acceptance criteria, native dependencies and sub-issues. BACKLOG.md keeps the order and links each task to its issue; ROADMAP.md keeps phases and exit checks. A milestone closes when its exit check passes, not when its issues close. Phase 5 has no milestone until the pilot picks its scope. The FastAPI backend issue (#19) was closed because it conflicts with PRD principle 5 and the Phase 3 plan.
+
+## D16. Keypoint cache key (accepted with B1-1, 2026-12-11)
+A cached track is reused only when the clip bytes (sha256), perturbation, model name, model file (sha256), pose settings (arm, max_width, num_poses, confidence), MediaPipe and OpenCV versions and the source of `pose.py` all match. Any edit to `pose.py` therefore reruns pose: slower, but a stale track can never feed a reliability report. A cache entry that fails `load_track` is ignored with a warning and rewritten. A failed write only warns. The cache lives in `cache/` under the working directory, so the Streamlit app keeps keypoints of uploaded clips there until deleted.
