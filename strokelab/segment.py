@@ -38,6 +38,8 @@ class Shot:
     index: int
     strokes: list[Stroke] = field(default_factory=list)
     ignored_after: int = 0  # strokes detected after the final one, not analyzed
+    proxy_contact: int | None = None  # peak-speed contact of the final stroke, kept when the ball replaces it
+    ball_contact: int | None = None  # contact from the cue ball leaving its spot, when it could be found
 
     @property
     def final(self) -> Stroke:
