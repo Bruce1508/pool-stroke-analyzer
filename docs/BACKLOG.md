@@ -30,7 +30,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 - [x] **B1-11 Setup check.** ([#26](https://github.com/Bruce1508/pool-stroke-analyzer/issues/26)) `python -m strokelab check <clip>`. Checks, in order: fps ≥ 120; upper body and stroking arm (nose to the lower of wrist and hip) span ≥ 50% of frame height; stroke axis within 20 deg of horizontal (side view); elbow and wrist visible in ≥ 90% of stance frames; jitter ≤ 1.5% L. Prints PASS or the first failed check with one fix sentence. Done when: each check has a unit test with a synthetic track that fails it.
 
-- [ ] **B1-12 Camera shake (optional, only if handheld clips remain common).** ([#15](https://github.com/Bruce1508/pool-stroke-analyzer/issues/15), [#16](https://github.com/Bruce1508/pool-stroke-analyzer/issues/16)) Estimate frame-to-frame translation from background features outside the player box (OpenCV optical flow) and subtract it from keypoints. Done when: harness on a handheld clip shows lower jitter.
+- [x] **B1-12 Camera shake (optional, only if handheld clips remain common).** (closed without building, D27) ([#15](https://github.com/Bruce1508/pool-stroke-analyzer/issues/15), [#16](https://github.com/Bruce1508/pool-stroke-analyzer/issues/16)) Estimate frame-to-frame translation from background features outside the player box (OpenCV optical flow) and subtract it from keypoints. Done when: harness on a handheld clip shows lower jitter.
 
 ## Phase 1 support
 
