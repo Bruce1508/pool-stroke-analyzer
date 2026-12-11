@@ -36,7 +36,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 - [ ] Decide Phase 1 exit definitions (Bruce) ([#27](https://github.com/Bruce1508/pool-stroke-analyzer/issues/27)). Blocks the exit report ([#11](https://github.com/Bruce1508/pool-stroke-analyzer/issues/11)).
 - [ ] Confirm clip1 labels (Bruce) ([#28](https://github.com/Bruce1508/pool-stroke-analyzer/issues/28)).
-- [ ] Real-clip regression test ([#5](https://github.com/Bruce1508/pool-stroke-analyzer/issues/5)).
+- [x] Real-clip regression test ([#5](https://github.com/Bruce1508/pool-stroke-analyzer/issues/5)).
 - [ ] Enable branch protection on main (Bruce) ([#29](https://github.com/Bruce1508/pool-stroke-analyzer/issues/29)).
 - [ ] Rerun activation evals ([#30](https://github.com/Bruce1508/pool-stroke-analyzer/issues/30)). Decide reviewer model downgrades ([#31](https://github.com/Bruce1508/pool-stroke-analyzer/issues/31)).
 - [ ] Bug: app may re-run analysis after a viewport change ([#22](https://github.com/Bruce1508/pool-stroke-analyzer/issues/22)).
