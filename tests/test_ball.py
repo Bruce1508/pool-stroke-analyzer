@@ -159,7 +159,7 @@ def test_a_missing_frame_gives_none_not_a_guessed_contact():
     st = a.shots[0].final
     leaves = st.contact + 2
     inner = reader(a, leaves)
-    assert ball_contact(lambda i: None if i == leaves - 1 else inner(i), st, a.track, a.kin, Config()) is None
+    assert ball_contact(lambda i: None if i == leaves + 1 else inner(i), st, a.track, a.kin, Config()) is None
 
 
 def test_a_stroke_with_no_pause_before_the_first_frame_gives_none():
@@ -167,7 +167,10 @@ def test_a_stroke_with_no_pause_before_the_first_frame_gives_none():
 
     _, _, a = session()
     st = replace(a.shots[0].final, pause_end=0)
-    assert ball_contact(reader(a, st.contact + 2), st, a.track, a.kin, Config()) is None
+    asked = []
+    inner = reader(a, st.contact + 2)
+    assert ball_contact(lambda i: asked.append(i) or inner(i), st, a.track, a.kin, Config()) is None
+    assert asked == []
 
 
 def test_a_mirrored_clip_looks_for_the_ball_on_the_left():
