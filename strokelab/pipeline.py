@@ -54,8 +54,15 @@ def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config, read_gray: Re
         shot.proxy_contact = shot.final.contact
         if read_gray is not None:
             shot.ball_contact = ball_contact(read_gray, shot.final, track, kin, cfg)
-        if cfg.contact_source == "ball" and shot.ball_contact is not None:
-            shot.final.contact = shot.ball_contact
+        if cfg.contact_source == "ball":
+            if shot.ball_contact is None:
+                warnings.append(
+                    f"Shot {shot.index}: cue ball contact "
+                    + ("needs the video" if read_gray is None else "not found")
+                    + ", using the speed proxy."
+                )
+            else:
+                shot.final.contact = shot.ball_contact
     rows = [shot_metrics(track, kin, shot, cfg, raw) for shot in shots]
     metrics = pd.DataFrame(rows)
     return Analysis(meta, cfg, raw, track, kin, shots, metrics, warnings)
@@ -72,21 +79,21 @@ def analyze_video(
 
 
 class VideoGray:
-    """Gray frames of a video by index, read lazily and kept, for the cue-ball search."""
+    """Gray frames of a video by index. Keeps only the last frame read, so memory does not grow with the clip."""
 
     def __init__(self, path: str | Path):
         import cv2
 
-        self._cv2, self._cap, self._frames, self._next = cv2, cv2.VideoCapture(str(path)), {}, 0
+        self._cv2, self._cap, self._last, self._next = cv2, cv2.VideoCapture(str(path)), (None, None), 0
 
     def __call__(self, i: int):
-        if i not in self._frames:
+        if self._last[0] != i:
             if i != self._next:
                 self._cap.set(self._cv2.CAP_PROP_POS_FRAMES, i)
             ok, frame = self._cap.read()
             self._next = i + 1
-            self._frames[i] = self._cv2.cvtColor(frame, self._cv2.COLOR_BGR2GRAY) if ok else None
-        return self._frames[i]
+            self._last = (i, self._cv2.cvtColor(frame, self._cv2.COLOR_BGR2GRAY) if ok else None)
+        return self._last[1]
 
     def __enter__(self):
         return self

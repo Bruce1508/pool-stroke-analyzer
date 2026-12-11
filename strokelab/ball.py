@@ -33,9 +33,10 @@ def find_ball(
     )
     best = None
     for cx, cy, r in ([] if circles is None else circles[0]):
-        yy, xx = np.ogrid[: crop.shape[0], : crop.shape[1]]
-        inside = (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r
-        if crop[inside].mean() < cfg.ball_min_brightness:
+        ylo, xlo = max(0, int(cy - r)), max(0, int(cx - r))
+        box = crop[ylo : int(cy + r) + 1, xlo : int(cx + r) + 1]
+        yy, xx = np.ogrid[ylo : ylo + box.shape[0], xlo : xlo + box.shape[1]]
+        if box[(xx - cx) ** 2 + (yy - cy) ** 2 <= r * r].mean() < cfg.ball_min_brightness:
             continue
         ahead = sign * (x0 + cx - bridge_x)
         if best is None or ahead < best[0]:
@@ -50,6 +51,8 @@ def ball_contact(read_gray: ReadGray, stroke: Stroke, track: pd.DataFrame, kin: 
     Contact is one frame after the last resting frame, so a cue passing in front of the ball for a frame
     before contact does not end the rest early."""
     rest = stroke.pause_end - 1
+    if rest < 0:
+        return None
     gray = read_gray(rest)
     bridge = track[["bridge_wrist_x", "bridge_wrist_y"]].iloc[rest].to_numpy(float)
     if gray is None or np.isnan(bridge).any():
@@ -68,7 +71,7 @@ def ball_contact(read_gray: ReadGray, stroke: Stroke, track: pd.DataFrame, kin: 
     for i in range(rest, last + 1):
         frame = read_gray(i)
         if frame is None:
-            break
+            return None
         window = frame[cy - pad - margin : cy + pad + margin + 1, cx - pad - margin : cx + pad + margin + 1]
         _, score, _, (lx, ly) = cv2.minMaxLoc(cv2.matchTemplate(window, template, cv2.TM_CCOEFF_NORMED))
         moved = np.hypot(lx - margin, ly - margin)
