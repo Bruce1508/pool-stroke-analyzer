@@ -24,6 +24,13 @@ def _odd(n: int) -> int:
     return n if n % 2 == 1 else n + 1
 
 
+def _valid_runs(values: np.ndarray) -> list[tuple[int, int]]:
+    """Start and stop of every run of consecutive non-NaN values."""
+    valid = ~np.isnan(values)
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], valid.astype(int), [0]))))
+    return list(zip(edges[::2], edges[1::2]))
+
+
 def smooth(
     values: np.ndarray, window: int, polyorder: int = 2, deriv: int = 0, delta: float = 1.0
 ) -> np.ndarray:
@@ -32,33 +39,60 @@ def smooth(
     With deriv=1 it returns a smoothed derivative. Runs shorter than the window are
     left as they are (or NaN for derivatives)."""
     out = values.astype(float).copy()
-    valid = ~np.isnan(out)
-    if not valid.any():
+    if np.isnan(out).all():
         return out
-    edges = np.flatnonzero(np.diff(np.concatenate(([0], valid.astype(int), [0]))))
-    if deriv:
-        result = np.full_like(out, np.nan)
-    else:
-        result = out
-    for start, stop in zip(edges[::2], edges[1::2]):
+    result = np.full_like(out, np.nan) if deriv else out
+    for start, stop in _valid_runs(out):
         if stop - start >= window:
-            result[start:stop] = savgol_filter(
-                out[start:stop], window, polyorder, deriv=deriv, delta=delta
-            )
+            result[start:stop] = savgol_filter(out[start:stop], window, polyorder, deriv=deriv, delta=delta)
     return result
+
+
+def _one_euro_pass(x: np.ndarray, fps: float, min_cutoff: float, beta: float, d_cutoff: float) -> np.ndarray:
+    def alpha(cutoff: float) -> float:
+        return 1.0 / (1.0 + fps / (2.0 * np.pi * cutoff))
+
+    out = np.empty_like(x)
+    out[0], speed = x[0], 0.0
+    for i in range(1, len(x)):
+        speed += alpha(d_cutoff) * ((x[i] - out[i - 1]) * fps - speed)
+        out[i] = out[i - 1] + alpha(min_cutoff + beta * abs(speed)) * (x[i] - out[i - 1])
+    return out
+
+
+def one_euro(values: np.ndarray, fps: float, scale: float, min_cutoff: float, beta: float, d_cutoff: float) -> np.ndarray:
+    """One Euro filter (Casiez et al. 2012) applied to each run without NaNs, forward then backward.
+
+    Running both ways cancels the lag of the causal filter. `scale` (the upper arm length in pixels)
+    makes `beta` a cutoff increase per L/s, so it does not depend on image size."""
+    out = values.astype(float).copy()
+    for start, stop in _valid_runs(out):
+        if stop - start >= 2:
+            run = out[start:stop] / scale
+            run = _one_euro_pass(run, fps, min_cutoff, beta, d_cutoff)
+            out[start:stop] = _one_euro_pass(run[::-1], fps, min_cutoff, beta, d_cutoff)[::-1] * scale
+    return out
 
 
 def clean_track(raw: pd.DataFrame, fps: float, cfg: Config) -> pd.DataFrame:
     """Drop low-confidence keypoints, fill short gaps, smooth."""
+    if cfg.filter not in ("savgol", "one_euro"):
+        raise ValueError(f"filter must be 'savgol' or 'one_euro', not {cfg.filter!r}")
     df = raw.copy()
     max_gap = max(1, int(round(cfg.max_gap_s * fps)))
     window = _odd(max(5, int(round(cfg.smooth_window_s * fps))))
+    L = upper_arm_length(df) if cfg.filter == "one_euro" else 1.0
     for p in POINTS:
         bad = df[f"{p}_vis"] < cfg.min_visibility
         for axis in ("x", "y"):
             s = df[f"{p}_{axis}"].where(~bad)
             s = s.interpolate(limit=max_gap, limit_area="inside")
-            df[f"{p}_{axis}"] = smooth(s.to_numpy(), window)
+            if cfg.filter == "one_euro":
+                df[f"{p}_{axis}"] = one_euro(
+                    s.to_numpy(), fps, L, cfg.one_euro_min_cutoff_hz, cfg.one_euro_beta, cfg.one_euro_d_cutoff_hz
+                )
+            else:
+                df[f"{p}_{axis}"] = smooth(s.to_numpy(), window)
     return df
 
 
