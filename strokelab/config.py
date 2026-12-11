@@ -16,6 +16,12 @@ class Config:
     arm: str = "right"  # stroking (back) arm: "right" or "left"
     model: str = "full"  # MediaPipe pose model: lite | full | heavy
     max_width: int = 960  # frames are downscaled to this width before pose inference
+    crop: str = "none"  # "none" or "track": pose on a window that follows the player (D26)
+    crop_step: int = 4  # track: lite model on every Nth frame to find the player
+    crop_detect_width: int = 480  # track: width of the frames the lite model sees
+    crop_margin: float = 0.15  # track: margin added on every side of the landmark box, share of its size
+    crop_smooth_s: float = 0.5  # track: rolling median window over the box
+    crop_min_share: float = 0.25  # track: smallest window, share of the frame, so a partial detection cannot shrink it to nothing
     num_poses: int = 2  # detect up to N people, keep the largest one
     upper_arm_cm: float | None = None  # optional, converts speeds to m/s
 
@@ -23,6 +29,10 @@ class Config:
     min_visibility: float = 0.5
     max_gap_s: float = 0.2  # interpolate missing keypoints over gaps up to this long
     smooth_window_s: float = 0.06
+    filter: str = "savgol"  # keypoint smoothing: "savgol" (Savitzky-Golay) or "one_euro" (D23, not the default)
+    one_euro_min_cutoff_hz: float = 2.0  # one_euro: cutoff when the point is still
+    one_euro_beta: float = 5.0  # one_euro: cutoff increase per L/s of point speed
+    one_euro_d_cutoff_hz: float = 1.0  # one_euro: cutoff of the speed estimate
     velocity_window_s: float = 0.08  # smoothed derivative used to find strokes
     still_window_s: float = 0.15  # heavier smoothing used to judge stillness (pause, finish)
 
@@ -39,6 +49,16 @@ class Config:
     check_min_body_span: float = 0.5  # setup check: nose to the lower of wrist and hip, share of frame height
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
     check_min_arm_visible: float = 0.9  # setup check: share of stance frames with elbow and wrist visible
+    contact_source: str = "proxy"  # "proxy" (peak speed) or "ball" (cue ball leaves its spot, falls back to the proxy; D25)
+    ball_search_near_L: float = 0.3  # cue ball search window ahead of the bridge hand, in L: near edge
+    ball_search_far_L: float = 6.0  # far edge
+    ball_search_half_height_L: float = 1.5  # half height around the bridge hand
+    ball_min_radius_L: float = 0.06  # ball radius range in L (a 5.7 cm ball against a 28 cm upper arm is about 0.1)
+    ball_max_radius_L: float = 0.16
+    ball_hough_votes: float = 12.0  # Hough accumulator threshold, lower finds fainter circles
+    ball_min_brightness: float = 170.0  # gray level of a near-white cue ball
+    ball_match_min_score: float = 0.6  # template match score for the ball to count as at rest
+    ball_move_fraction: float = 0.25  # contact: the ball centre has moved this share of its diameter
     reliability_match_window_s: float = 0.25  # harness: shots in two runs match when contact times differ by at most this
 
     # Rule thresholds (placeholders until calibrated)

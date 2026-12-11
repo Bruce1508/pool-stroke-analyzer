@@ -78,3 +78,55 @@ Known limits (scientific audit, 2026-12-11):
 3. Not hidden and not judged: shoulder (enters `follow_through_pct` through the axis position), `peak_speed_Lps` (Bruce's choice), contact time and the timing metrics. Not hidden does not mean validated.
 4. The harness drops a shot that is hidden in every run and reports no measured-over-total count, so a spread can look better only because shots were hidden. This needs a D19 amendment before any stable promotion.
 5. Real evidence so far: `data/clip1.mp4` reads 0.85 to 1.09% L, so nothing is hidden there. There is no 240 fps clip, no still clip and no independent ground truth.
+
+## D22. Harness reports shots measured over total (accepted, 2026-12-11)
+Each metric in a reliability report carries `shots_measured` and `shots_total`, and the Markdown table shows them as `n/total`. A shot counts as measured when its spread could be computed; a shot hidden as Not measured in every run (D21) is not counted, so a spread can no longer improve silently by hiding shots. The verdict rules of D19 are unchanged: the count is reported, not gated. RELIABILITY.md says to compare two runs only when the counts match. Added after the B1-10 scientific audit; a gate on the count needs Bruce's approval.
+
+## D23. One Euro filter is an option, savgol stays the default (accepted, 2026-12-11)
+`Config.filter = "one_euro"` smooths keypoints with a One Euro filter (pure NumPy, `signals.one_euro`) instead of Savitzky-Golay. It runs forward then backward over each run without NaNs, so the causal filter's lag cancels, and `beta` is a cutoff increase per L/s using the upper arm length, so it does not depend on image size. Speed and acceleration signals still use Savitzky-Golay derivatives. Parameters (`one_euro_min_cutoff_hz` 2.0, `one_euro_beta` 5.0, `one_euro_d_cutoff_hz` 1.0) are untuned starting values.
+
+Harness comparison on `data/clip1.mp4` (60 fps, one shot, base plus 8 perturbations), worst spread, savgol then one_euro: finish_hold_ms 617 then 133, backswing_ms 67 then 50, forward_ms 67 then 33, tempo_ratio 1.33 then 0.67, pause_ms 17 then 17, elbow_drop_pre_contact_pct 8.7 then 6.6, forearm_angle_contact_deg 13.3 then 14.6, head_lift_pct 4.6 then 6.7, follow_through_pct 14.3 then 20.0; contact_time 1 frame for both. Timing improves, position metrics get no better and two get worse, and every metric except pause still fails its threshold under both. Mixed result on one shot, so the default does not change. Decide after a clip with many shots. The filter is recorded in the report `settings` and selectable with `--filter` on `analyze`, `check` and `reliability`.
+
+Known limits: the speed estimate uses raw minus previous raw samples, as in Casiez et al.; speed is per axis, so the cutoff is not isotropic; the backward pass starts from the forward lag, so the first and last samples of a run (and a run of 2 frames) are biased; the local jitter gate of D21 measures the gap to the active smoother, so its reading depends on this choice.
+
+## D24. Pose model comparison on clip1: heavy is a candidate, default stays full (accepted, 2026-12-11)
+Harness on `data/clip1.mp4` (60 fps, 832x464, one shot, base plus 8 perturbations, fresh keypoint cache per model, this laptop, MediaPipe CPU). Pose runtime is seconds per video second, mean over the 9 runs. Worst spread across perturbations, lite then full then heavy:
+
+| Metric | lite | full | heavy |
+|---|---|---|---|
+| runtime (pose s per video s) | 0.72 | 0.78 | 1.23 |
+| elbow_drop_pre_contact_pct | 6.1 | 8.7 | 5.4 |
+| forearm_angle_contact_deg | 12.6 | 13.3 | 13.6 |
+| head_lift_pct | 4.5 | 4.6 | 2.2 |
+| pause_ms | 17 | 17 | 17 |
+| finish_hold_ms | 617 | 617 | 183 |
+| backswing_ms | 50 | 67 | 83 |
+| forward_ms | 33 | 67 | 50 |
+| tempo_ratio | 0.60 | 1.33 | 1.00 |
+| follow_through_pct | 20.1 | 14.3 | 15.8 |
+| local jitter elbow / wrist (% L, base run) | 2.2 / 1.6 | 1.8 / 1.3 | 1.1 / 0.9 |
+
+Shot count was 1 in every run for all three models; contact_time spread was 1 frame for all. All three FAIL overall. Heavy runs at 1.6 times the runtime of full, inside the backlog's 3 times limit, and lowers jitter and the spread of elbow drop, head lift, finish hold, forward time and tempo. It does not improve backswing, forearm angle or follow-through. This is one shot on one 60 fps clip, so the default stays `full`. Heavy is the model to compare again when a clip with many shots exists. Switching the default changes every number and needs Bruce's approval.
+
+## D25. Contact from the cue ball: reported, opt-in as the contact (accepted, 2026-12-11)
+`ball.py` finds the cue ball in the frame before the final stroke (nearest near-white Hough circle ahead of the bridge hand, search window in L), cuts a template, and calls the ball resting while the template still matches at its spot (score 0.6, centre within 0.25 diameters). Contact is one frame after the last resting frame, so a cue crossing the ball for a frame before contact does not end the rest early. It is rejected unless it falls between the start and end of the forward stroke, and the ball must leave within 0.3 s after the stroke.
+
+`analyze_video` always looks for it and every shot reports `contact_proxy_frame`, `contact_ball_frame` and `proxy_minus_ball_ms`. `Config.contact_source` stays `"proxy"` (peak speed) by default; `"ball"` uses the ball contact when it was found and falls back to the proxy when not. Switching the default would move every metric measured at contact (forearm angle, elbow drop, forward and backswing times), so it needs Bruce's approval. `analyze_track` without frames (keypoints CSV) has no ball contact.
+
+Evidence: on `data/clip1.mp4` (60 fps, one shot) the ball contact is frame 346, the manifest label is 345 (+/- 1, annotator not blind) and the proxy is 344, so the proxy is 2 frames (33 ms) early and the ball is 1 frame late against the label. One shot on one clip. Known limits: a cue that hides the ball in the last frame before it leaves makes contact one or two frames early; the ball must be visible and about 0.06 to 0.16 L in radius; the search assumes the ball is ahead of the bridge hand on the stroke side.
+
+## D26. Tracked crop is an option, default stays none (accepted, 2026-12-11)
+`Config.crop = "track"` runs the lite model on every 4th frame at 480 px to find the player, fills the landmark box across frames, smooths it with a 0.5 s rolling median, adds a 15% margin on every side and gives the pose model a fixed-size window that follows the player (`trackcrop.py`). The window is sized to contain the player in every frame, so a fast-moving player gets a larger window. Keypoints are mapped back to original-frame pixels through the window and any perturbation (D17), and the crop setting is part of the keypoint cache key. `analyze`, `check` and `reliability` do not take a flag for it yet.
+
+Harness on `data/clip1.mp4` (60 fps, 832x464, one shot, base plus 8 perturbations), crop none then track: the window is 469x447 px, so the crop removes only 44% of the width and almost none of the height, because the player is bent over the table with the whole body in frame. Pose runtime 0.78 then 0.97 s per video s. Worst spread: contact_time 1 then 2 frames, elbow_drop_pre_contact_pct 8.7 then 9.5, forearm_angle_contact_deg 13.3 then 19.0, head_lift_pct 4.6 then 7.8, pause_ms 17 then 17, finish_hold_ms 617 then 667, backswing_ms 67 then 50, forward_ms 67 then 50, tempo_ratio 1.33 then 1.12, follow_through_pct 14.3 then 21.7; local jitter elbow and wrist 1.8 and 1.3 then 1.7 and 1.6. No gain on this clip, so the default does not change. The idea pays off when the player is small in a wide frame; clip1 is not that case. Compare again on a wide, far-away clip.
+
+Known limits: MediaPipe's video mode tracks across frames and a moving window can drop the track; the player box counts all landmarks, so a long reach widens the window; the first pass costs about a quarter of a pose pass.
+
+The keypoint cache key now always carries the crop setting, so every existing cache entry is recomputed once. The window is never smaller than `crop_min_share` (0.25) of the frame in each direction, and invalid crop settings raise ValueError.
+
+## D27. Camera shake correction is not built (accepted, 2026-12-11)
+B1-12 would estimate the camera translation from background features outside the player and subtract it from the keypoints. Measured on `data/clip1.mp4` (60 fps, 832x464, one shot, 9.8 s, handheld or table-mounted at an angle, not a tripod): Lucas-Kanade on up to 400 background corners in the right 60% of the frame (away from the player), median translation per frame, cumulative, high-passed with a 1 s moving average (re-measured by a second reviewer with the same result). Per-frame translation std is 0.20 px in x and 0.04 px in y. The camera ends 35 px away in x and 3 px in y (range 41 px and 3.6 px). High-pass shake std is 1.11 px in x (1.9% L) and 0.14 px in y (0.24% L), with L = 58 px.
+
+A constant translation changes no metric: every metric that compares points (forearm angle, forward position `u`, speed, follow-through, all timings) is a difference, and so are the elbow-drop and head-lift windows and the stance mask. What can change them is shake that varies in time and in y between the compared frames. That is 0.24% L as a standard deviation over the clip, against the keypoint jitter on the same clip: 1.84% L (elbow) and 1.29% L (wrist) by the harness estimator (`reliability.jitter`, base run, D19) and 0.85 to 1.09% L by the local estimator near contact (D21). So the vertical shake is about a quarter to a seventh of the jitter, and correcting it could not show a lower jitter or smaller spreads in the harness. The x shake (1.9% L) does not matter for the same reason: it moves wrist and shoulder equally.
+
+The backlog's done-when ("harness on a handheld clip shows lower jitter") cannot be met: `data/` has one clip, and the item is optional by its own wording. This is one clip, so the decision is conditional. Rotation, zoom and rolling-shutter wobble are not covered by a translation anyway. Reopen B1-12 if a handheld clip shows time-varying vertical shake above about 1% L.

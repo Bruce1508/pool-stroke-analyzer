@@ -277,3 +277,28 @@ def test_a_perturbation_that_loses_the_arm_fails_the_clip_but_still_gives_a_repo
     with pytest.raises(VideoError):
         monkeypatch.setattr(reliability, "analyze_track", lambda *a: (_ for _ in ()).throw(VideoError("base lost")))
         run_clip(synthetic_clip, Config(), tmp_path / "cache2", perturbations=("base",))
+
+
+def test_every_metric_reports_how_many_shots_were_measured_out_of_the_total():
+    from strokelab.reliability_report import to_markdown
+
+    nan = np.nan
+    runs = runs_of(
+        ("base", 0, metrics_frame([100, 900], head_lift_pct=[nan, 0.0])),
+        ("up2", 0, metrics_frame([100, 900], head_lift_pct=[nan, 1.0])),
+    )
+    m = compare(runs, Config())["metrics"]
+    assert (m["head_lift_pct"]["shots_measured"], m["head_lift_pct"]["shots_total"]) == (1, 2)
+    assert (m["pause_ms"]["shots_measured"], m["pause_ms"]["shots_total"]) == (2, 2)
+    assert (m["contact_time"]["shots_measured"], m["contact_time"]["shots_total"]) == (2, 2)
+    hidden_everywhere = runs_of(
+        ("base", 0, metrics_frame([100], head_lift_pct=[nan])), ("up2", 0, metrics_frame([100], head_lift_pct=[nan]))
+    )
+    nm = compare(hidden_everywhere, Config())["metrics"]["head_lift_pct"]
+    assert nm["status"] == "not_measured" and (nm["shots_measured"], nm["shots_total"]) == (0, 1)
+    report = {
+        "clip": "c", "verdict": "PASS", "fps": 240.0, "video_s": 1.0, "clip_sha256": "x" * 16,
+        "settings": {"arm": "right", "model": "full", "max_width": 960, "filter": "savgol"}, "metrics": m, "perturbations": {},
+        "unmatched_shots": [], "jitter": {"elbow_pct": 0.5, "wrist_pct": 0.5, "frames": 10, "target_pct": 1.5, "ok": True},
+    }
+    assert "| 1/2 |" in to_markdown(report)

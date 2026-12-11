@@ -201,7 +201,7 @@ def test_failed_cache_replace_leaves_no_temp_file(tmp_path, monkeypatch):
     def fail(src, dst):
         raise OSError("disk full")
 
-    monkeypatch.setattr("strokelab.pose.os.replace", fail)
+    monkeypatch.setattr("strokelab.trackio.os.replace", fail)
     with pytest.warns(UserWarning, match="Could not write keypoint cache"):
         extract_track(video, Config(), cache_dir=tmp_path / "cache")
     assert (tmp_path / "cache").exists()
@@ -209,16 +209,16 @@ def test_failed_cache_replace_leaves_no_temp_file(tmp_path, monkeypatch):
 
 
 def test_one_frame_track_is_not_cached(tmp_path, recwarn):
-    from strokelab.pose import _write_cache
+    from strokelab.trackio import write_track
 
     raw, _, _ = make_session([GOOD], fps=120)
     target = tmp_path / "c" / "x.csv"
-    _write_cache(raw.iloc[:1], target)
+    write_track(raw.iloc[:1], target)
     assert not target.exists() and not recwarn.list
 
 
 def test_interrupted_cache_write_leaves_no_temp_file(tmp_path, monkeypatch):
-    from strokelab.pose import _write_cache
+    from strokelab.trackio import write_track
 
     raw, _, _ = make_session([GOOD], fps=120)
 
@@ -227,5 +227,5 @@ def test_interrupted_cache_write_leaves_no_temp_file(tmp_path, monkeypatch):
 
     monkeypatch.setattr(pd.DataFrame, "to_csv", boom)
     with pytest.raises(KeyboardInterrupt):
-        _write_cache(raw, tmp_path / "c" / "x.csv")
+        write_track(raw, tmp_path / "c" / "x.csv")
     assert (tmp_path / "c").exists() and not list((tmp_path / "c").iterdir())
