@@ -20,7 +20,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 - [ ] **B1-6 Heavy model.** ([#8](https://github.com/Bruce1508/pool-stroke-analyzer/issues/8)) Run the harness with `model="heavy"` and `"lite"`. Record spread and runtime per second of video in a DECISIONS entry. Change the default only if spread drops and runtime stays under 3x of `full`.
 
-- [ ] **B1-7 Tracked crop.** ([#9](https://github.com/Bruce1508/pool-stroke-analyzer/issues/9)) Pass 1: `lite` model on every 4th frame at 480 px to get the player box. Smooth the box over time, add 15% margin. Pass 2: pose on the crop. Option `crop: "none" | "track"`. Done when: harness comparison on all clips is in the commit message.
+- [x] **B1-7 Tracked crop.** (option added, default stays none, no gain on clip1, D26) ([#9](https://github.com/Bruce1508/pool-stroke-analyzer/issues/9)) Pass 1: `lite` model on every 4th frame at 480 px to get the player box. Smooth the box over time, add 15% margin. Pass 2: pose on the crop. Option `crop: "none" | "track"`. Done when: harness comparison on all clips is in the commit message.
 
 - [ ] **B1-8 Second pose backend (ask Bruce first).** ([#10](https://github.com/Bruce1508/pool-stroke-analyzer/issues/10)) Define a `PoseBackend` protocol in `pose.py` that returns the raw track columns. Candidate: RTMPose through ONNX Runtime. Check the license of the wrapper package and the weights before writing code. Done when: harness comparison against MediaPipe is recorded in DECISIONS.
 

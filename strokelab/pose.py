@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import tempfile
 import urllib.request
 import warnings
 from contextlib import contextmanager
@@ -117,8 +116,15 @@ def cache_path(
         "arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width, "num_poses": cfg.num_poses,
         "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"), "opencv": cv2.__version__,
         "model_file": _file_sha256(ensure_model(cfg.model)), "pose_code": _file_sha256(__file__),
-        "perturb_code": _file_sha256(perturb.__file__),
+        "perturb_code": _file_sha256(perturb.__file__), "crop": cfg.crop,
     }
+    if cfg.crop == "track":
+        from . import trackcrop
+
+        settings |= {
+            "crop_code": _file_sha256(trackcrop.__file__), "crop_step": cfg.crop_step, "crop_margin": cfg.crop_margin,
+            "crop_detect_width": cfg.crop_detect_width, "crop_smooth_s": cfg.crop_smooth_s,
+        }
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
     return Path(cache_dir) / clip_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
 
@@ -179,13 +185,15 @@ def extract_track(
     import cv2
 
     skip = perturb.skipped_frames(perturbation)
+    if cfg.crop not in ("none", "track"):
+        raise ValueError(f"crop must be 'none' or 'track', not {cfg.crop!r}")
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise VideoError(f"Cannot open video: {video_path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    from .trackio import load_track
+    from .trackio import load_track, write_track
 
     cached = cache_path(video_path, cfg, cache_dir, perturbation)
     if cached.exists():
@@ -204,6 +212,11 @@ def extract_track(
             return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw), skip, from_cache=True)
 
     idx = landmark_indices(cfg.arm)
+    windows = None
+    if cfg.crop == "track":
+        from .trackcrop import player_boxes
+
+        windows = player_boxes(video_path, cfg)
     rows: list[dict] = []
     width = height = 0
     last_ts = -1
@@ -216,7 +229,12 @@ def extract_track(
             if not ok:
                 break
             height, width = frame.shape[:2]
+            ox = oy = 0
+            if windows is not None:
+                ox, oy, x1, y1 = windows[min(skip + i, len(windows) - 1)]
+                frame = frame[oy:y1, ox:x1]
             seen, box = perturb.apply(perturbation, frame, cfg.max_width)
+            box = (box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy)
             if seen.shape[1] > cfg.max_width:
                 small = cv2.resize(seen, (cfg.max_width, round(seen.shape[0] * cfg.max_width / seen.shape[1])))
             else:
@@ -243,24 +261,5 @@ def extract_track(
     if progress:
         progress(i, i)
     raw = pd.DataFrame(rows)
-    _write_cache(raw, cached)
+    write_track(raw, cached)
     return raw, VideoMeta(str(video_path), float(fps), width, height, len(rows), skip)
-
-
-def _write_cache(raw: pd.DataFrame, cached: Path) -> None:
-    """Write atomically. A failed write costs only the speed-up, never the analysis."""
-    if len(raw) < 2:  # load_track rejects it, so a cache entry would never be used
-        return
-    part = None
-    try:
-        cached.parent.mkdir(parents=True, exist_ok=True)
-        fd, part = tempfile.mkstemp(dir=cached.parent, suffix=".part")
-        with os.fdopen(fd, "w") as f:
-            raw.to_csv(f, index=False)
-        os.replace(part, cached)
-        part = None
-    except OSError as e:
-        warnings.warn(f"Could not write keypoint cache {cached}: {e}")
-    finally:
-        if part:
-            Path(part).unlink(missing_ok=True)
