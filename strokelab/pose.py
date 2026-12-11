@@ -17,6 +17,7 @@ from typing import Callable, Iterator
 import numpy as np
 import pandas as pd
 
+from . import perturb
 from .config import Config
 
 # MediaPipe landmark indices as (left, right). Left/right are the player's own sides.
@@ -52,6 +53,7 @@ class VideoMeta:
     width: int
     height: int
     n_frames: int
+    frame_offset: int = 0  # frames dropped from the start by the perturbation; track frames count from 0
 
 
 def landmark_indices(arm: str) -> dict[str, int]:
@@ -93,7 +95,7 @@ def cache_path(
 ) -> Path:
     """Cache file for a clip's keypoints.
 
-    A change to the clip, perturbation, model file, pose settings, this module or the
+    A change to the clip, perturbation, model file, pose settings, this module, perturb.py or the
     MediaPipe and OpenCV versions changes it.
     """
     import cv2
@@ -102,6 +104,7 @@ def cache_path(
         "arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width, "num_poses": cfg.num_poses,
         "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"), "opencv": cv2.__version__,
         "model_file": _file_sha256(ensure_model(cfg.model)), "pose_code": _file_sha256(__file__),
+        "perturb_code": _file_sha256(perturb.__file__),
     }
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
     return Path(cache_dir) / _file_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
@@ -153,9 +156,16 @@ def extract_track(
     cfg: Config,
     progress: Callable[[int, int], None] | None = None,
     cache_dir: str | Path = CACHE_DIR,
+    perturbation: str = "base",
 ) -> tuple[pd.DataFrame, VideoMeta]:
-    """Run pose estimation on every frame, or read the cached run. Coordinates are in original video pixels."""
+    """Run pose estimation on every frame, or read the cached run.
+
+    The perturbation changes only what the model sees. Coordinates are in original video pixels and
+    frames count from 0 after the skipped ones (D17).
+    """
     import cv2
+
+    skip = perturb.skipped_frames(perturbation)
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -164,7 +174,7 @@ def extract_track(
     n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     from .trackio import load_track
 
-    cached = cache_path(video_path, cfg, cache_dir)
+    cached = cache_path(video_path, cfg, cache_dir, perturbation)
     if cached.exists():
         try:
             raw, _ = load_track(cached)
@@ -178,7 +188,7 @@ def extract_track(
             if progress:
                 progress(len(raw), len(raw))
             height, width = frame.shape[:2]
-            return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw))
+            return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw), skip)
 
     idx = landmark_indices(cfg.arm)
     rows: list[dict] = []
@@ -186,15 +196,18 @@ def extract_track(
     last_ts = -1
     with _pose_model(cfg) as detect:
         i = 0
+        for _ in range(skip):
+            cap.read()
         while True:
             ok, frame = cap.read()
             if not ok:
                 break
             height, width = frame.shape[:2]
-            if width > cfg.max_width:
-                small = cv2.resize(frame, (cfg.max_width, round(height * cfg.max_width / width)))
+            seen, box = perturb.apply(perturbation, frame, cfg.max_width)
+            if seen.shape[1] > cfg.max_width:
+                small = cv2.resize(seen, (cfg.max_width, round(seen.shape[0] * cfg.max_width / seen.shape[1])))
             else:
-                small = frame
+                small = seen
             rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
             ts = max(int(round(i * 1000.0 / fps)), last_ts + 1)
             last_ts = ts
@@ -204,8 +217,7 @@ def extract_track(
             if pose is not None:
                 for name, k in idx.items():
                     lm = pose[k]
-                    row[f"{name}_x"] = lm.x * width
-                    row[f"{name}_y"] = lm.y * height
+                    row[f"{name}_x"], row[f"{name}_y"] = perturb.to_original(lm.x, lm.y, box)
                     vis = getattr(lm, "visibility", None)
                     row[f"{name}_vis"] = 1.0 if vis is None else float(vis)
             rows.append(row)
@@ -219,7 +231,7 @@ def extract_track(
         progress(i, i)
     raw = pd.DataFrame(rows)
     _write_cache(raw, cached)
-    return raw, VideoMeta(str(video_path), float(fps), width, height, len(rows))
+    return raw, VideoMeta(str(video_path), float(fps), width, height, len(rows), skip)
 
 
 def _write_cache(raw: pd.DataFrame, cached: Path) -> None:

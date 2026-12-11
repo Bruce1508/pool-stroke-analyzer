@@ -20,6 +20,7 @@ video ─► pose.extract_track ─► raw track (DataFrame, pixels)
 |---|---|---|
 | `config.py` | Every tunable number | Thresholds are untuned guesses |
 | `pose.py` | Video to keypoints with MediaPipe | Keeps the largest of up to 2 detected people. Caches tracks in `cache/` |
+| `perturb.py` | Pixel perturbations for the reliability harness | Returns the frame and its box in original pixels |
 | `trackio.py` | Load a saved keypoint CSV | Rejects missing columns and bad values, recovers fps from `t` |
 | `signals.py` | Cleaning, smoothing, derived signals | All lengths divided by L |
 | `segment.py` | Strokes and shots | Contact is a proxy, see below |
