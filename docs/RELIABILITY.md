@@ -22,7 +22,7 @@ Each one changes the pixels but not the stroke. Run pose on each, then the norma
 | `base` | None | Reference |
 | `crop_l`, `crop_r` | Crop 8% off the left or right edge | Player position in frame |
 | `crop_t` | Crop 8% off the top | Vertical framing |
-| `down50` | Downscale to 50% | Lower resolution |
+| `down50` | Downscale to 50% of the width the pose model would see (after `max_width`) | Lower resolution |
 | `up2` | Upscale 2x before the pose model's own resize | Model input detail |
 | `bright_p`, `bright_m` | Brightness +15% and -15% | Lighting |
 | `skip3` | Drop the first 3 frames | Tracker initialization |
@@ -59,7 +59,7 @@ These are set so a spread under the threshold is smaller than the differences a 
 
 ## Cost
 
-Ten perturbations means ten pose runs. Cache keypoints in `cache/<clip-hash>/<perturbation>_<model>_<pose-settings-hash>.csv` (gitignored). Reruns of the analysis then take seconds. A cache entry is valid only for the same clip hash, model and pose settings.
+Nine perturbations means nine pose runs. Cache keypoints in `cache/<clip-hash>/<perturbation>_<model>_<pose-settings-hash>.csv` (gitignored). Reruns of the analysis then take seconds. A cache entry is valid only for the same clip hash, model and pose settings.
 
 ## Using it to judge a change
 
