@@ -165,7 +165,7 @@ def test_landmarks_without_visibility_are_treated_as_visible(clip, tmp_path, mon
     assert player_boxes(clip, Config(crop="track")).shape == (N, 4)
 
 
-@pytest.mark.parametrize("bad", [dict(crop_step=0), dict(crop_margin=-0.1), dict(crop_smooth_s=0.0), dict(crop_min_share=0.0)])
+@pytest.mark.parametrize("bad", [dict(crop_step=0), dict(crop_margin=-0.1), dict(crop_smooth_s=0.0), dict(crop_min_share=0.0), dict(crop_detect_width=0)])
 def test_invalid_crop_settings_are_rejected(clip, seen, bad):
     with pytest.raises(ValueError, match="crop_step"):
         player_boxes(clip, Config(crop="track", **bad))
@@ -175,3 +175,25 @@ def test_the_crop_setting_is_part_of_the_cache_key_and_must_be_known(clip, tmp_p
     assert cache_path(clip, Config(), tmp_path) != cache_path(clip, Config(crop="track"), tmp_path)
     with pytest.raises(ValueError, match="crop"):
         extract_track(clip, Config(crop="auto"), cache_dir=tmp_path)
+
+
+def test_a_landmark_with_visibility_zero_is_not_visible(clip, monkeypatch, seen):
+    from strokelab import pose
+    from strokelab.pose import VideoError
+
+    inner = pose._pose_model
+
+    @contextmanager
+    def invisible(cfg):
+        with inner(cfg) as detect:
+            yield lambda rgb, ts: [[SimpleNamespace(x=p.x, y=p.y, visibility=0.0) for p in lms] for lms in detect(rgb, ts)]
+
+    monkeypatch.setattr("strokelab.pose._pose_model", invisible)
+    with pytest.raises(VideoError, match="player"):
+        player_boxes(clip, Config(crop="track"))
+
+
+def test_the_minimum_share_is_part_of_the_cache_key(clip, tmp_path, seen):
+    assert cache_path(clip, Config(crop="track", crop_min_share=0.25), tmp_path) != cache_path(
+        clip, Config(crop="track", crop_min_share=0.6), tmp_path
+    )

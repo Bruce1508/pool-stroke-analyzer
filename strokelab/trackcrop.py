@@ -22,8 +22,11 @@ def player_boxes(video_path: str | Path, cfg: Config) -> np.ndarray:
 
     from . import pose
 
-    if cfg.crop_step < 1 or cfg.crop_margin < 0 or cfg.crop_smooth_s <= 0 or not 0 < cfg.crop_min_share <= 1:
-        raise ValueError("crop_step must be 1 or more, crop_margin 0 or more, crop_smooth_s above 0 and crop_min_share in (0, 1]")
+    if cfg.crop_step < 1 or cfg.crop_margin < 0 or cfg.crop_smooth_s <= 0 or cfg.crop_detect_width < 1 or not 0 < cfg.crop_min_share <= 1:
+        raise ValueError(
+            "crop_step must be 1 or more, crop_margin 0 or more, crop_smooth_s above 0, "
+            "crop_detect_width 1 or more and crop_min_share in (0, 1]"
+        )
     detect_cfg = replace(cfg, model="lite", max_width=cfg.crop_detect_width, crop="none")
     cap = cv2.VideoCapture(str(video_path))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
@@ -43,7 +46,7 @@ def player_boxes(video_path: str | Path, cfg: Config) -> np.ndarray:
                 poses = detect(cv2.cvtColor(small, cv2.COLOR_BGR2RGB), int(round(n * 1000.0 / fps)))
                 lms = pose._pick_largest(poses) if poses else None
                 if lms is not None:
-                    seen = [p for p in lms if (getattr(p, "visibility", None) or 1.0) >= pose.POSE_CONFIDENCE]
+                    seen = [p for p in lms if getattr(p, "visibility", None) is None or p.visibility >= pose.POSE_CONFIDENCE]
                     xs, ys = [p.x * width for p in seen], [p.y * height for p in seen]
                     if xs:
                         found[n] = (min(xs), min(ys), max(xs), max(ys))

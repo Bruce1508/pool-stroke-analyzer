@@ -124,6 +124,7 @@ def cache_path(
         settings |= {
             "crop_code": _file_sha256(trackcrop.__file__), "crop_step": cfg.crop_step, "crop_margin": cfg.crop_margin,
             "crop_detect_width": cfg.crop_detect_width, "crop_smooth_s": cfg.crop_smooth_s,
+            "crop_min_share": cfg.crop_min_share,
         }
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
     return Path(cache_dir) / clip_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
