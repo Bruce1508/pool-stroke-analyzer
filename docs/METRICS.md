@@ -8,7 +8,7 @@ Notation: L is upper-arm length (median shoulder to elbow, px) in the same clip.
 
 - **stable**: meets the harness thresholds in [RELIABILITY.md](RELIABILITY.md) on at least two 240 fps side-view sessions. Shown in reports.
 - **experimental**: computed, shown only in debug output. The default.
-- **not measured**: hidden for this shot because keypoint noise around it is too high (Phase 1 task B1-11).
+- **not measured**: hidden for this shot because keypoint noise around it is too high (Phase 1 task B1-10).
 
 | Metric | Unit | Status | Evidence so far |
 |---|---|---|---|
