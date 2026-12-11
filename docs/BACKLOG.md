@@ -39,7 +39,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 - [x] Real-clip regression test ([#5](https://github.com/Bruce1508/pool-stroke-analyzer/issues/5)).
 - [ ] Enable branch protection on main (Bruce) ([#29](https://github.com/Bruce1508/pool-stroke-analyzer/issues/29)).
 - [ ] Rerun activation evals ([#30](https://github.com/Bruce1508/pool-stroke-analyzer/issues/30)). Decide reviewer model downgrades ([#31](https://github.com/Bruce1508/pool-stroke-analyzer/issues/31)).
-- [ ] Bug: app may re-run analysis after a viewport change ([#22](https://github.com/Bruce1508/pool-stroke-analyzer/issues/22)).
+- [x] Not reproduced, guarded by a test (2026-12-11: browser run with two viewport changes and a full-page screenshot made 1 analysis call; `test_analysis_runs_once_per_click_and_not_on_plain_reruns`). Bug: app may re-run analysis after a viewport change ([#22](https://github.com/Bruce1508/pool-stroke-analyzer/issues/22)).
 - [ ] Phase 1 exit report ([#11](https://github.com/Bruce1508/pool-stroke-analyzer/issues/11)).
 
 ## Phase 2 (outline, detail when Phase 1 exits)
