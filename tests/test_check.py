@@ -139,3 +139,67 @@ def test_a_missing_clip_raises_a_controlled_error(tmp_path):
 
     with pytest.raises(VideoError, match="Cannot open video"):
         check_video(tmp_path / "nope.mp4", Config())
+
+
+def _moving_blob_video(path, content_frames, repeat, header_fps, step=10):
+    import cv2
+
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), header_fps, (320, 180))
+    for i in range(content_frames):
+        img = np.zeros((180, 320, 3), np.uint8)
+        cv2.circle(img, (20 + (i * step) % 280, 90), 25, (255, 255, 255), -1)
+        for _ in range(repeat):
+            out.write(img)
+    out.release()
+    return path
+
+
+def test_a_video_that_repeats_frames_reports_its_real_frame_rate(tmp_path):
+    from strokelab.check import distinct_frame_rate
+
+    path = _moving_blob_video(tmp_path / "dup.mp4", content_frames=60, repeat=4, header_fps=120.0)
+    rate = distinct_frame_rate(path, Config())
+    assert rate is not None and rate == pytest.approx(30.0, abs=6.0)
+
+
+def test_a_video_with_every_frame_distinct_keeps_its_header_rate(tmp_path):
+    from strokelab.check import distinct_frame_rate
+
+    path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=120.0, step=3)
+    assert distinct_frame_rate(path, Config()) == pytest.approx(120.0, abs=6.0)
+
+
+def test_a_video_with_no_motion_cannot_be_judged(tmp_path):
+    import cv2
+
+    from strokelab.check import distinct_frame_rate
+
+    path = tmp_path / "still.mp4"
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 120.0, (320, 180))
+    for _ in range(300):
+        out.write(np.full((180, 320, 3), 60, np.uint8))
+    out.release()
+    assert distinct_frame_rate(path, Config()) is None
+
+
+def test_check_rejects_repeated_frames_before_running_pose(tmp_path, monkeypatch):
+    from strokelab.check import check_video
+
+    def no_pose(*a, **k):
+        raise AssertionError("pose must not run on a video that repeats frames")
+
+    monkeypatch.setattr("strokelab.check.extract_track", no_pose)
+    path = _moving_blob_video(tmp_path / "dup.mp4", content_frames=60, repeat=4, header_fps=120.0)
+    results = check_video(path, Config())
+    assert [r.name for r in results] == ["fps", "frame_rate"] and results[0].ok and not results[1].ok
+    assert "Slo-mo" in results[1].fix and "30" in results[1].detail
+
+
+def test_check_adds_the_frame_rate_result_after_the_header_check_for_a_real_clip(tmp_path, monkeypatch):
+    from strokelab.check import check_video
+
+    raw, meta = session()
+    monkeypatch.setattr("strokelab.check.extract_track", lambda *a, **k: (raw, meta))
+    path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=240.0, step=3)
+    names = [r.name for r in check_video(path, Config())]
+    assert names[:2] == ["fps", "frame_rate"] and names[2:] == ["body_span", "side_view", "arm_visible", "jitter"]

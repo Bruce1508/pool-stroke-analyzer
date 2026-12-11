@@ -105,6 +105,54 @@ def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckRes
     return out
 
 
+def distinct_frame_rate(video: Path, cfg: Config) -> float | None:
+    """Frames per second that really differ, from the first `check_probe_s` seconds. None when nothing moves.
+
+    A file that repeats frames (a 60 fps clip re-encoded to 240 fps, often by a messaging app) keeps its header
+    rate but most frame pairs are identical. Only stretches of about a quarter second where something moves count,
+    so a still scene is not mistaken for repeats."""
+    import cv2
+
+    cap = cv2.VideoCapture(str(video))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    prev, diffs = None, []
+    while len(diffs) < int(cfg.check_probe_s * fps):
+        ok, frame = cap.read()
+        if not ok:
+            break
+        small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (208, 116), interpolation=cv2.INTER_AREA).astype(np.float32)
+        if prev is not None:
+            diffs.append(float(np.abs(small - prev).mean()))
+        prev = small
+    cap.release()
+    d, w = np.array(diffs), max(2, int(fps / 4))
+    moving = np.zeros(len(d), bool)
+    for i in range(max(0, len(d) - w)):
+        if d[i : i + w].max() > cfg.check_motion_diff:
+            moving[i : i + w] = True
+    if not moving.any():
+        return None
+    return float(fps * (1 - (d[moving] < cfg.check_repeat_diff).mean()))
+
+
 def check_video(video: Path, cfg: Config, progress=None) -> list[CheckResult]:
+    import cv2
+
+    cap = cv2.VideoCapture(str(video))
+    header = cap.get(cv2.CAP_PROP_FPS) or 0.0
+    cap.release()
+    real = distinct_frame_rate(video, cfg)
+    frame_rate = None
+    if real is not None and header >= cfg.check_min_fps:
+        frame_rate = CheckResult(
+            "frame_rate", real >= cfg.check_min_fps, real,
+            f"about {real:.0f} different frames per second in a file that says {header:.0f} fps (need {cfg.check_min_fps:.0f} or more)",
+            "The file repeats frames, usually because an app re-encoded it. Film in Slo-mo and send the original file by AirDrop or cable.",
+        )
+        if not frame_rate.ok:
+            return [CheckResult("fps", True, header, f"{header:.2f} fps in the file header"), frame_rate]
     raw, meta = extract_track(video, cfg, progress)
-    return run_checks(raw, meta, cfg)
+    results = run_checks(raw, meta, cfg)
+    if frame_rate is not None and results[0].ok:
+        results.insert(1, frame_rate)
+    return results

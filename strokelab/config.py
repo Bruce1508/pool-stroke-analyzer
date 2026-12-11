@@ -48,6 +48,9 @@ class Config:
     check_min_fps: float = 120.0  # setup check: slower clips make timing metrics coarse
     check_min_body_span: float = 0.5  # setup check: nose to the lower of wrist and hip, share of frame height
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
+    check_probe_s: float = 4.0  # setup check: seconds of video read to count repeated frames
+    check_repeat_diff: float = 0.02  # a frame pair whose mean gray difference is below this is a repeat
+    check_motion_diff: float = 0.3  # only stretches where frames differ by more than this somewhere count as moving
     check_min_arm_visible: float = 0.9  # setup check: share of stance frames with elbow and wrist visible
     contact_source: str = "proxy"  # "proxy" (peak speed) or "ball" (cue ball leaves its spot, falls back to the proxy; D25)
     ball_search_near_L: float = 0.3  # cue ball search window ahead of the bridge hand, in L: near edge
