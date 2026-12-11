@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import Config
-from .metrics import FLAG_TEXT
+from .metrics import FLAG_TEXT, NOT_MEASURED
 from .pipeline import Analysis, analyze_track, analyze_video
 from .pose import VideoMeta
 from .trackio import load_track
@@ -56,10 +56,12 @@ def print_summary(a: Analysis) -> None:
             "head_lift_pct", "pause_ms", "finish_hold_ms", "tempo_ratio"]
     if not a.metrics.empty:
         with pd.option_context("display.width", 200, "display.max_columns", 20):
-            print(a.metrics[cols].round(1).to_string(index=False))
+            print(a.metrics[cols].round(1).astype(object).where(a.metrics[cols].notna(), NOT_MEASURED).to_string(index=False))
         for _, m in a.metrics.iterrows():
             text = ", ".join(FLAG_TEXT[f] for f in m["flags"]) or "no flags"
             print(f"  shot {m['shot']}: {text}")
+            for reason in m["not_measured"]:
+                print(f"    {NOT_MEASURED}: {reason}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -94,6 +96,11 @@ def main(argv: list[str] | None = None) -> None:
     rel.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
     rel.add_argument("--out", type=Path, default=Path("reports/reliability"))
     rel.add_argument("--cache", type=Path, default=Path("cache"))
+
+    ck = sub.add_parser("check", help="is this clip good enough to measure?")
+    ck.add_argument("video", type=Path)
+    ck.add_argument("--arm", choices=["right", "left"], default="right")
+    ck.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
 
     args = ap.parse_args(argv)
 
@@ -141,6 +148,18 @@ def main(argv: list[str] | None = None) -> None:
 
     elif args.cmd == "jitter":
         jitter_report(args.video, Config(arm=args.arm, model=args.model))
+
+    elif args.cmd == "check":
+        from .check import check_video
+
+        results = check_video(args.video, Config(arm=args.arm, model=args.model), _progress("Pose"))
+        for r in results:
+            print(f"{'ok  ' if r.ok else 'FAIL'} {r.name}: {r.detail}")
+        if results[-1].ok:
+            print("PASS")
+        else:
+            print(f"Fix: {results[-1].fix}")
+            raise SystemExit(1)
 
     elif args.cmd == "reliability":
         reliability_cmd(args.path, Config(arm=args.arm, model=args.model), args.out, args.cache)

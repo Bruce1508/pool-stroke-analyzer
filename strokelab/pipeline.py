@@ -46,7 +46,7 @@ def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> Analysis:
     shots = group_shots(find_strokes(kin, cfg), kin, cfg)
     if not shots:
         warnings.append("No strokes found. Check that the whole arm is in frame and the camera is still.")
-    rows = [shot_metrics(track, kin, shot, cfg) for shot in shots]
+    rows = [shot_metrics(track, kin, shot, cfg, raw) for shot in shots]
     metrics = pd.DataFrame(rows)
     return Analysis(meta, cfg, raw, track, kin, shots, metrics, warnings)
 

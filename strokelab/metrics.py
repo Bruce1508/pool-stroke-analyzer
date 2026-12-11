@@ -11,6 +11,21 @@ from .config import Config
 from .segment import Shot
 from .signals import Kinematics
 
+NOT_MEASURED = "Not measured"
+
+# Metrics whose value needs each point's position to be steady (D21). Timing metrics are not listed.
+POINT_METRICS = {
+    "elbow": ("elbow_drop_pre_contact_pct", "elbow_drop_post_contact_pct", "forearm_angle_contact_deg"),
+    "wrist": ("forearm_angle_contact_deg", "follow_through_pct"),
+    "head": ("head_lift_pct",),
+}
+
+
+def fmt(value: float, spec: str, unit: str = "") -> str:
+    """Format a metric for people. A metric that was not measured is NaN."""
+    return NOT_MEASURED if pd.isna(value) else f"{value:{spec}}{unit}"
+
+
 # Metrics that describe technique. Used by the app and by insights.
 METRIC_COLUMNS = [
     "elbow_drop_pre_contact_pct",
@@ -41,7 +56,7 @@ def _median(a: np.ndarray, lo: int, hi: int) -> float:
     return float(np.nanmedian(seg)) if not np.all(np.isnan(seg)) else np.nan
 
 
-def shot_metrics(df: pd.DataFrame, kin: Kinematics, shot: Shot, cfg: Config) -> dict:
+def shot_metrics(df: pd.DataFrame, kin: Kinematics, shot: Shot, cfg: Config, raw: pd.DataFrame) -> dict:
     st = shot.final
     fps, L, sign = kin.fps, kin.L, kin.sign
     ms = 1000.0 / fps
@@ -93,8 +108,52 @@ def shot_metrics(df: pd.DataFrame, kin: Kinematics, shot: Shot, cfg: Config) -> 
     }
     if cfg.upper_arm_cm:
         m["peak_speed_mps"] = st.peak_speed * cfg.upper_arm_cm / 100
+    m.update(_gate_unsteady_points(local_jitter_pct(raw, df, kin, c, cfg), cfg))
     m["flags"] = evaluate(m, cfg)
     return m
+
+
+def local_jitter_pct(raw: pd.DataFrame, df: pd.DataFrame, kin: Kinematics, contact: int, cfg: Config) -> dict[str, float]:
+    """Median gap between a point's raw and smoothed position on in-stance frames within 1 s of contact, in % L.
+
+    The head is the mean of nose and ear."""
+    lo, hi = max(0, contact - int(kin.fps)), min(len(df), contact + int(kin.fps) + 1)
+    window = np.zeros(len(df), bool)
+    window[lo:hi] = kin.down[lo:hi]
+    out = {}
+    for point in ("elbow", "wrist"):
+        gap = np.hypot(raw[f"{point}_x"] - df[f"{point}_x"], raw[f"{point}_y"] - df[f"{point}_y"]).to_numpy()
+        seen = (raw[f"{point}_vis"] >= cfg.min_visibility).to_numpy() & window
+        out[point] = _median_pct(gap[seen], kin.L)
+    seen_head = raw[["nose_vis", "ear_vis"]].ge(cfg.min_visibility).to_numpy()
+    raw_head = {a: raw[[f"nose_{a}", f"ear_{a}"]].where(seen_head).mean(axis=1) for a in ("x", "y")}
+    smooth_head = {a: df[[f"nose_{a}", f"ear_{a}"]].where(seen_head).mean(axis=1) for a in ("x", "y")}
+    gap = np.hypot(raw_head["x"] - smooth_head["x"], raw_head["y"] - smooth_head["y"]).to_numpy()
+    out["head"] = _median_pct(gap[window], kin.L)
+    return out
+
+
+def _median_pct(gap: np.ndarray, L: float) -> float:
+    gap = gap[~np.isnan(gap)]
+    return float(np.median(gap) / L * 100) if len(gap) else float("nan")
+
+
+def _gate_unsteady_points(jitter: dict[str, float], cfg: Config) -> dict:
+    """Hide the metrics that depend on a point whose keypoints are too jittery in this shot, and say why."""
+    out: dict = {f"local_jitter_{p}_pct": j for p, j in jitter.items()}
+    reasons = []
+    for point, names in POINT_METRICS.items():
+        j = jitter[point]
+        if math.isnan(j):
+            reasons.append(f"{point} position: no visible frames near contact to judge jitter")
+        elif j > cfg.max_local_jitter_pct:
+            reasons.append(f"{point} position: local jitter {j:.1f}% L is above {cfg.max_local_jitter_pct:g}% L")
+        else:
+            continue
+        for name in names:
+            out[name] = float("nan")
+    out["not_measured"] = reasons
+    return out
 
 
 def evaluate(m: dict, cfg: Config) -> list[str]:

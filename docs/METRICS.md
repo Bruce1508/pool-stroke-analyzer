@@ -54,3 +54,7 @@ Rule flags in `metrics.evaluate` use thresholds from `config.py`. They are place
 - At 60 fps one frame is 16.7 ms. Pauses under about 150 ms and timing differences under 2 frames are below resolution.
 - The forearm angle is sensitive to contact timing: one frame of error at 120 fps can move it several degrees.
 - A camera that is not level shifts every "vertical" measure by the camera tilt.
+
+## Not measured
+
+A shot's position metrics are hidden when the keypoints they need are too jittery near contact (D21). The shot CSV keeps `local_jitter_elbow_pct`, `local_jitter_wrist_pct`, `local_jitter_head_pct` and a `not_measured` list of reasons. Limit: `max_local_jitter_pct` in `config.py`, 2.0% L until real clips tune it.
