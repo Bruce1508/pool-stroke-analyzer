@@ -120,3 +120,21 @@ def test_a_flickering_ear_does_not_hide_a_steady_head():
     raw.loc[(raw.index // 5) % 3 != 0, "ear_vis"] = 0.3
     m = analyze_track(raw, meta, Config()).metrics.iloc[0]
     assert m["local_jitter_head_pct"] < 1.0 and np.isfinite(m["head_lift_pct"])
+
+
+def test_the_shot_chart_labels_hidden_metrics_and_the_insights_table_counts_them():
+    import pandas as pd
+
+    from strokelab.render import plot_shot
+    from strokelab.store import metric_vs_outcome
+
+    clean, noisy = analysis(noise_px=1.0), analysis(noise_px=5.0)
+    assert [t.get_text() for t in plot_shot(noisy, 1).axes[2].get_legend().get_texts()] == [
+        "Elbow drop (Not measured)", "Head rise (Not measured)"]
+    assert [t.get_text() for t in plot_shot(clean, 1).axes[2].get_legend().get_texts()] == ["Elbow drop", "Head rise"]
+    shots = pd.DataFrame({
+        "outcome": ["hit", "hit", "miss", "miss", "miss"],
+        "head_lift_pct": [1.0, 2.0, np.nan, 3.0, 4.0],
+    })
+    row = metric_vs_outcome(shots, ["head_lift_pct"]).iloc[0]
+    assert (row["n_hit"], row["n_miss"], row["n_not_measured"]) == (2, 2, 1)

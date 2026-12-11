@@ -111,6 +111,8 @@ def set_outcome(db_path: str | Path, shot_id: int, outcome: str | None) -> None:
 def metric_vs_outcome(shots: pd.DataFrame, metrics: list[str] = METRIC_COLUMNS) -> pd.DataFrame:
     """For each metric: means for hits and misses, and the point-biserial correlation.
 
+    `n_hit` and `n_miss` count measured shots only; `n_not_measured` counts labeled shots hidden as Not measured (D21),
+    which are left out of the means and r.
     Positive r means larger values go with hits. With fewer than ~30 labeled shots
     per group, treat the numbers as hints, not conclusions.
     """
@@ -120,12 +122,13 @@ def metric_vs_outcome(shots: pd.DataFrame, metrics: list[str] = METRIC_COLUMNS) 
         if m not in labeled:
             continue
         d = labeled[[m, "outcome"]].dropna()
+        not_measured = int(labeled[m].isna().sum())
         hit = d[d["outcome"] == "hit"][m]
         miss = d[d["outcome"] == "miss"][m]
         r = p = np.nan
         if len(hit) >= 2 and len(miss) >= 2 and d[m].std() > 0:
             r, p = stats.pointbiserialr((d["outcome"] == "hit").astype(int), d[m])
-        out.append({"metric": m, "n_hit": len(hit), "n_miss": len(miss),
+        out.append({"metric": m, "n_hit": len(hit), "n_miss": len(miss), "n_not_measured": not_measured,
                     "mean_hit": hit.mean(), "mean_miss": miss.mean(), "r": r, "p_value": p})
     res = pd.DataFrame(out)
     if not res.empty:

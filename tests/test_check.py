@@ -131,3 +131,11 @@ def test_the_check_refuses_a_meta_without_frame_height():
     raw, meta = session()
     with pytest.raises(ValueError, match="frame height"):
         run_checks(raw, dataclasses.replace(meta, height=0), Config())
+
+
+def test_a_missing_clip_raises_a_controlled_error(tmp_path):
+    from strokelab.check import check_video
+    from strokelab.pose import VideoError
+
+    with pytest.raises(VideoError, match="Cannot open video"):
+        check_video(tmp_path / "nope.mp4", Config())

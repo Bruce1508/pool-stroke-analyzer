@@ -10,7 +10,7 @@ from typing import Callable
 
 import numpy as np
 
-from .metrics import FLAG_TEXT, fmt
+from .metrics import FLAG_TEXT, NOT_MEASURED, fmt
 from .pipeline import Analysis
 from .pose import VideoError
 
@@ -193,9 +193,13 @@ def plot_shot(a: Analysis, shot_index: int):
     axes[1].plot(t, a.kin.v[lo:hi])
     axes[1].axhline(0, color="0.7", lw=0.8)
     axes[1].set_ylabel("Wrist speed (L/s)")
-    axes[2].plot(t, (ey - base) / L * 100, label="Elbow drop")
+    m = a.metrics.iloc[shot_index - 1]
+    elbow_hidden, head_hidden = np.isnan(m["elbow_drop_pre_contact_pct"]), np.isnan(m["head_lift_pct"])
+    axes[2].plot(t, (ey - base) / L * 100, label=f"Elbow drop ({NOT_MEASURED})" if elbow_hidden else "Elbow drop",
+                 alpha=0.35 if elbow_hidden else 1.0, ls="--" if elbow_hidden else "-")
     hy = np.where(stance, a.kin.head_y[lo:hi], np.nan)
-    axes[2].plot(t, (np.nanmedian(hy) - hy) / L * 100, label="Head rise")
+    axes[2].plot(t, (np.nanmedian(hy) - hy) / L * 100, label=f"Head rise ({NOT_MEASURED})" if head_hidden else "Head rise",
+                 alpha=0.35 if head_hidden else 1.0, ls="--" if head_hidden else "-")
     axes[2].set_ylabel("% L")
     axes[2].set_xlabel("Time (s)")
     axes[2].legend(loc="upper left", frameon=False)
