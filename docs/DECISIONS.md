@@ -88,3 +88,22 @@ Each metric in a reliability report carries `shots_measured` and `shots_total`, 
 Harness comparison on `data/clip1.mp4` (60 fps, one shot, base plus 8 perturbations), worst spread, savgol then one_euro: finish_hold_ms 617 then 133, backswing_ms 67 then 50, forward_ms 67 then 33, tempo_ratio 1.33 then 0.67, pause_ms 17 then 17, elbow_drop_pre_contact_pct 8.7 then 6.6, forearm_angle_contact_deg 13.3 then 14.6, head_lift_pct 4.6 then 6.7, follow_through_pct 14.3 then 20.0; contact_time 1 frame for both. Timing improves, position metrics get no better and two get worse, and every metric except pause still fails its threshold under both. Mixed result on one shot, so the default does not change. Decide after a clip with many shots. The filter is recorded in the report `settings` and selectable with `--filter` on `analyze`, `check` and `reliability`.
 
 Known limits: the speed estimate uses raw minus previous raw samples, as in Casiez et al.; speed is per axis, so the cutoff is not isotropic; the backward pass starts from the forward lag, so the first and last samples of a run (and a run of 2 frames) are biased; the local jitter gate of D21 measures the gap to the active smoother, so its reading depends on this choice.
+
+## D24. Pose model comparison on clip1: heavy is a candidate, default stays full (accepted, 2026-12-11)
+Harness on `data/clip1.mp4` (60 fps, 832x464, one shot, base plus 8 perturbations, fresh keypoint cache per model, this laptop, MediaPipe CPU). Pose runtime is seconds per video second, mean over the 9 runs. Worst spread across perturbations, lite then full then heavy:
+
+| Metric | lite | full | heavy |
+|---|---|---|---|
+| runtime (pose s per video s) | 0.72 | 0.78 | 1.23 |
+| elbow_drop_pre_contact_pct | 6.1 | 8.7 | 5.4 |
+| forearm_angle_contact_deg | 12.6 | 13.3 | 13.6 |
+| head_lift_pct | 4.5 | 4.6 | 2.2 |
+| pause_ms | 17 | 17 | 17 |
+| finish_hold_ms | 617 | 617 | 183 |
+| backswing_ms | 50 | 67 | 83 |
+| forward_ms | 33 | 67 | 50 |
+| tempo_ratio | 0.60 | 1.33 | 1.00 |
+| follow_through_pct | 20.1 | 14.3 | 15.8 |
+| local jitter elbow / wrist (% L, base run) | 2.2 / 1.6 | 1.8 / 1.3 | 1.1 / 0.9 |
+
+Shot count was 1 in every run for all three models; contact_time spread was 1 frame for all. All three FAIL overall. Heavy runs at 1.6 times the runtime of full, inside the backlog's 3 times limit, and lowers jitter and the spread of elbow drop, head lift, finish hold, forward time and tempo. It does not improve backswing, forearm angle or follow-through. This is one shot on one 60 fps clip, so the default stays `full`. Heavy is the model to compare again when a clip with many shots exists. Switching the default changes every number and needs Bruce's approval.
