@@ -31,19 +31,10 @@ def _stance(a: Analysis) -> np.ndarray:
     return state.ffill().bfill().to_numpy() > 0.5
 
 
-def _body_span(raw: pd.DataFrame, stance: np.ndarray, height: int, min_vis: float) -> float:
-    """Median nose-to-lower-of-wrist-and-hip distance as a share of frame height, on frames where all three are seen."""
-    seen = (raw[["nose_vis", "wrist_vis", "hip_vis"]] >= min_vis).all(axis=1).to_numpy()
-    lowest = np.fmax(raw["wrist_y"].to_numpy(), raw["hip_y"].to_numpy())
-    span = ((lowest - raw["nose_y"].to_numpy()) / height)[stance & seen]
-    span = span[~np.isnan(span)]
-    return float(np.median(span)) if len(span) else float("nan")
-
-
 def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckResult]:
     """Run the checks in order and stop at the first failure."""
-    if meta.height <= 0:
-        raise ValueError("The setup check needs the video frame height, so it cannot run on a keypoints file")
+    if meta.width <= 0 or meta.height <= 0:
+        raise ValueError("The setup check needs the video frame size, so it cannot run on a keypoints file")
     out: list[CheckResult] = []
 
     def done(r: CheckResult) -> bool:
@@ -62,12 +53,11 @@ def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckRes
         return out
 
     stance = _stance(a)
-    span = _body_span(raw, stance, meta.height, cfg.min_visibility)
+    arm_px = a.kin.L * min(1.0, cfg.max_width / meta.width)
     if done(CheckResult(
-        "body_span", span >= cfg.check_min_body_span, span,
-        "nose, wrist and hip were never seen together in stance" if np.isnan(span)
-        else f"upper body spans {span:.0%} of frame height (need {cfg.check_min_body_span:.0%} or more)",
-        "Move the camera closer or zoom in so the player fills at least half the frame height, with the whole upper body in frame.",
+        "arm_size", arm_px >= cfg.check_min_arm_px, arm_px,
+        f"upper arm is {arm_px:.0f} px long at the pose model's input size (need {cfg.check_min_arm_px:.0f} or more)",
+        "Move the camera closer or zoom in so the player is larger in the frame, and film at 1080p.",
     )):
         return out
 

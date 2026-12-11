@@ -46,7 +46,7 @@ class Config:
     max_finish_hold_s: float = 2.0
     head_window_after_contact_s: float = 0.3
     check_min_fps: float = 120.0  # setup check: slower clips make timing metrics coarse
-    check_min_body_span: float = 0.5  # setup check: nose to the lower of wrist and hip, share of frame height
+    check_min_arm_px: float = 60.0  # setup check: upper arm length in px at the pose model's input size (keypoint noise ~0.9 px / 1.5% L target)
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
     check_probe_s: float = 4.0  # setup check: seconds of video read to count repeated frames
     check_repeat_diff: float = 0.02  # repeats: a frame pair whose mean gray difference is above this has changed

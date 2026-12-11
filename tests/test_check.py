@@ -29,7 +29,7 @@ def failed(raw, meta):
 def test_a_good_240_fps_side_view_clip_passes_every_check():
     raw, meta = session()
     results = run_checks(raw, meta, Config())
-    assert [r.name for r in results] == ["fps", "body_span", "side_view", "arm_visible", "jitter"]
+    assert [r.name for r in results] == ["fps", "arm_size", "side_view", "arm_visible", "jitter"]
     assert all(r.ok for r in results)
 
 
@@ -39,11 +39,19 @@ def test_low_fps_fails_first():
     assert f[0].name == "fps" and "120" in f[0].fix
 
 
-def test_player_too_small_in_frame_fails_body_span():
+def test_a_player_too_small_at_the_model_input_size_fails_arm_size():
     raw, meta = session()
-    meta = dataclasses.replace(meta, height=meta.height * 4)
-    f = failed(raw, meta)
-    assert f[0].name == "body_span" and f[0].value < 0.5
+    f = failed(raw, dataclasses.replace(meta, width=meta.width * 6, height=meta.height * 6))
+    assert f[0].name == "arm_size" and f[0].value < 60.0 and "closer" in f[0].fix
+
+
+def test_arm_size_is_measured_after_the_pose_resize_not_in_original_pixels():
+    raw, meta = session()
+    cfg = Config()
+    size = lambda m: next(r for r in run_checks(raw, m, cfg) if r.name == "arm_size").value
+    small_frame = dataclasses.replace(meta, width=640, height=360)  # no resize: the arm keeps its pixels
+    wide_frame = dataclasses.replace(meta, width=1920, height=1080)  # shrunk to 960 px wide: half the pixels
+    assert size(wide_frame) == pytest.approx(size(small_frame) * 960 / 1920)
 
 
 def test_tilted_stroke_axis_fails_side_view():
@@ -129,7 +137,7 @@ def test_a_clip_with_no_stroke_cannot_pass_the_side_view_check():
 
 def test_the_check_refuses_a_meta_without_frame_height():
     raw, meta = session()
-    with pytest.raises(ValueError, match="frame height"):
+    with pytest.raises(ValueError, match="frame size"):
         run_checks(raw, dataclasses.replace(meta, height=0), Config())
 
 
@@ -230,7 +238,7 @@ def test_check_adds_the_frame_rate_result_after_the_header_check_for_a_real_clip
     monkeypatch.setattr("strokelab.check.extract_track", lambda *a, **k: (raw, meta))
     path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=240.0, step=3)
     names = [r.name for r in check_video(path, Config())]
-    assert names[:2] == ["fps", "frame_rate"] and names[2:] == ["body_span", "side_view", "arm_visible", "jitter"]
+    assert names[:2] == ["fps", "frame_rate"] and names[2:] == ["arm_size", "side_view", "arm_visible", "jitter"]
 
 
 @pytest.mark.parametrize("repeat", [2, 3, 4, 5, 6])
