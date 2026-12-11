@@ -27,8 +27,8 @@ def to_markdown(r: dict) -> str:
         lines.append(f"| `{name}` | {_fmt(m['threshold'])} | {_fmt(m.get('median_spread'))} | {_fmt(m.get('worst_spread'))} | {m['status']} |")
     lines += ["", "## Perturbations", "", "| ID | Status | Shots | Pose s per video s |", "|---|---|---|---|"]
     for pid, p in r["perturbations"].items():
-        if p["status"] == "skipped":
-            lines.append(f"| `{pid}` | skipped: {p['reason']} | - | - |")
+        if p["status"] != "run":
+            lines.append(f"| `{pid}` | {p['status']}: {p['reason']} | - | - |")
         else:
             rt = "cached" if p["cached"] else _fmt(p["pose_s_per_video_s"])
             lines.append(f"| `{pid}` | run | {p['shots']} | {rt} |")

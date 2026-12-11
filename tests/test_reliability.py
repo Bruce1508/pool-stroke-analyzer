@@ -255,3 +255,25 @@ def test_cli_rejects_an_empty_folder_and_clips_that_share_a_stem(tmp_path):
         (tmp_path / "two" / name).write_bytes(b"x")
     with pytest.raises(SystemExit, match="share a name"):
         main(["reliability", str(tmp_path / "two")])
+
+
+def test_a_perturbation_that_loses_the_arm_fails_the_clip_but_still_gives_a_report(synthetic_clip, tmp_path, monkeypatch):
+    from strokelab import reliability
+    from strokelab.pose import VideoError
+    from strokelab.reliability_report import to_markdown
+
+    real = reliability.analyze_track
+
+    def analyze(raw, meta, cfg):
+        if meta.frame_offset == 3:
+            raise VideoError("Shoulder and elbow were never detected.")
+        return real(raw, meta, cfg)
+
+    monkeypatch.setattr(reliability, "analyze_track", analyze)
+    r = run_clip(synthetic_clip, Config(), tmp_path / "cache", perturbations=("base", "bright_p", "skip3"))
+    assert r["verdict"] == "FAIL" and r["perturbations"]["skip3"]["status"] == "failed"
+    assert r["shot_counts"]["skip3"] == 0 and r["unmatched_shots"][0]["perturbation"] == "skip3"
+    assert "failed: Shoulder and elbow" in to_markdown(r)
+    with pytest.raises(VideoError):
+        monkeypatch.setattr(reliability, "analyze_track", lambda *a: (_ for _ in ()).throw(VideoError("base lost")))
+        run_clip(synthetic_clip, Config(), tmp_path / "cache2", perturbations=("base",))

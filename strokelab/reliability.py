@@ -185,7 +185,14 @@ def run_clip(
         t0 = time.perf_counter()
         raw, meta = extract_track(video, cfg, cache_dir=cache_dir, perturbation=pid)
         elapsed = time.perf_counter() - t0
-        a = analyze_track(raw, meta, cfg)
+        try:
+            a = analyze_track(raw, meta, cfg)
+        except VideoError as e:
+            if pid == "base":
+                raise
+            info[pid] = {"status": "failed", "reason": str(e)}
+            runs[pid] = Run(pid, meta.frame_offset, meta.fps, pd.DataFrame(columns=["contact_frame"]))
+            continue
         if pid == "base":
             base_analysis, frame_w, frame_h = a, meta.width, meta.height
             video_s = (len(raw) + meta.frame_offset) / meta.fps
