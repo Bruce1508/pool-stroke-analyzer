@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import numpy as np
@@ -36,26 +37,24 @@ def test_analyze_from_keypoints_csv_matches_analysis_of_the_track(tmp_path, monk
     assert not (tmp_path / "out" / "overlay.mp4").exists()
 
 
-class _FakeLandmarker:
-    def __enter__(self):
-        return self
+def _fake_pose_model(monkeypatch) -> list:
+    """Stand in for MediaPipe, which needs libEGL on Linux CI. Returns the list of models built."""
+    built = []
 
-    def __exit__(self, *exc):
-        return False
+    @contextmanager
+    def model(cfg):
+        built.append(cfg)
+        yield lambda rgb, ts: [[SimpleNamespace(x=(k + 1) / 40, y=(ts % 97 + 1) / 100, visibility=0.9) for k in range(33)]]
 
-    def detect_for_video(self, image, ts):
-        pose = [SimpleNamespace(x=(k + 1) / 40, y=(ts % 97 + 1) / 100, visibility=0.9) for k in range(33)]
-        return SimpleNamespace(pose_landmarks=[pose])
+    monkeypatch.setattr("strokelab.pose._pose_model", model)
+    return built
 
 
 def test_second_run_reads_cache_and_never_builds_the_pose_model(tmp_path, monkeypatch):
-    from mediapipe.tasks.python import vision
-
     raw, meta, _ = make_session([ShotSpec(practice_strokes=0)], fps=30)
     video = tmp_path / "clip.mp4"
     render_video(raw, meta, str(video))
-    built = []
-    monkeypatch.setattr(vision.PoseLandmarker, "create_from_options", lambda opts: built.append(opts) or _FakeLandmarker())
+    built = _fake_pose_model(monkeypatch)
     (tmp_path / "model.task").write_bytes(b"model")
     monkeypatch.setattr("strokelab.pose.ensure_model", lambda name: tmp_path / "model.task")
     cfg, cache = Config(), tmp_path / "cache"
@@ -166,13 +165,10 @@ def test_fps_from_t_is_exact_for_tracks_written_by_extract_track(tmp_path, fps):
 
 
 def _pose_fixture(tmp_path, monkeypatch):
-    from mediapipe.tasks.python import vision
-
     raw, meta, _ = make_session([ShotSpec(practice_strokes=0)], fps=30)
     video = tmp_path / "clip.mp4"
     render_video(raw, meta, str(video))
-    built = []
-    monkeypatch.setattr(vision.PoseLandmarker, "create_from_options", lambda opts: built.append(opts) or _FakeLandmarker())
+    built = _fake_pose_model(monkeypatch)
     _fake_models(tmp_path, monkeypatch)
     return video, built
 

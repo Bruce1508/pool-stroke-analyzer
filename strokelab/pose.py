@@ -8,10 +8,11 @@ import os
 import tempfile
 import urllib.request
 import warnings
+from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 import numpy as np
 import pandas as pd
@@ -126,6 +127,27 @@ def _pick_largest(poses) -> list | None:
     return best
 
 
+@contextmanager
+def _pose_model(cfg: Config) -> Iterator[Callable[[np.ndarray, int], list]]:
+    """Build the MediaPipe landmarker. Yields detect(rgb frame, timestamp ms) -> detected poses."""
+    import mediapipe as mp
+    from mediapipe.tasks import python as mp_python
+    from mediapipe.tasks.python import vision
+
+    options = vision.PoseLandmarkerOptions(
+        base_options=mp_python.BaseOptions(model_asset_path=str(ensure_model(cfg.model))),
+        running_mode=vision.RunningMode.VIDEO,
+        num_poses=cfg.num_poses,
+        min_pose_detection_confidence=POSE_CONFIDENCE,
+        min_pose_presence_confidence=POSE_CONFIDENCE,
+        min_tracking_confidence=POSE_CONFIDENCE,
+    )
+    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+        yield lambda rgb, ts: landmarker.detect_for_video(
+            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
+        ).pose_landmarks
+
+
 def extract_track(
     video_path: str | Path,
     cfg: Config,
@@ -134,9 +156,6 @@ def extract_track(
 ) -> tuple[pd.DataFrame, VideoMeta]:
     """Run pose estimation on every frame, or read the cached run. Coordinates are in original video pixels."""
     import cv2
-    import mediapipe as mp
-    from mediapipe.tasks import python as mp_python
-    from mediapipe.tasks.python import vision
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -161,19 +180,11 @@ def extract_track(
             height, width = frame.shape[:2]
             return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw))
 
-    options = vision.PoseLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=str(ensure_model(cfg.model))),
-        running_mode=vision.RunningMode.VIDEO,
-        num_poses=cfg.num_poses,
-        min_pose_detection_confidence=POSE_CONFIDENCE,
-        min_pose_presence_confidence=POSE_CONFIDENCE,
-        min_tracking_confidence=POSE_CONFIDENCE,
-    )
     idx = landmark_indices(cfg.arm)
     rows: list[dict] = []
     width = height = 0
     last_ts = -1
-    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+    with _pose_model(cfg) as detect:
         i = 0
         while True:
             ok, frame = cap.read()
@@ -187,11 +198,9 @@ def extract_track(
             rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
             ts = max(int(round(i * 1000.0 / fps)), last_ts + 1)
             last_ts = ts
-            result = landmarker.detect_for_video(
-                mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
-            )
+            poses = detect(rgb, ts)
             row = empty_row(i, i / fps)
-            pose = _pick_largest(result.pose_landmarks) if result.pose_landmarks else None
+            pose = _pick_largest(poses) if poses else None
             if pose is not None:
                 for name, k in idx.items():
                     lm = pose[k]
