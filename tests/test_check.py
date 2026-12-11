@@ -10,15 +10,9 @@ from strokelab.pose import POINTS, VideoMeta
 from strokelab.synthetic import ShotSpec, make_session
 
 
-def fitted(raw, meta, share=0.6):
-    """Set the frame height so the synthetic figure (nose to the lower of wrist and hip) fills `share` of it."""
-    px = (np.fmax(raw["wrist_y"], raw["hip_y"]) - raw["nose_y"]).median()
-    return dataclasses.replace(meta, height=int(px / share))
-
-
 def session(fps=240.0, noise_px=0.5):
     raw, meta, _ = make_session([ShotSpec(practice_strokes=1)], fps=fps, noise_px=noise_px)
-    return raw, fitted(raw, meta)
+    return raw, meta
 
 
 def failed(raw, meta):
@@ -50,8 +44,8 @@ def test_arm_size_is_measured_after_the_pose_resize_not_in_original_pixels():
     cfg = Config()
     size = lambda m: next(r for r in run_checks(raw, m, cfg) if r.name == "arm_size").value
     small_frame = dataclasses.replace(meta, width=640, height=360)  # no resize: the arm keeps its pixels
-    wide_frame = dataclasses.replace(meta, width=1920, height=1080)  # shrunk to 960 px wide: half the pixels
-    assert size(wide_frame) == pytest.approx(size(small_frame) * 960 / 1920)
+    wide_frame = dataclasses.replace(meta, width=1920, height=1080)  # shrunk to max_width: fewer pixels
+    assert size(wide_frame) == pytest.approx(size(small_frame) * cfg.max_width / 1920)
 
 
 def test_tilted_stroke_axis_fails_side_view():
@@ -61,7 +55,7 @@ def test_tilted_stroke_axis_fails_side_view():
         x, y = raw[f"{p}_x"] - raw["shoulder_x"], raw[f"{p}_y"] - raw["shoulder_y"]
         raw[f"{p}_x"] = raw["shoulder_x"] + x * np.cos(a) - y * np.sin(a)
         raw[f"{p}_y"] = raw["shoulder_y"] + x * np.sin(a) + y * np.cos(a)
-    f = failed(raw, fitted(raw, meta))
+    f = failed(raw, meta)
     assert f[0].name == "side_view" and f[0].value > 20
 
 
@@ -130,7 +124,7 @@ def test_elbow_and_wrist_must_be_visible_in_the_same_frames():
 def test_a_clip_with_no_stroke_cannot_pass_the_side_view_check():
     raw, meta, _ = make_session([ShotSpec(practice_strokes=0)], fps=240.0, noise_px=0.5)
     still = raw.iloc[:240].copy()
-    meta = fitted(still, VideoMeta("still", 240.0, meta.width, meta.height, len(still)))
+    meta = VideoMeta("still", 240.0, meta.width, meta.height, len(still))
     f = failed(still, meta)
     assert f and f[0].name == "side_view" and f[0].value is None and "no stroke" in f[0].detail
 
