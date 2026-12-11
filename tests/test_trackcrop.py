@@ -115,7 +115,7 @@ def test_no_player_anywhere_is_a_controlled_error(tmp_path, seen):
         player_boxes(path, Config(crop="track"))
 
 
-@pytest.mark.parametrize("pid", ["base", "bright_p", "down50", "skip3"])
+@pytest.mark.parametrize("pid", ["base", "bright_p", "down50", "skip3", "crop_l", "crop_t"])
 def test_tracked_crop_still_reports_original_pixels(clip, tmp_path, seen, pid):
     cfg = Config(crop="track")
     raw, meta = extract_track(clip, cfg, cache_dir=tmp_path / "cache", perturbation=pid)
@@ -124,8 +124,51 @@ def test_tracked_crop_still_reports_original_pixels(clip, tmp_path, seen, pid):
     for row in raw.itertuples():
         for p, (tx, ty) in truth(row.frame + skip).items():
             assert (getattr(row, f"{p}_x"), getattr(row, f"{p}_y")) == pytest.approx((tx, ty), abs=2.0)
-    pass2 = [s for s in seen if s[1] < W]
-    assert pass2 and all(h < H for h, _ in seen[-len(raw) :])
+
+
+def test_the_model_sees_the_tracked_window_for_the_right_frame(clip, tmp_path, seen):
+    cfg = Config(crop="track")
+    boxes = player_boxes(clip, cfg)
+    seen.clear()
+    extract_track(clip, cfg, cache_dir=tmp_path / "cache", perturbation="skip3")
+    x0, y0, x1, y1 = boxes[3]
+    assert seen[-(N - 3):] == [(y1 - y0, x1 - x0)] * (N - 3)
+
+
+def test_a_window_is_clamped_inside_the_frame_and_never_below_the_minimum_share(tmp_path, seen):
+    path = tmp_path / "edge.mp4"
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
+    for _ in range(12):
+        img = np.zeros((H, W, 3), np.uint8)
+        cv2.circle(img, (40, 180), 14, (255, 255, 255), -1)
+        out.write(img)
+    out.release()
+    boxes = player_boxes(path, Config(crop="track"))
+    assert (boxes[:, 0] >= 0).all() and (boxes[:, 2] <= W).all() and (boxes[:, 2] - boxes[:, 0] >= 0.25 * W - 1).all()
+
+
+def test_landmarks_without_visibility_are_treated_as_visible(clip, tmp_path, monkeypatch, seen):
+    real = seen  # fixture patched the model; wrap it to drop the visibility values
+    from strokelab import pose
+
+    inner = pose._pose_model
+
+    @contextmanager
+    def no_visibility(cfg):
+        with inner(cfg) as detect:
+            def stripped(rgb, ts):
+                return [[SimpleNamespace(x=p.x, y=p.y, visibility=None) for p in lms] for lms in detect(rgb, ts)]
+
+            yield stripped
+
+    monkeypatch.setattr("strokelab.pose._pose_model", no_visibility)
+    assert player_boxes(clip, Config(crop="track")).shape == (N, 4)
+
+
+@pytest.mark.parametrize("bad", [dict(crop_step=0), dict(crop_margin=-0.1), dict(crop_smooth_s=0.0), dict(crop_min_share=0.0)])
+def test_invalid_crop_settings_are_rejected(clip, seen, bad):
+    with pytest.raises(ValueError, match="crop_step"):
+        player_boxes(clip, Config(crop="track", **bad))
 
 
 def test_the_crop_setting_is_part_of_the_cache_key_and_must_be_known(clip, tmp_path, seen):

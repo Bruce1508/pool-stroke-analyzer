@@ -21,6 +21,7 @@ class Config:
     crop_detect_width: int = 480  # track: width of the frames the lite model sees
     crop_margin: float = 0.15  # track: margin added on every side of the landmark box, share of its size
     crop_smooth_s: float = 0.5  # track: rolling median window over the box
+    crop_min_share: float = 0.25  # track: smallest window, share of the frame, so a partial detection cannot shrink it to nothing
     num_poses: int = 2  # detect up to N people, keep the largest one
     upper_arm_cm: float | None = None  # optional, converts speeds to m/s
 
