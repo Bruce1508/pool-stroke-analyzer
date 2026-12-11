@@ -55,7 +55,7 @@ def _one_euro_pass(x: np.ndarray, fps: float, min_cutoff: float, beta: float, d_
     out = np.empty_like(x)
     out[0], speed = x[0], 0.0
     for i in range(1, len(x)):
-        speed += alpha(d_cutoff) * ((x[i] - out[i - 1]) * fps - speed)
+        speed += alpha(d_cutoff) * ((x[i] - x[i - 1]) * fps - speed)
         out[i] = out[i - 1] + alpha(min_cutoff + beta * abs(speed)) * (x[i] - out[i - 1])
     return out
 

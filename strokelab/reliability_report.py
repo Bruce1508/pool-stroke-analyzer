@@ -19,7 +19,7 @@ def to_markdown(r: dict) -> str:
     lines = [
         f"# Reliability: {r['clip']}", "",
         f"**Verdict: {r['verdict']}**. {r['fps']:.0f} fps, {r['video_s']:.1f} s, clip sha256 `{r['clip_sha256']}`, "
-        f"arm {s['arm']}, model {s['model']}, max_width {s['max_width']}.", "",
+        f"arm {s['arm']}, model {s['model']}, max_width {s['max_width']}, filter {s['filter']}.", "",
         "## Metrics (spread = max minus min across perturbations)", "",
         "| Metric | Threshold | Median spread | Worst spread | Status |", "|---|---|---|---|---|",
     ]
