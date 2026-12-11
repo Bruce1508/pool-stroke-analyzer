@@ -9,7 +9,8 @@ import tempfile
 import urllib.request
 import warnings
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
 from typing import Callable, Iterator
@@ -54,6 +55,7 @@ class VideoMeta:
     height: int
     n_frames: int
     frame_offset: int = 0  # frames dropped from the start by the perturbation; track frames count from 0
+    from_cache: bool = field(default=False, compare=False)  # keypoints were read from the cache, not computed
 
 
 def landmark_indices(arm: str) -> dict[str, int]:
@@ -90,6 +92,17 @@ def _file_sha256(path: str | Path) -> str:
     return h.hexdigest()
 
 
+@lru_cache(maxsize=8)
+def _clip_hash(path: str, mtime_ns: int, size: int) -> str:
+    return _file_sha256(path)
+
+
+def clip_sha256(path: str | Path) -> str:
+    """Hash of the clip bytes, computed once per file version."""
+    st = os.stat(path)
+    return _clip_hash(str(path), st.st_mtime_ns, st.st_size)
+
+
 def cache_path(
     video_path: str | Path, cfg: Config, cache_dir: str | Path = CACHE_DIR, perturbation: str = "base"
 ) -> Path:
@@ -107,7 +120,7 @@ def cache_path(
         "perturb_code": _file_sha256(perturb.__file__),
     }
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
-    return Path(cache_dir) / _file_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
+    return Path(cache_dir) / clip_sha256(video_path)[:16] / f"{perturbation}_{cfg.model}_{key}.csv"
 
 
 def empty_row(frame: int, t: float) -> dict:
@@ -188,7 +201,7 @@ def extract_track(
             if progress:
                 progress(len(raw), len(raw))
             height, width = frame.shape[:2]
-            return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw), skip)
+            return raw, VideoMeta(str(video_path), float(fps), width, height, len(raw), skip, from_cache=True)
 
     idx = landmark_indices(cfg.arm)
     rows: list[dict] = []

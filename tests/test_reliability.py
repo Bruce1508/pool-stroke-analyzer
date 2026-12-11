@@ -184,3 +184,74 @@ def test_jitter_is_near_zero_without_noise_and_grows_with_it():
     assert out[0.0]["frames"] > 0 and out[0.0]["ok"] is True
     assert out[0.0]["elbow_pct"] < 0.2 and out[0.0]["wrist_pct"] < 0.2
     assert out[8.0]["elbow_pct"] > 5 * max(out[0.0]["elbow_pct"], 0.05) and out[8.0]["ok"] is False
+
+
+def test_worst_shot_is_the_base_shot_number_even_when_earlier_shots_are_skipped():
+    nan = np.nan
+    runs = runs_of(
+        ("base", 0, metrics_frame([100, 900], head_lift_pct=[nan, 0.0])),
+        ("up2", 0, metrics_frame([100, 900], head_lift_pct=[nan, 5.0])),
+    )
+    assert compare(runs, Config())["metrics"]["head_lift_pct"]["worst_shot"] == 2
+
+
+def test_jitter_ignores_frames_of_every_detected_stroke():
+    from strokelab.pipeline import analyze_track
+    from strokelab.reliability import jitter
+    from strokelab.segment import find_strokes
+
+    raw, meta, _ = make_session([ShotSpec(practice_strokes=2)], fps=FPS, noise_px=0.0)
+    a = analyze_track(raw, meta, Config())
+    expected = a.kin.down.copy()
+    for st in find_strokes(a.kin, a.cfg):
+        expected[st.backswing_start : st.hold_end + 1] = False
+    assert jitter(a)["frames"] == int(expected.sum())
+
+
+def test_corrupt_cache_entry_is_not_reported_as_cached(synthetic_clip, tmp_path):
+    from strokelab.pose import cache_path
+
+    run_clip(synthetic_clip, Config(), tmp_path / "cache", perturbations=("base",))
+    cache_path(synthetic_clip, Config(), tmp_path / "cache").write_text("not a track")
+    with pytest.warns(UserWarning, match="bad keypoint cache"):
+        r = run_clip(synthetic_clip, Config(), tmp_path / "cache", perturbations=("base",))
+    assert r["perturbations"]["base"]["cached"] is False
+
+
+def test_a_missing_clip_is_a_controlled_error(tmp_path):
+    from strokelab.pose import VideoError
+
+    with pytest.raises(VideoError, match="Cannot open video"):
+        run_clip(tmp_path / "nope.mp4", Config(), tmp_path / "cache")
+
+
+def test_cli_exits_1_on_a_failing_verdict_and_reports_every_clip_in_a_folder(synthetic_clip, tmp_path, monkeypatch):
+    import shutil
+
+    folder = tmp_path / "clips"
+    folder.mkdir()
+    shutil.copy(synthetic_clip, folder / "a.mp4")
+    shutil.copy(synthetic_clip, folder / "b.mp4")
+    (folder / "._a.mp4").write_bytes(b"apple double")
+    (folder / "notes.txt").write_text("x")
+    real = run_clip
+    monkeypatch.setattr(
+        "strokelab.reliability.run_clip",
+        lambda clip, *a, **k: {**real(clip, *a, **{**k, "perturbations": ("base", "bright_p")}), **({"verdict": "FAIL"} if clip.stem == "b" else {})},
+    )
+    with pytest.raises(SystemExit) as e:
+        main(["reliability", str(folder), "--out", str(tmp_path / "rep"), "--cache", str(tmp_path / "cache")])
+    assert e.value.code == 1
+    assert sorted(p.name for p in (tmp_path / "rep").glob("*.json")) == ["a.json", "b.json"]
+    assert json.loads((tmp_path / "rep" / "b.json").read_text())["verdict"] == "FAIL"
+
+
+def test_cli_rejects_an_empty_folder_and_clips_that_share_a_stem(tmp_path):
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(SystemExit, match="No video files"):
+        main(["reliability", str(tmp_path / "empty")])
+    (tmp_path / "two").mkdir()
+    for name in ("c.mp4", "c.mov"):
+        (tmp_path / "two" / name).write_bytes(b"x")
+    with pytest.raises(SystemExit, match="share a name"):
+        main(["reliability", str(tmp_path / "two")])

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,8 +13,8 @@ import pandas as pd
 from . import perturb
 from .config import Config
 from .pipeline import Analysis, analyze_track
-from .pose import CACHE_DIR, VideoMeta, cache_path, extract_track
-from .signals import upper_arm_length
+from .pose import CACHE_DIR, VideoError, clip_sha256, extract_track
+from .segment import find_strokes
 
 # Pass thresholds from docs/RELIABILITY.md. Protected: change only with a written reason in DECISIONS.md.
 THRESHOLDS = {
@@ -60,14 +59,16 @@ def match(base: list[float], other: list[float], window: float) -> tuple[list[tu
     return pairs, vanished, sorted(free)
 
 
-def _metric_result(spreads: list[float], inconsistent: int, threshold: float) -> dict:
+def _metric_result(spreads: dict[int, float], inconsistent: int, threshold: float) -> dict:
+    """`spreads` maps the 1-based base shot number to its spread."""
     if not spreads and not inconsistent:
         return {"status": "not_measured", "threshold": threshold}
-    worst = max(spreads) if spreads else float("nan")
-    ok = inconsistent == 0 and worst <= threshold
+    worst_shot = max(spreads, key=spreads.get) if spreads else None
+    ok = inconsistent == 0 and spreads[worst_shot] <= threshold if spreads else False
     return {
-        "status": "pass" if ok else "fail", "threshold": threshold, "median_spread": float(np.median(spreads)) if spreads else None,
-        "worst_spread": worst if spreads else None, "worst_shot": int(np.argmax(spreads)) + 1 if spreads else None,
+        "status": "pass" if ok else "fail", "threshold": threshold,
+        "median_spread": float(np.median(list(spreads.values()))) if spreads else None,
+        "worst_spread": spreads[worst_shot] if spreads else None, "worst_shot": worst_shot,
         "shots_inconsistent": inconsistent,
     }
 
@@ -106,7 +107,7 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
         "worst_spread": {"frames": max(contact_frames), "ms": max(ms)} if contact_frames else None,
     }
     for name, threshold in THRESHOLDS.items():
-        spreads, inconsistent = [], 0
+        spreads, inconsistent = {}, 0
         for shot in range(n_shots):
             v = values(name, shot)
             nan = [np.isnan(x) for x in v]
@@ -115,7 +116,7 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
             if any(nan):
                 inconsistent += 1
                 continue
-            spreads.append(max(v) - min(v))
+            spreads[shot + 1] = max(v) - min(v)
         metrics[name] = _metric_result(spreads, inconsistent, threshold)
 
     counts = {pid: len(run.metrics) for pid, run in runs.items()}
@@ -131,9 +132,8 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
 def jitter(a: Analysis) -> dict:
     """Median distance of elbow and wrist from a 15-frame rolling median, on in-stance frames outside every stroke, in % L."""
     keep = a.kin.down.copy()
-    for shot in a.shots:
-        for st in shot.strokes:
-            keep[st.backswing_start : st.hold_end + 1] = False
+    for st in find_strokes(a.kin, a.cfg):
+        keep[st.backswing_start : st.hold_end + 1] = False
     out = {"frames": int(keep.sum()), "target_pct": JITTER_TARGET_PCT}
     for p in ("elbow", "wrist"):
         xy = a.raw[[f"{p}_x", f"{p}_y"]].where(a.raw[f"{p}_vis"] >= a.cfg.min_visibility)
@@ -167,6 +167,8 @@ def run_clip(
     perturbations: tuple[str, ...] = perturb.PERTURBATIONS,
 ) -> dict:
     """Run every perturbation on one clip and return the report as a plain dict (numbers only)."""
+    if not video.is_file():
+        raise VideoError(f"Cannot open video: {video}")
     runs: dict[str, Run] = {}
     info: dict[str, dict] = {}
     base_analysis: Analysis | None = None
@@ -180,7 +182,6 @@ def run_clip(
                 continue
         if progress:
             progress(pid)
-        cached = cache_path(video, cfg, cache_dir, pid).exists()
         t0 = time.perf_counter()
         raw, meta = extract_track(video, cfg, cache_dir=cache_dir, perturbation=pid)
         elapsed = time.perf_counter() - t0
@@ -190,12 +191,12 @@ def run_clip(
             video_s = (len(raw) + meta.frame_offset) / meta.fps
         runs[pid] = Run(pid, meta.frame_offset, meta.fps, a.metrics if len(a.metrics) else pd.DataFrame(columns=["contact_frame"]))
         info[pid] = {
-            "status": "run", "shots": len(a.metrics), "frame_offset": meta.frame_offset, "cached": cached,
-            "pose_s_per_video_s": None if cached else round(elapsed / video_s, 3),
+            "status": "run", "shots": len(a.metrics), "frame_offset": meta.frame_offset, "cached": meta.from_cache,
+            "pose_s_per_video_s": None if meta.from_cache else round(elapsed / video_s, 3),
         }
     report = compare(runs, cfg)
     report.update({
-        "clip": video.stem, "clip_sha256": hashlib.sha256(video.read_bytes()).hexdigest()[:16], "fps": runs["base"].fps,
+        "clip": video.stem, "clip_sha256": clip_sha256(video)[:16], "fps": runs["base"].fps,
         "frames": len(base_analysis.raw), "video_s": round(video_s, 3),
         "settings": {"arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width},
         "perturbations": info, "jitter": jitter(base_analysis),

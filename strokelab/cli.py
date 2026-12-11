@@ -147,19 +147,31 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def reliability_cmd(path: Path, cfg: Config, out: Path, cache: Path) -> None:
+    from .pose import VideoError
     from .reliability import run_clip
     from .reliability_report import write_report
 
-    clips = sorted(p for p in path.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES) if path.is_dir() else [path]
+    if path.is_dir():
+        clips = sorted(p for p in path.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES and not p.name.startswith("."))
+    else:
+        clips = [path]
     if not clips:
         raise SystemExit(f"No video files in {path}")
-    verdicts = []
+    stems = [c.stem for c in clips]
+    if len(set(stems)) != len(stems):
+        raise SystemExit("Two clips share a name apart from the extension; their reports would overwrite each other")
+    failed = False
     for clip in clips:
-        r = run_clip(clip, cfg, cache, progress=lambda pid, c=clip: print(f"{c.name}: {pid}"))
-        js, md = write_report(r, out)
-        verdicts.append(r["verdict"])
+        try:
+            r = run_clip(clip, cfg, cache, progress=lambda pid, c=clip: print(f"{c.name}: {pid}"))
+        except VideoError as e:
+            print(f"{clip.name}: ERROR {e}")
+            failed = True
+            continue
+        md = write_report(r, out)[1]
+        failed |= r["verdict"] != "PASS"
         print(f"{clip.name}: {r['verdict']} -> {md}")
-    if any(v != "PASS" for v in verdicts):
+    if failed:
         raise SystemExit(1)
 
 
