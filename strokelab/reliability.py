@@ -59,17 +59,18 @@ def match(base: list[float], other: list[float], window: float) -> tuple[list[tu
     return pairs, vanished, sorted(free)
 
 
-def _metric_result(spreads: dict[int, float], inconsistent: int, threshold: float) -> dict:
-    """`spreads` maps the 1-based base shot number to its spread."""
+def _metric_result(spreads: dict[int, float], inconsistent: int, threshold: float, total: int) -> dict:
+    """`spreads` maps the 1-based base shot number to its spread. `shots_measured` counts shots with a spread."""
+    counts = {"shots_measured": len(spreads), "shots_total": total}
     if not spreads and not inconsistent:
-        return {"status": "not_measured", "threshold": threshold}
+        return {"status": "not_measured", "threshold": threshold, **counts}
     worst_shot = max(spreads, key=spreads.get) if spreads else None
     ok = inconsistent == 0 and spreads[worst_shot] <= threshold if spreads else False
     return {
         "status": "pass" if ok else "fail", "threshold": threshold,
         "median_spread": float(np.median(list(spreads.values()))) if spreads else None,
         "worst_spread": spreads[worst_shot] if spreads else None, "worst_shot": worst_shot,
-        "shots_inconsistent": inconsistent,
+        "shots_inconsistent": inconsistent, **counts,
     }
 
 
@@ -105,6 +106,7 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
         "threshold": {"frames": CONTACT_MAX_FRAMES, "ms": CONTACT_MAX_MS},
         "median_spread": {"frames": float(np.median(contact_frames)), "ms": float(np.median(ms))} if contact_frames else None,
         "worst_spread": {"frames": max(contact_frames), "ms": max(ms)} if contact_frames else None,
+        "shots_measured": len(contact_frames), "shots_total": n_shots,
     }
     for name, threshold in THRESHOLDS.items():
         spreads, inconsistent = {}, 0
@@ -117,7 +119,7 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
                 inconsistent += 1
                 continue
             spreads[shot + 1] = max(v) - min(v)
-        metrics[name] = _metric_result(spreads, inconsistent, threshold)
+        metrics[name] = _metric_result(spreads, inconsistent, threshold, n_shots)
 
     counts = {pid: len(run.metrics) for pid, run in runs.items()}
     count_ok = len(set(counts.values())) == 1 and not unmatched and n_shots > 0

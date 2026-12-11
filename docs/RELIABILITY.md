@@ -65,7 +65,7 @@ Nine perturbations means nine pose runs. Cache keypoints in `cache/<clip-hash>/<
 
 1. Run the harness on `main`. Save the JSON.
 2. Make the change on a branch. Run again.
-3. Keep the change only if the worst spread drops for the targeted metric and no other metric gets worse by more than 10%.
+3. Keep the change only if the worst spread drops for the targeted metric and no other metric gets worse by more than 10%. Compare only metrics whose `shots_measured` is the same in both runs: a spread can fall because shots were hidden as Not measured (D21).
 4. Put both numbers in the commit message.
 
 ## Real-clip regression test

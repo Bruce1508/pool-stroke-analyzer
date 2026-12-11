@@ -86,3 +86,44 @@ def test_successful_upload_shows_overlay_and_leaves_no_temp_files(tmp_path, monk
     assert [m.value for m in at.metric if m.label == "Shots found"] == ["1"]
     assert isinstance(at.session_state["overlay"], bytes) and len(at.session_state["overlay"]) > 1000
     assert not list((tmp_path / "tmp").iterdir()), "successful analysis left files in the temp dir"
+
+
+def test_analysis_runs_once_per_click_and_not_on_plain_reruns(tmp_path, monkeypatch):
+    """#22: a rerun without a click (what a viewport change or reconnect causes) must not analyze again."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tmp").mkdir()
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
+    calls = []
+
+    def counting(path, cfg, progress=None):
+        calls.append(path)
+        return no_arm_track(path, cfg, progress)
+
+    monkeypatch.setattr("strokelab.pipeline.extract_track", counting)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.file_uploader[0].set_value(("clip.mp4", b"not a video" * 100, "video/mp4"))
+    at.run()
+    assert calls == []
+    at.button[0].click().run()
+    assert len(calls) == 1
+    at.run()
+    at.run()
+    assert len(calls) == 1
+    at.button[0].click().run()
+    assert len(calls) == 2
+
+
+def test_app_shows_a_shot_with_not_measured_metrics_without_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    raw, meta, _ = make_session([ShotSpec()], fps=240, noise_px=5.0)
+    a = analyze_track(raw, meta, Config())
+    assert a.metrics["elbow_drop_pre_contact_pct"].isna().all()
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["analysis"] = a
+    at.session_state["overlay"] = b"overlay"
+    at.session_state["video_name"] = "noisy.mp4"
+    at.run()
+    assert not at.exception
+    assert [m.value for m in at.metric if m.label == "Shots found"] == ["1"]
