@@ -55,3 +55,13 @@ A perturbation changes only what the pose model sees. `extract_track` maps keypo
 
 ## D18. `down50` halves the model input width (accepted, 2026-12-11)
 `extract_track` shrinks frames wider than `max_width` (960) before pose. A 50% downscale of the source gave the model the same 960 px on 1080p and 4K clips, so `down50` tested nothing there. `down50` now resizes to half of `min(source width, max_width)`. `up2` still upscales the source 2x before the model's own resize, as RELIABILITY.md says. Approved by Bruce.
+
+## D19. Reliability harness rules (accepted, 2026-12-11)
+`strokelab reliability` compares one analysis per perturbation. Rules not fixed by RELIABILITY.md:
+- **Contact threshold:** "2 frames and 10 ms" passes only when both hold (approved by Bruce). At 240 fps the frame limit binds (8.3 ms). At 60 fps any 1-frame spread fails (16.7 ms).
+- **Matching:** shots match by contact time on the original timeline (`contact_frame + frame_offset`), nearest first, within `reliability_match_window_s` (0.25 s, `config.py`). Unmatched shots are listed as vanished or appeared and the clip fails.
+- **Missing values:** a metric that is NaN in every run for a shot is not measured. NaN in some runs but not others fails that metric. A metric not measured on any shot is reported `not_measured`. The clip verdict is `FAIL` on any failure, `INCOMPLETE` with no failure but a metric not measured, else `PASS`.
+- **Crop skip:** a crop runs only when the base keypoint box (visible points, original pixels) lies inside the cropped frame. Otherwise it is listed as skipped with the reason.
+- **Jitter gate:** elbow and wrist, on in-stance frames outside every detected stroke. Reported with a flag against 1.5% L. It does not change the verdict.
+- **Thresholds** live in `reliability.py`, not in `Config`, so a flag cannot loosen them. A test compares them with the table in RELIABILITY.md.
+- **Report:** stem, clip hash prefix, fps, settings and numbers only. No paths, keypoints or frames. Runtime is null for a cached run. Exit code 1 unless the verdict is `PASS`.

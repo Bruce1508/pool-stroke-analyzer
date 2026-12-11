@@ -2,7 +2,7 @@
 
 A metric is only as useful as it is repeatable. The harness answers one question: **if nothing about the stroke changes, how much does the number change?**
 
-Status: not built. Backlog tasks B1-1 to B1-4.
+Status: built (B1-1 to B1-3). Rules the spec left open are in [DECISIONS.md](DECISIONS.md) D19. Real-clip baselines are B1-4.
 
 ## Command
 

@@ -29,6 +29,7 @@ The pose model (about 9 MB) downloads to `~/.cache/strokelab` on first use.
 ```bash
 # 1. Measure keypoint noise first: get down in stance and hold still for 5 s.
 python -m strokelab jitter still.mp4 --arm right
+python -m strokelab reliability data/clip.mp4 --arm right   # spread of every metric across pixel perturbations
 
 # 2. Analyze a session
 python -m strokelab analyze session.mp4 --arm right --db strokes.db --outcomes hit,miss,hit
