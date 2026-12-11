@@ -35,6 +35,7 @@ class Config:
     max_gap_in_shot_s: float = 4.0
     max_finish_hold_s: float = 2.0
     head_window_after_contact_s: float = 0.3
+    reliability_match_window_s: float = 0.25  # harness: shots in two runs match when contact times differ by at most this
 
     # Rule thresholds (placeholders until calibrated)
     max_elbow_drop_pre_contact_pct: float = 5.0

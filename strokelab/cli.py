@@ -23,6 +23,8 @@ from .pose import VideoMeta
 from .trackio import load_track
 from .store import load_shots, metric_vs_outcome, save_session
 
+VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v"}
+
 
 def _progress(label: str):
     def cb(i: int, n: int) -> None:
@@ -86,6 +88,13 @@ def main(argv: list[str] | None = None) -> None:
     ji.add_argument("--arm", choices=["right", "left"], default="right")
     ji.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
 
+    rel = sub.add_parser("reliability", help="how much do the metrics move when only the pixels change?")
+    rel.add_argument("path", type=Path, help="a clip, or a folder of clips")
+    rel.add_argument("--arm", choices=["right", "left"], default="right")
+    rel.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    rel.add_argument("--out", type=Path, default=Path("reports/reliability"))
+    rel.add_argument("--cache", type=Path, default=Path("cache"))
+
     args = ap.parse_args(argv)
 
     if args.cmd == "analyze":
@@ -132,6 +141,26 @@ def main(argv: list[str] | None = None) -> None:
 
     elif args.cmd == "jitter":
         jitter_report(args.video, Config(arm=args.arm, model=args.model))
+
+    elif args.cmd == "reliability":
+        reliability_cmd(args.path, Config(arm=args.arm, model=args.model), args.out, args.cache)
+
+
+def reliability_cmd(path: Path, cfg: Config, out: Path, cache: Path) -> None:
+    from .reliability import run_clip
+    from .reliability_report import write_report
+
+    clips = sorted(p for p in path.iterdir() if p.suffix.lower() in VIDEO_SUFFIXES) if path.is_dir() else [path]
+    if not clips:
+        raise SystemExit(f"No video files in {path}")
+    verdicts = []
+    for clip in clips:
+        r = run_clip(clip, cfg, cache, progress=lambda pid, c=clip: print(f"{c.name}: {pid}"))
+        js, md = write_report(r, out)
+        verdicts.append(r["verdict"])
+        print(f"{clip.name}: {r['verdict']} -> {md}")
+    if any(v != "PASS" for v in verdicts):
+        raise SystemExit(1)
 
 
 def jitter_report(video: Path, cfg: Config) -> None:
