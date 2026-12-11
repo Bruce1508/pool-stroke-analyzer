@@ -298,7 +298,7 @@ def test_every_metric_reports_how_many_shots_were_measured_out_of_the_total():
     assert nm["status"] == "not_measured" and (nm["shots_measured"], nm["shots_total"]) == (0, 1)
     report = {
         "clip": "c", "verdict": "PASS", "fps": 240.0, "video_s": 1.0, "clip_sha256": "x" * 16,
-        "settings": {"arm": "right", "model": "full", "max_width": 960}, "metrics": m, "perturbations": {},
+        "settings": {"arm": "right", "model": "full", "max_width": 960, "filter": "savgol"}, "metrics": m, "perturbations": {},
         "unmatched_shots": [], "jitter": {"elbow_pct": 0.5, "wrist_pct": 0.5, "frames": 10, "target_pct": 1.5, "ok": True},
     }
     assert "| 1/2 |" in to_markdown(report)
