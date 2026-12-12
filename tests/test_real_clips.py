@@ -8,7 +8,7 @@ import pytest
 
 from strokelab.cli import VIDEO_SUFFIXES
 from strokelab.config import Config
-from strokelab.pose import ensure_model
+from strokelab.pose_mediapipe import ensure_model
 from strokelab.reliability import run_clip
 
 DATA = Path(__file__).resolve().parent.parent / "data"

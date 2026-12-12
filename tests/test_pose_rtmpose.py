@@ -105,7 +105,7 @@ def _fake_weights(tmp_path, monkeypatch):
 
     monkeypatch.setattr("strokelab.pose_rtmpose.ensure_models", ensure)
     monkeypatch.setattr("strokelab.pose_rtmpose.version", lambda pkg: "0.0")
-    monkeypatch.setattr("strokelab.pose.ensure_model", lambda name: tmp_path / "model.task")
+    monkeypatch.setattr("strokelab.pose_mediapipe.ensure_model", lambda name: tmp_path / "model.task")
     (tmp_path / "model.task").write_bytes(b"mediapipe")
 
 

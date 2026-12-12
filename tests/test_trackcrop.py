@@ -63,7 +63,7 @@ def seen(tmp_path, monkeypatch):
 
     (tmp_path / "model.task").write_bytes(b"model")
     monkeypatch.setattr("strokelab.pose._pose_model", model)
-    monkeypatch.setattr("strokelab.pose.ensure_model", lambda name: tmp_path / "model.task")
+    monkeypatch.setattr("strokelab.pose_mediapipe.ensure_model", lambda name: tmp_path / "model.task")
     return shapes
 
 

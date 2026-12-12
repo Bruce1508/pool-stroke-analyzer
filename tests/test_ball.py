@@ -133,7 +133,7 @@ def test_cue_ball_contact_is_close_to_the_labelled_contact_on_a_real_clip(clip, 
     from urllib.error import URLError
 
     from strokelab.pipeline import analyze_video
-    from strokelab.pose import ensure_model
+    from strokelab.pose_mediapipe import ensure_model
 
     cfg = Config(arm=entry.get("arm", "right"))
     try:

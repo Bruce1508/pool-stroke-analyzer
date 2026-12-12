@@ -1,17 +1,16 @@
-"""Video -> per-frame keypoints with MediaPipe Pose Landmarker, or RTMPose (pose_rtmpose.py, D33)."""
+"""Video -> per-frame keypoints with MediaPipe Pose Landmarker (pose_mediapipe.py) or RTMPose (pose_rtmpose.py, D33)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-import urllib.request
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import lru_cache
-from importlib.metadata import version
 from pathlib import Path
+from types import ModuleType
 from typing import Callable, Iterator
 
 import numpy as np
@@ -34,12 +33,6 @@ NOSE = 0
 POINTS = ("nose", "ear", "shoulder", "elbow", "wrist", "hip", "bridge_wrist")
 
 CACHE_DIR = Path("cache")  # keypoint cache, gitignored
-POSE_CONFIDENCE = 0.5  # MediaPipe detection, presence and tracking confidence
-
-MODEL_URL = (
-    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
-    "pose_landmarker_{name}/float16/latest/pose_landmarker_{name}.task"
-)
 
 
 class VideoError(ValueError):
@@ -72,20 +65,6 @@ def model_dir() -> Path:
     return Path(os.environ.get("STROKELAB_MODEL_DIR", Path.home() / ".cache" / "strokelab"))
 
 
-def ensure_model(name: str = "full", cache_dir: str | Path | None = None) -> Path:
-    """Return the path of the MediaPipe pose model, downloading it on first use."""
-    if name not in ("lite", "full", "heavy"):
-        raise ValueError("model must be lite, full or heavy")
-    cache = Path(cache_dir or model_dir())
-    path = cache / f"pose_landmarker_{name}.task"
-    if not path.exists():
-        cache.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".part")
-        urllib.request.urlretrieve(MODEL_URL.format(name=name), tmp)
-        tmp.replace(path)
-    return path
-
-
 def _file_sha256(path: str | Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -110,8 +89,8 @@ def cache_path(
 ) -> Path:
     """Cache file for a clip's keypoints.
 
-    A change to the clip, perturbation, backend, model file, pose settings, this module, perturb.py or the
-    backend and OpenCV versions changes it.
+    A change to the clip, perturbation, backend, model file, pose settings, this module, the backend module,
+    perturb.py or the backend and OpenCV versions changes it.
     """
     import cv2
 
@@ -120,17 +99,7 @@ def cache_path(
         "opencv": cv2.__version__, "pose_code": _file_sha256(__file__),
         "perturb_code": _file_sha256(perturb.__file__), "crop": cfg.crop,
     }
-    if cfg.backend == "mediapipe":
-        settings |= {
-            "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"),
-            "model_file": _file_sha256(ensure_model(cfg.model)),
-        }
-    elif cfg.backend == "rtmpose":
-        from . import pose_rtmpose
-
-        settings |= pose_rtmpose.settings(cfg)
-    else:
-        raise ValueError(f"backend must be 'mediapipe' or 'rtmpose', not {cfg.backend!r}")
+    settings |= _backend(cfg).settings(cfg)
     if cfg.crop == "track":
         from . import trackcrop
 
@@ -163,31 +132,22 @@ def _pick_largest(poses) -> list | None:
     return best
 
 
+def _backend(cfg: Config) -> ModuleType:
+    """The module of the chosen pose backend: settings(cfg) for the cache key and pose_model(cfg) for detection."""
+    if cfg.backend == "mediapipe":
+        from . import pose_mediapipe as backend
+    elif cfg.backend == "rtmpose":
+        from . import pose_rtmpose as backend
+    else:
+        raise ValueError(f"backend must be 'mediapipe' or 'rtmpose', not {cfg.backend!r}")
+    return backend
+
+
 @contextmanager
 def _pose_model(cfg: Config) -> Iterator[Callable[[np.ndarray, int], list]]:
     """Build the pose model. Yields detect(rgb frame, timestamp ms) -> detected poses."""
-    if cfg.backend == "rtmpose":
-        from .pose_rtmpose import pose_model
-
-        with pose_model(cfg) as detect:
-            yield detect
-        return
-    import mediapipe as mp
-    from mediapipe.tasks import python as mp_python
-    from mediapipe.tasks.python import vision
-
-    options = vision.PoseLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=str(ensure_model(cfg.model))),
-        running_mode=vision.RunningMode.VIDEO,
-        num_poses=cfg.num_poses,
-        min_pose_detection_confidence=POSE_CONFIDENCE,
-        min_pose_presence_confidence=POSE_CONFIDENCE,
-        min_tracking_confidence=POSE_CONFIDENCE,
-    )
-    with vision.PoseLandmarker.create_from_options(options) as landmarker:
-        yield lambda rgb, ts: landmarker.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
-        ).pose_landmarks
+    with _backend(cfg).pose_model(cfg) as detect:
+        yield detect
 
 
 def extract_track(
