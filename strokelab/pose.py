@@ -1,4 +1,4 @@
-"""Video -> per-frame keypoints with MediaPipe Pose Landmarker."""
+"""Video -> per-frame keypoints with MediaPipe Pose Landmarker, or RTMPose (pose_rtmpose.py, D33)."""
 
 from __future__ import annotations
 
@@ -68,12 +68,15 @@ def landmark_indices(arm: str) -> dict[str, int]:
     return idx
 
 
+def model_dir() -> Path:
+    return Path(os.environ.get("STROKELAB_MODEL_DIR", Path.home() / ".cache" / "strokelab"))
+
+
 def ensure_model(name: str = "full", cache_dir: str | Path | None = None) -> Path:
-    """Return the path of the pose model, downloading it on first use."""
+    """Return the path of the MediaPipe pose model, downloading it on first use."""
     if name not in ("lite", "full", "heavy"):
         raise ValueError("model must be lite, full or heavy")
-    default_dir = Path.home() / ".cache" / "strokelab"
-    cache = Path(cache_dir or os.environ.get("STROKELAB_MODEL_DIR", default_dir))
+    cache = Path(cache_dir or model_dir())
     path = cache / f"pose_landmarker_{name}.task"
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
@@ -107,17 +110,27 @@ def cache_path(
 ) -> Path:
     """Cache file for a clip's keypoints.
 
-    A change to the clip, perturbation, model file, pose settings, this module, perturb.py or the
-    MediaPipe and OpenCV versions changes it.
+    A change to the clip, perturbation, backend, model file, pose settings, this module, perturb.py or the
+    backend and OpenCV versions changes it.
     """
     import cv2
 
     settings = {
         "arm": cfg.arm, "model": cfg.model, "max_width": cfg.max_width, "num_poses": cfg.num_poses,
-        "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"), "opencv": cv2.__version__,
-        "model_file": _file_sha256(ensure_model(cfg.model)), "pose_code": _file_sha256(__file__),
+        "opencv": cv2.__version__, "pose_code": _file_sha256(__file__),
         "perturb_code": _file_sha256(perturb.__file__), "crop": cfg.crop,
     }
+    if cfg.backend == "mediapipe":
+        settings |= {
+            "confidence": POSE_CONFIDENCE, "mediapipe": version("mediapipe"),
+            "model_file": _file_sha256(ensure_model(cfg.model)),
+        }
+    elif cfg.backend == "rtmpose":
+        from . import pose_rtmpose
+
+        settings |= pose_rtmpose.settings(cfg)
+    else:
+        raise ValueError(f"backend must be 'mediapipe' or 'rtmpose', not {cfg.backend!r}")
     if cfg.crop == "track":
         from . import trackcrop
 
@@ -144,7 +157,7 @@ def _pick_largest(poses) -> list | None:
     for lms in poses:
         xs = [p.x for p in lms]
         ys = [p.y for p in lms]
-        area = (max(xs) - min(xs)) * (max(ys) - min(ys))
+        area = (np.nanmax(xs) - np.nanmin(xs)) * (np.nanmax(ys) - np.nanmin(ys))  # RTMPose leaves points NaN
         if area > best_area:
             best, best_area = lms, area
     return best
@@ -152,7 +165,13 @@ def _pick_largest(poses) -> list | None:
 
 @contextmanager
 def _pose_model(cfg: Config) -> Iterator[Callable[[np.ndarray, int], list]]:
-    """Build the MediaPipe landmarker. Yields detect(rgb frame, timestamp ms) -> detected poses."""
+    """Build the pose model. Yields detect(rgb frame, timestamp ms) -> detected poses."""
+    if cfg.backend == "rtmpose":
+        from .pose_rtmpose import pose_model
+
+        with pose_model(cfg) as detect:
+            yield detect
+        return
     import mediapipe as mp
     from mediapipe.tasks import python as mp_python
     from mediapipe.tasks.python import vision

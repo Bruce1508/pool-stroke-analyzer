@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> None:
     an.add_argument("--keypoints", type=Path, help="raw track CSV from an earlier run; skips pose")
     an.add_argument("--arm", choices=["right", "left"], default="right")
     an.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    an.add_argument("--backend", choices=["mediapipe", "rtmpose"], default="mediapipe", help="pose backend (D33)")
     an.add_argument("--filter", choices=["savgol", "one_euro"], default="savgol", help="keypoint smoothing (D23)")
     an.add_argument("--contact-source", choices=["proxy", "ball"], default="proxy",
                     help="contact from peak speed (default) or from the cue ball leaving its spot (D25)")
@@ -92,11 +93,13 @@ def main(argv: list[str] | None = None) -> None:
     ji.add_argument("video", type=Path)
     ji.add_argument("--arm", choices=["right", "left"], default="right")
     ji.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    ji.add_argument("--backend", choices=["mediapipe", "rtmpose"], default="mediapipe", help="pose backend (D33)")
 
     rel = sub.add_parser("reliability", help="how much do the metrics move when only the pixels change?")
     rel.add_argument("path", type=Path, help="a clip, or a folder of clips")
     rel.add_argument("--arm", choices=["right", "left"], default="right")
     rel.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    rel.add_argument("--backend", choices=["mediapipe", "rtmpose"], default="mediapipe", help="pose backend (D33)")
     rel.add_argument("--filter", choices=["savgol", "one_euro"], default="savgol", help="keypoint smoothing (D23)")
     rel.add_argument("--out", type=Path, default=Path("reports/reliability"))
     rel.add_argument("--cache", type=Path, default=Path("cache"))
@@ -105,6 +108,7 @@ def main(argv: list[str] | None = None) -> None:
     ck.add_argument("video", type=Path)
     ck.add_argument("--arm", choices=["right", "left"], default="right")
     ck.add_argument("--model", choices=["lite", "full", "heavy"], default="full")
+    ck.add_argument("--backend", choices=["mediapipe", "rtmpose"], default="mediapipe", help="pose backend (D33)")
     ck.add_argument("--filter", choices=["savgol", "one_euro"], default="savgol", help="keypoint smoothing (D23)")
 
     args = ap.parse_args(argv)
@@ -112,7 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "analyze":
         if (args.video is None) == (args.keypoints is None):
             an.error("give exactly one of: a video, --keypoints")
-        cfg = Config(arm=args.arm, model=args.model, filter=args.filter, contact_source=args.contact_source)
+        cfg = Config(arm=args.arm, backend=args.backend, model=args.model, filter=args.filter, contact_source=args.contact_source)
         if args.keypoints:
             raw, fps = load_track(args.keypoints)
             # Frame size is only used by the overlay, which needs the video.
@@ -152,12 +156,12 @@ def main(argv: list[str] | None = None) -> None:
             print("\nPositive r: larger values go with hits. Under ~30 shots per group, treat as hints.")
 
     elif args.cmd == "jitter":
-        jitter_report(args.video, Config(arm=args.arm, model=args.model))
+        jitter_report(args.video, Config(arm=args.arm, backend=args.backend, model=args.model))
 
     elif args.cmd == "check":
         from .check import check_video
 
-        results = check_video(args.video, Config(arm=args.arm, model=args.model, filter=args.filter), _progress("Pose"))
+        results = check_video(args.video, Config(arm=args.arm, backend=args.backend, model=args.model, filter=args.filter), _progress("Pose"))
         for r in results:
             print(f"{'ok  ' if r.ok else 'FAIL'} {r.name}: {r.detail}")
         if results[-1].ok:
@@ -167,7 +171,7 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(1)
 
     elif args.cmd == "reliability":
-        reliability_cmd(args.path, Config(arm=args.arm, model=args.model, filter=args.filter), args.out, args.cache)
+        reliability_cmd(args.path, Config(arm=args.arm, backend=args.backend, model=args.model, filter=args.filter), args.out, args.cache)
 
 
 def reliability_cmd(path: Path, cfg: Config, out: Path, cache: Path) -> None:
