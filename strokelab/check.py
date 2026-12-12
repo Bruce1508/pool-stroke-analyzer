@@ -43,7 +43,7 @@ def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckRes
 
     if done(CheckResult(
         "fps", meta.fps >= cfg.check_min_fps, meta.fps, f"{meta.fps:.2f} fps (need {cfg.check_min_fps:.0f} or more)",
-        "Film in slow motion at 120 or 240 fps, and check the file still reports that fps after transfer.",
+        "Film at 60 fps or more, and check the file still reports that fps after transfer (some apps convert to 30 fps).",
     )):
         return out
     try:

@@ -27,10 +27,12 @@ def test_a_good_240_fps_side_view_clip_passes_every_check():
     assert all(r.ok for r in results)
 
 
-def test_low_fps_fails_first():
-    raw, meta = session(fps=60.0)
+def test_below_60_fps_fails_first_and_60_fps_passes_the_fps_check():
+    raw, meta = session(fps=30.0)
     f = failed(raw, meta)
-    assert f[0].name == "fps" and "120" in f[0].fix
+    assert f[0].name == "fps" and "60" in f[0].fix
+    raw, meta = session(fps=60.0)
+    assert run_checks(raw, meta, Config())[0].ok
 
 
 def test_a_player_too_small_at_the_model_input_size_fails_arm_size():
@@ -72,7 +74,7 @@ def test_noisy_keypoints_fail_jitter():
 
 
 def test_only_the_first_failure_is_reported_when_several_fail():
-    raw, meta = session(fps=60.0, noise_px=8.0)
+    raw, meta = session(fps=30.0, noise_px=8.0)
     results = run_checks(raw, meta, Config())
     assert [r.name for r in results if not r.ok] == ["fps"] and results[-1].name == "fps"
 
@@ -88,7 +90,7 @@ def test_a_track_without_the_arm_fails_with_a_message_instead_of_crashing():
 
 
 def test_cli_prints_pass_or_the_failed_check_and_exits_accordingly(tmp_path, monkeypatch, capsys):
-    good, bad = session(), session(fps=60.0)
+    good, bad = session(), session(fps=30.0)
     for name, (raw, meta) in {"good": good, "bad": bad}.items():
         monkeypatch.setattr("strokelab.pose.extract_track", lambda *a, _r=(raw, meta), **k: _r)
         monkeypatch.setattr("strokelab.check.extract_track", lambda *a, _r=(raw, meta), **k: _r)

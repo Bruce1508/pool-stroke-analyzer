@@ -49,6 +49,8 @@ For each shot and each metric: **spread = max minus min across perturbations**. 
 | `tempo_ratio` | 0.3 |
 | `follow_through_pct` | 5% L |
 
+Below 120 fps one frame is already more than 10 ms, so the ms limit cannot be met. At 60 fps contact time passes with a spread of at most 1 frame (D30).
+
 These are set so a spread under the threshold is smaller than the differences a coach would point at. Change them only with a written reason in [DECISIONS.md](DECISIONS.md), never to make a run pass.
 
 ## Other checks in the same report

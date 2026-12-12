@@ -4,7 +4,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 
 ## Phase 0
 
-- [ ] **B0-1 Record clips (Bruce).** ([#24](https://github.com/Bruce1508/pool-stroke-analyzer/issues/24)) Follow [RECORDING.md](RECORDING.md): one still clip and one straight-in session at 240 fps, side view. Done when `jitter` on the still clip prints elbow and wrist ≤ 1.5% L, or the numbers are recorded in README if they are higher.
+- [ ] **B0-1 Record clips (Bruce).** ([#24](https://github.com/Bruce1508/pool-stroke-analyzer/issues/24)) Follow [RECORDING.md](RECORDING.md): one still clip and one straight-in session at 60 fps, side view (D30). Done when `jitter` on the still clip prints elbow and wrist ≤ 1.5% L, or the numbers are recorded in README if they are higher.
 
 ## Phase 1: measure correctly
 
