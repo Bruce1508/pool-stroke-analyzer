@@ -46,7 +46,7 @@ strokelab measures the body: elbow, forearm, head, timing. It answers "what does
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| R1 | Setup check: fps, framing, side-view angle, keypoint jitter. Pass or one fix. | Must | Not started (jitter CLI exists) |
+| R1 | Setup check: fps, framing, side-view angle, keypoint jitter. Pass or one fix. | Must | Partly done: `check` command and the app's Analyze button run the checks and show pass or one fix. No live camera preview |
 | R2 | Split a session into shots, practice strokes and final stroke | Must | Done, checked on 2 real clips |
 | R3 | Metrics with a stability status from the reliability harness | Must | Metrics exist, all experimental |
 | R4 | Hit/miss labels: manual with shortcuts, automatic for the straight-in drill | Must | Manual only, slow |

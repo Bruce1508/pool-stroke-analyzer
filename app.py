@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from strokelab.check import check_video
 from strokelab.config import Config
 from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS, NOT_MEASURED
 from strokelab.pipeline import analyze_video
@@ -43,6 +44,35 @@ def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
         st.info(f"No {label} values yet.")
 
 
+def process(upload, cfg: Config, setup_key: tuple | None, check: bool) -> None:
+    """Check the clip when `check` is set, then analyze it unless the check failed."""
+    for key in ("analysis", "overlay", "video_name") + (("setup_check", "setup_key") if check else ()):
+        st.session_state.pop(key, None)
+    bar = st.progress(0.0, text="Detecting pose")
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            video = Path(work) / upload.name
+            video.write_bytes(upload.getbuffer())
+            if check:
+                results = check_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
+                st.session_state["setup_check"], st.session_state["setup_key"] = results, setup_key
+                if not all(r.ok for r in results):
+                    return
+            a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
+            overlay = render_overlay(
+                a, video, Path(work) / "overlay.mp4",
+                progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
+            ).read_bytes()
+    except VideoError as e:
+        st.error(str(e).replace(str(video), upload.name))
+    else:
+        st.session_state["analysis"] = a
+        st.session_state["overlay"] = overlay
+        st.session_state["video_name"] = upload.name
+    finally:
+        bar.empty()
+
+
 st.set_page_config(page_title="Pool stroke analyzer", layout="wide")
 st.title("Pool stroke analyzer")
 
@@ -58,28 +88,22 @@ tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What ma
 
 with tab_analyze:
     upload = st.file_uploader("Session video", type=["mp4", "mov", "m4v", "avi"])
-    if upload and st.button("Analyze", type="primary"):
-        for key in ("analysis", "overlay", "video_name"):
+    setup_key = (upload.file_id, arm, model) if upload else None
+    if st.session_state.get("setup_key") != setup_key:
+        for key in ("setup_check", "setup_key"):
             st.session_state.pop(key, None)
-        cfg = Config(arm=arm, model=model)
-        bar = st.progress(0.0, text="Detecting pose")
-        try:
-            with tempfile.TemporaryDirectory() as work:
-                video = Path(work) / upload.name
-                video.write_bytes(upload.getbuffer())
-                a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
-                overlay = render_overlay(
-                    a, video, Path(work) / "overlay.mp4",
-                    progress=lambda i, n: bar.progress(0.8 + 0.2 * min(i / n, 1.0), text="Rendering overlay"),
-                ).read_bytes()
-        except VideoError as e:
-            st.error(str(e).replace(str(video), upload.name))
-        else:
-            st.session_state["analysis"] = a
-            st.session_state["overlay"] = overlay
-            st.session_state["video_name"] = upload.name
-        finally:
-            bar.empty()
+    cfg = Config(arm=arm, model=model)
+    if upload and st.button("Analyze", type="primary"):
+        process(upload, cfg, setup_key, check=True)
+    checks = st.session_state.get("setup_check", [])
+    failed = next((r for r in checks if not r.ok), None)
+    if failed:
+        st.warning(f"Setup check failed ({failed.name}): {failed.detail}")
+        st.info(f"Fix: {failed.fix}")
+        if st.button("Analyze anyway"):
+            process(upload, cfg, setup_key, check=False)
+    elif checks:
+        st.success("Setup check passed. This clip is good enough to measure.")
 
     a = st.session_state.get("analysis")
     if a is not None:

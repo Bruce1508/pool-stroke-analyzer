@@ -51,6 +51,8 @@ python -m strokelab insights strokes.db
 streamlit run app.py
 ```
 
+In the app, Analyze first runs the same setup check as `check`. A clip that passes is analyzed. A clip that fails shows the failed check and its one fix, and is analyzed only if you press Analyze anyway. The check and the analysis share the keypoint cache, so pose runs once per clip and settings.
+
 `analyze` writes `overlay.mp4` (slow motion with the arm and phases drawn on), `shots.csv`, a chart per shot and the raw keypoints. Keypoints are also cached in `cache/`, so a second run on the same clip and pose settings skips pose. `analyze --keypoints out/keypoints_raw.csv --out out_rerun/` reruns the analysis from a saved track, without the overlay. Use a new `--out` folder, so the old overlay does not sit next to new numbers.
 
 ## Filming
