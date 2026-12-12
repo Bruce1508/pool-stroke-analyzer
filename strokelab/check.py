@@ -56,7 +56,7 @@ def run_checks(raw: pd.DataFrame, meta: VideoMeta, cfg: Config) -> list[CheckRes
     arm_px = a.kin.L * min(1.0, cfg.max_width / meta.width)
     if done(CheckResult(
         "arm_size", arm_px >= cfg.check_min_arm_px, arm_px,
-        f"upper arm is {arm_px:.0f} px long at the pose model's input size (need {cfg.check_min_arm_px:.0f} or more)",
+        f"upper arm is {arm_px:.1f} px long at the pose model's input size (need {cfg.check_min_arm_px:.0f} or more)",
         "Move the camera closer or zoom in so the player is larger in the frame, and film at 1080p.",
     )):
         return out
