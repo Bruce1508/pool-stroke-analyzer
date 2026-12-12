@@ -170,3 +170,31 @@ Jitter (elbow, wrist, % L): 1.84, 1.29 (default); 1.68, 2.16 (full+one_euro); 1.
 ## D32. Duration limits of backswing and forward allow 2 frames at low fps (accepted by Bruce, 2026-12-12)
 `backswing_ms` and `forward_ms` have a 25 ms limit (RELIABILITY.md). At 59.96 fps one frame is 16.7 ms and two frames are 33.4 ms, so any 2-frame disagreement failed and the metrics could not pass on a 60 fps clip once the spread was 2 frames. The limit is now the larger of 25 ms and 2 frames, (`DURATION_MAX_FRAMES` in `reliability.py`); in practice it changes only clips under 80 fps, because from 80 fps two frames are at most 25 ms. `pause_ms` (40 ms) is unchanged. On `data/clip1.mp4` the default configuration spread was 66.7 ms (4 frames) for both, so they still fail there; the change does not hide that. Untuned: one clip with one shot.
 `tempo_ratio` (backswing over forward, limit 0.3) is unchanged, so a clip can still fail it when the forward time moves by 2 frames.
+
+## D33. RTMPose is an optional second pose backend, MediaPipe stays the default (accepted by Bruce for the dependencies, 2026-12-12)
+`Config.backend` is `"mediapipe"` (default) or `"rtmpose"`, and `analyze`, `check`, `jitter` and `reliability` take `--backend`. `pose_rtmpose.py` runs rtmlib's YOLOX person detector and RTMPose (body7 weights, COCO-17 keypoints) on ONNX Runtime, CPU. `--model` picks the size: lite, full and heavy are rtmlib's lightweight (RTMPose-s), balanced (RTMPose-m) and performance (RTMPose-x) modes. It yields the same `detect(rgb, ts_ms)` as the MediaPipe model, so `extract_track` writes the same columns and the pipeline does not know which backend ran. The cache key carries the backend, the SHA-256 of both ONNX files, the rtmlib and onnxruntime versions and the module code, so tracks of the two backends never mix.
+
+Licenses: rtmlib 0.0.16 is Apache-2.0 and onnxruntime 1.32.0 is MIT (package metadata); rtmlib pulls tqdm (MPL-2.0 and MIT). No GPL or AGPL. Both are optional, in `requirements-rtmpose.txt`, imported only when the backend is used; without them the backend stops with "pip install -r requirements-rtmpose.txt". The weights download from download.openmmlab.com at first use (rtmlib falls back to a Hugging Face mirror) into `rtmlib/` under `STROKELAB_MODEL_DIR`. The license terms of the weights and of the body7 training datasets are not verified, and the download is not checked against a known hash. Before shipping the backend to users, check them.
+
+Mapping, COCO to MediaPipe index, sides are the person's own in both: nose 0 to 0, left and right eye 1, 2 to 2, 5, ears 3, 4 to 7, 8, shoulders 5, 6 to 11, 12, elbows 7, 8 to 13, 14, wrists 9, 10 to 15, 16, hips 11, 12 to 23, 24, knees 13, 14 to 25, 26, ankles 15, 16 to 27, 28. Every point the track uses has a COCO counterpart. The MediaPipe points COCO lacks (inner and outer eyes, mouth, hand and foot points) and any non-finite keypoint are NaN with visibility 0.0, never filled. Visibility is the RTMPose SimCC score clipped to [0, 1]; it is a confidence, not a calibrated probability, so `min_visibility` (0.5) means something different here and is untuned for this backend. When the detector finds nobody the frame has no pose (rtmlib would otherwise pose the whole frame). Every detected person is posed and the largest is kept, so `num_poses` does not apply. Each frame is independent: MediaPipe's video mode tracks across frames, RTMPose does not. YOLOX gets BGR as rtmlib feeds it; RTMPose gets RGB, because its SDK `pipeline.json` normalizes with `to_rgb: true` (on 43 frames of clip1 the swap changed the mean score by less than 0.01). The `arm_size` check (D29) still measures pixels at `max_width`, while RTMPose sees a 256x192 crop (lite and full; heavy uses 384x288) around the person, so that check means less for this backend.
+
+Harness on `data/clip1.mp4` (59.96 fps, 589 frames, 1 shot, base plus 8 perturbations, `crop` none, `contact_source` proxy, `filter` savgol, `model` full, fresh cache, this laptop, CPU), worst spread per metric (limit in brackets), against the MediaPipe full+savgol default from D31:
+
+| Metric | MediaPipe full (D31) | RTMPose-m |
+|---|---|---|
+| elbow drop % L (3) | 8.68 | 8.93 |
+| head lift % L (3) | 4.63 | 6.73 |
+| finish hold ms (80) | 617 | 917 |
+| backswing ms (25, or 2 frames) | 66.7 | 66.7 |
+| forward ms (25, or 2 frames) | 66.7 | 33.4 (pass) |
+| pause ms (40) | 16.7 | 33.4 |
+| forearm deg (3) | 13.3 | 13.2 |
+| follow-through % L (5) | 14.3 | 18.1 |
+| tempo ratio (0.3) | 1.33 | 1.07 |
+| contact frames (1) | 1 | 1 |
+| jitter elbow / wrist % L (base run) | 1.84 / 1.29 | 0.69 / 0.81 |
+| pose runtime, s per video s | 0.78 (D24) | 12.3 (mean of 9 runs) |
+
+Shot count was 1 in every run. Verdict FAIL, as for MediaPipe. RTMPose lowers the harness jitter to about half and passes forward time, but it is worse on head lift, finish hold, pause and follow-through, no better on elbow drop, forearm angle or backswing, and 16 times slower on this CPU. Lower jitter did not give smaller spreads across perturbations on this clip. One shot on one clip is a measurement, not a validation. No default changes; switching would change every number and needs Bruce's approval.
+
+Review follow-ups for D33: the report header now prints the backend. `crop=track` with `backend=rtmpose` is untested and not reachable from the CLI, so it is not supported. `forward_ms` passes at exactly 2 frames (33.356 against 33.356 with the 1e-6 slack), so it has no margin. Before this backend ships to users: verify the terms of the weights and of the body7 and halpe datasets, and pin the ONNX SHA-256 in code (rtmlib downloads with `check_hash=False` and may fall back to a mirror). The plan asked for a `PoseBackend` protocol; the code uses a duck-typed `detect` callable instead, which is enough for two backends.

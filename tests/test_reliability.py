@@ -302,6 +302,9 @@ def test_every_metric_reports_how_many_shots_were_measured_out_of_the_total():
         "unmatched_shots": [], "jitter": {"elbow_pct": 0.5, "wrist_pct": 0.5, "frames": 10, "target_pct": 1.5, "ok": True},
     }
     assert "| 1/2 |" in to_markdown(report)
+    assert "backend mediapipe" in to_markdown(report)
+    report["settings"]["backend"] = "rtmpose"
+    assert "backend rtmpose" in to_markdown(report)
 
 
 def test_report_prints_the_contact_limit_at_60_fps_where_it_has_no_ms():

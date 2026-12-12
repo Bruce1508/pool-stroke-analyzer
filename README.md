@@ -22,7 +22,16 @@ python -m pytest            # no video needed
 python -m strokelab demo    # synthetic clip -> out_demo/
 ```
 
-The pose model (about 9 MB) downloads to `~/.cache/strokelab` on first use.
+The pose model (about 9 MB) downloads to `~/.cache/strokelab` on first use (`STROKELAB_MODEL_DIR` overrides the folder).
+
+Optional second pose backend, RTMPose through ONNX Runtime (D33). MediaPipe stays the default.
+
+```bash
+pip install -r requirements-rtmpose.txt
+python -m strokelab reliability data/clip.mp4 --backend rtmpose   # also on analyze, check and jitter
+```
+
+Its weights (about 150 MB for `--model full`) download from OpenMMLab on first use, into `rtmlib/` under the same folder. The license terms of those weights and their training datasets are not verified.
 
 ## Use
 

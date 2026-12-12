@@ -1,0 +1,4 @@
+# Optional pose backend: python -m strokelab analyze clip.mp4 --backend rtmpose (D33).
+# rtmlib is Apache-2.0, onnxruntime is MIT. Weights download from OpenMMLab at first use; their dataset terms are not verified.
+rtmlib==0.0.16
+onnxruntime>=1.20

@@ -14,7 +14,8 @@ from dataclasses import asdict, dataclass
 class Config:
     # Player and model
     arm: str = "right"  # stroking (back) arm: "right" or "left"
-    model: str = "full"  # MediaPipe pose model: lite | full | heavy
+    backend: str = "mediapipe"  # pose backend: "mediapipe" or "rtmpose" (optional install, D33)
+    model: str = "full"  # pose model size: lite | full | heavy (rtmpose: RTMPose s | m | x)
     max_width: int = 960  # frames are downscaled to this width before pose inference
     crop: str = "none"  # "none" or "track": pose on a window that follows the player (D26)
     crop_step: int = 4  # track: lite model on every Nth frame to find the player
