@@ -68,7 +68,7 @@ Position metrics (elbow drop, forearm angle, head lift, follow-through) show "No
 Second clip (832x464, 60 fps, tripod-like view from the long rail, player small in frame): jitter was 1.4 to 2% L for elbow and wrist. The shot and contact time were the same (5.75 s) on the full frame and on a 2x upscaled crop. Elbow drop (16% vs 8%), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms) differed between the two runs. Treat timing as usable and angles and drops as +/- 8 until jitter is lower.
 
 - **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L the pause and finish-hold measurements break down. Run `jitter` before trusting anything.
-- **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 120 fps can shift the angle by several degrees.
+- **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 60 fps (16.7 ms) can shift the angle by several degrees.
 - **Side view only.** Cue straightness (side-to-side deviation) needs a view from behind and cue tracking. Not built yet.
 - **Thresholds are guesses.** Calibrate them on your own labeled shots.
 - **Thresholds from one player** do not transfer to another.

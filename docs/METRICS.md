@@ -6,7 +6,7 @@ Notation: L is upper-arm length (median shoulder to elbow, px) in the same clip.
 
 ## Status
 
-- **stable**: meets the harness thresholds in [RELIABILITY.md](RELIABILITY.md) on at least two 240 fps side-view sessions. Shown in reports.
+- **stable**: meets the harness thresholds in [RELIABILITY.md](RELIABILITY.md) on at least two 60 fps side-view sessions (D30). Shown in reports.
 - **experimental**: computed, shown only in debug output. The default.
 - **not measured**: hidden for this shot because keypoint noise around it is too high (Phase 1 task B1-10).
 
@@ -52,7 +52,7 @@ Rule flags in `metrics.evaluate` use thresholds from `config.py`. They are place
 
 - Side view only. Cue straightness (side-to-side) needs a behind view.
 - At 60 fps one frame is 16.7 ms. Pauses under about 150 ms and timing differences under 2 frames are below resolution.
-- The forearm angle is sensitive to contact timing: one frame of error at 120 fps can move it several degrees.
+- The forearm angle is sensitive to contact timing: one frame of error (16.7 ms at 60 fps) can move it several degrees.
 - A camera that is not level shifts every "vertical" measure by the camera tilt.
 
 ## Not measured

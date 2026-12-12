@@ -9,7 +9,7 @@ Dates assume part-time work (school plus a part-time job). A phase ends when its
 - [x] Pipeline v0: pose, segmentation, metrics, overlay, SQLite, Streamlit app
 - [x] Two real clips analyzed. Findings in README Limitations.
 - [x] Apache-2.0 LICENSE, PRD, roadmap, docs
-- [ ] Bruce records clips to [docs/RECORDING.md](docs/RECORDING.md): one 5 s still clip and one 30-shot straight-in session, side view, 240 fps
+- [ ] Bruce records clips to [docs/RECORDING.md](docs/RECORDING.md): one 5 s still clip and one 30-shot straight-in session, side view, 60 fps
 
 **Exit check:** `python -m strokelab jitter` on the still clip reports elbow and wrist jitter at or under 1.5% L.
 
@@ -24,7 +24,7 @@ Build the reliability harness first, then use it to judge every change.
 - "Not measured" gating per metric
 - Setup check command (PRD R1)
 
-**Exit check:** on the 240 fps session, every metric marked stable in [docs/METRICS.md](docs/METRICS.md) meets the harness thresholds. At least contact time, elbow drop and pause are stable.
+**Exit check:** on the 60 fps session, every metric marked stable in [docs/METRICS.md](docs/METRICS.md) meets the harness thresholds. At least contact time, elbow drop and pause are stable.
 
 ## Phase 2: Self-use and calibration (January 2027)
 

@@ -80,4 +80,4 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 
 - Is the straight-in drill enough to label shots for players of every level?
 - Which metric do coaches care about most? Ask one coach before Phase 3.
-- Can a mid-range phone run browser pose on a 240 fps clip fast enough? Measure in Phase 3.
+- Can a mid-range phone run browser pose on a 60 fps clip fast enough? Measure in Phase 3.
