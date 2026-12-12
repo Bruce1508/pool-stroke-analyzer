@@ -309,3 +309,16 @@ def test_report_prints_the_contact_limit_at_60_fps_where_it_has_no_ms():
     runs = runs_of(("base", 0, metrics_frame([100])), ("up2", 0, metrics_frame([101])), fps=60.0)
     threshold = compare(runs, Config())["metrics"]["contact_time"]["threshold"]
     assert threshold == {"frames": 1, "ms": None} and _fmt(threshold) == "1 fr"
+
+
+@pytest.mark.parametrize("metric", ["backswing_ms", "forward_ms"])
+@pytest.mark.parametrize("fps, frames, status", [(59.96, 2, "pass"), (59.96, 3, "fail"), (99.9, 2, "pass"), (100.0, 2, "pass"), (100.0, 3, "fail"), (240.0, 2, "pass"), (240.0, 7, "fail")])
+def test_duration_limit_is_25_ms_or_two_frames_whichever_is_larger(metric, fps, frames, status):
+    ms = frames * 1000.0 / fps
+    runs = runs_of(("base", 0, metrics_frame([100])), ("up2", 0, metrics_frame([100], **{metric: [ms]})), fps=fps)
+    assert compare(runs, Config())["metrics"][metric]["status"] == status
+
+
+def test_pause_limit_does_not_change_below_100_fps():
+    runs = runs_of(("base", 0, metrics_frame([100])), ("up2", 0, metrics_frame([100], pause_ms=[40.01])), fps=59.96)
+    assert compare(runs, Config())["metrics"]["pause_ms"]["status"] == "fail"

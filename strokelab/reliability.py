@@ -31,6 +31,8 @@ THRESHOLDS = {
 CONTACT_MAX_FRAMES = 2
 CONTACT_MAX_MS = 10.0
 CONTACT_LOW_FPS_MAX_FRAMES = 1
+DURATION_METRICS = ("backswing_ms", "forward_ms")
+DURATION_LOW_FPS_MAX_FRAMES = 2  # below 100 fps two frames already exceed the 25 ms limit (D32)
 JITTER_TARGET_PCT = 1.5
 JITTER_WINDOW = 15  # frames of the rolling median
 
@@ -112,6 +114,8 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
         "shots_measured": len(contact_frames), "shots_total": n_shots,
     }
     for name, threshold in THRESHOLDS.items():
+        if low_fps and name in DURATION_METRICS:
+            threshold = max(threshold, DURATION_LOW_FPS_MAX_FRAMES * 1000.0 / base.fps + 1e-6)
         spreads, inconsistent = {}, 0
         for shot in range(n_shots):
             v = values(name, shot)
