@@ -1,4 +1,4 @@
-"""RTMPose backend (B1-8, D33). Every test except the last two runs without rtmlib, like CI."""
+"""RTMPose backend (B1-8, D33). Every test except the two real-weights tests runs without rtmlib, like CI."""
 
 import hashlib
 import sys
