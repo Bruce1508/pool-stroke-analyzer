@@ -147,7 +147,7 @@ def check_video(video: Path, cfg: Config, progress=None) -> list[CheckResult]:
             (
                 f"no repeated frames found in the first {cfg.check_probe_s:g} s (file says {header:.0f} fps)"
                 if real >= header * 0.99
-                else f"about {real:.0f} different frames per second in a file that says {header:.0f} fps (need {cfg.check_min_fps:.0f} or more)"
+                else f"about {real:.0f} different frames per second in a file that says {header:.0f} fps, so frames are repeated"
             ),
             "The file repeats frames, usually because an app re-encoded it. Film at the real frame rate you need (60 fps is enough) and send the original file by AirDrop or cable.",
         )
