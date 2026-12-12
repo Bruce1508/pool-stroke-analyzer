@@ -1,0 +1,208 @@
+{
+  "clip": "clip1",
+  "clip_sha256": "211729633815f809",
+  "fps": 59.95928062436376,
+  "frames": 589,
+  "jitter": {
+    "elbow_pct": 1.835967821818385,
+    "frames": 193,
+    "ok": false,
+    "target_pct": 1.5,
+    "wrist_pct": 1.2879990847785214
+  },
+  "metrics": {
+    "backswing_ms": {
+      "median_spread": 66.71194114318058,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 25.0,
+      "worst_shot": 1,
+      "worst_spread": 66.71194114318058
+    },
+    "contact_time": {
+      "median_spread": {
+        "frames": 1.0,
+        "ms": 16.677985285795135
+      },
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": {
+        "frames": 2,
+        "ms": 10.0
+      },
+      "worst_spread": {
+        "frames": 1.0,
+        "ms": 16.677985285795135
+      }
+    },
+    "elbow_drop_pre_contact_pct": {
+      "median_spread": 8.682072709205663,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 3.0,
+      "worst_shot": 1,
+      "worst_spread": 8.682072709205663
+    },
+    "finish_hold_ms": {
+      "median_spread": 617.08545557442,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 80.0,
+      "worst_shot": 1,
+      "worst_spread": 617.08545557442
+    },
+    "follow_through_pct": {
+      "median_spread": 14.286131603038513,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 5.0,
+      "worst_shot": 1,
+      "worst_spread": 14.286131603038513
+    },
+    "forearm_angle_contact_deg": {
+      "median_spread": 13.32619100227706,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 3.0,
+      "worst_shot": 1,
+      "worst_spread": 13.32619100227706
+    },
+    "forward_ms": {
+      "median_spread": 66.71194114318055,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 25.0,
+      "worst_shot": 1,
+      "worst_spread": 66.71194114318055
+    },
+    "head_lift_pct": {
+      "median_spread": 4.6338369136895885,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 3.0,
+      "worst_shot": 1,
+      "worst_spread": 4.6338369136895885
+    },
+    "pause_ms": {
+      "median_spread": 16.677985285795135,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "pass",
+      "threshold": 40.0,
+      "worst_shot": 1,
+      "worst_spread": 16.677985285795135
+    },
+    "tempo_ratio": {
+      "median_spread": 1.3333333333333335,
+      "shots_inconsistent": 0,
+      "shots_measured": 1,
+      "shots_total": 1,
+      "status": "fail",
+      "threshold": 0.3,
+      "worst_shot": 1,
+      "worst_spread": 1.3333333333333335
+    }
+  },
+  "perturbations": {
+    "base": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "bright_m": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "bright_p": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "crop_l": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "crop_r": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "crop_t": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "down50": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "skip3": {
+      "cached": true,
+      "frame_offset": 3,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    },
+    "up2": {
+      "cached": true,
+      "frame_offset": 0,
+      "pose_s_per_video_s": null,
+      "shots": 1,
+      "status": "run"
+    }
+  },
+  "settings": {
+    "arm": "right",
+    "filter": "savgol",
+    "max_width": 960,
+    "model": "full"
+  },
+  "shot_count_ok": true,
+  "shot_counts": {
+    "base": 1,
+    "bright_m": 1,
+    "bright_p": 1,
+    "crop_l": 1,
+    "crop_r": 1,
+    "crop_t": 1,
+    "down50": 1,
+    "skip3": 1,
+    "up2": 1
+  },
+  "unmatched_shots": [],
+  "verdict": "FAIL",
+  "video_s": 9.823
+}
