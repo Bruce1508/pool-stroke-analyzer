@@ -10,7 +10,7 @@ def _fmt(x) -> str:
     if x is None:
         return "-"
     if isinstance(x, dict):
-        return f"{x['frames']:g} fr / {x['ms']:.1f} ms"
+        return f"{x['frames']:g} fr" if x["ms"] is None else f"{x['frames']:g} fr / {x['ms']:.1f} ms"
     return f"{x:.2f}"
 
 

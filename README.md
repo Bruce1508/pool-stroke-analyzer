@@ -51,7 +51,7 @@ Full protocol: [docs/RECORDING.md](docs/RECORDING.md). Short version:
 
 - Tripod, camera level with the table bed, on the side of your stroking arm, perpendicular to the cue line.
 - Whole upper body and arm in frame, as large as possible.
-- Slow motion, 120 or 240 fps. Under 100 fps the app warns that pause and contact timing are coarse.
+- Video at 60 fps or more (D30). Below 59 fps the app warns that pause and contact timing are coarse.
 - Mark the tripod position on the floor so sessions are comparable.
 - One player in frame if possible. The largest detected person is used.
 

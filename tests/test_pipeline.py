@@ -53,6 +53,11 @@ def test_low_fps_warns():
     assert any("fps" in w for w in a.warnings)
 
 
+def test_60_fps_does_not_warn_about_frame_rate():
+    a, _ = run([GOOD], fps=60, noise_px=1.0)
+    assert not any("fps" in w for w in a.warnings)
+
+
 def test_missing_arm_is_reported_not_crashing():
     raw, meta, _ = make_session([GOOD], fps=120)
     raw.loc[:, ["elbow_vis", "wrist_vis"]] = 0.0

@@ -30,7 +30,6 @@ THRESHOLDS = {
 }
 CONTACT_MAX_FRAMES = 2
 CONTACT_MAX_MS = 10.0
-CONTACT_LOW_FPS = 120.0  # below this rate one frame is already over CONTACT_MAX_MS, so only frames count (D30)
 CONTACT_LOW_FPS_MAX_FRAMES = 1
 JITTER_TARGET_PCT = 1.5
 JITTER_WINDOW = 15  # frames of the rolling median
@@ -102,7 +101,7 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
     metrics = {}
     contact_frames = [max(v) - min(v) for v in (values("contact_frame", i, shift=True) for i in range(n_shots))]
     ms = [f * 1000.0 / base.fps for f in contact_frames]
-    low_fps = base.fps < CONTACT_LOW_FPS
+    low_fps = 1000.0 / base.fps > CONTACT_MAX_MS  # one frame is already over the ms limit, so only frames count (D30)
     limit_frames, limit_ms = (CONTACT_LOW_FPS_MAX_FRAMES, None) if low_fps else (CONTACT_MAX_FRAMES, CONTACT_MAX_MS)
     ok = bool(contact_frames) and max(contact_frames) <= limit_frames and (limit_ms is None or max(ms) <= limit_ms)
     metrics["contact_time"] = {

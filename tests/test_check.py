@@ -31,8 +31,9 @@ def test_below_60_fps_fails_first_and_60_fps_passes_the_fps_check():
     raw, meta = session(fps=30.0)
     f = failed(raw, meta)
     assert f[0].name == "fps" and "60" in f[0].fix
-    raw, meta = session(fps=60.0)
-    assert run_checks(raw, meta, Config())[0].ok
+    for fps in (60.0, 59.96, 59.94):
+        raw, meta = session(fps=fps)
+        assert run_checks(raw, meta, Config())[0].ok
 
 
 def test_a_player_too_small_at_the_model_input_size_fails_arm_size():
