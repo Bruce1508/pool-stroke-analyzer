@@ -4,16 +4,16 @@ The analysis is only as good as the clip. Two clips recorded without this protoc
 
 ## Equipment
 
-- A phone that records slow motion at 120 fps or more. iPhone 8 and later and most recent Android phones do.
+- A phone that records video at 60 fps or more. Every recent phone does. 60 fps is the supported rate (D30); 120 or 240 fps is better but not required.
 - A tripod or a stand. Handheld clips add camera shake that looks like arm motion.
 - Short sleeves or a shirt that contrasts with the background, so the elbow is visible.
 
 ## Phone settings
 
-- Slow-motion mode, **240 fps at 1080p** if offered, otherwise 120 fps.
+- Normal video at **60 fps, 1080p** (on iPhone: Settings, Camera, Record Video, 1080p HD at 60 fps). Slow motion at 120 or 240 fps also works if you have it.
 - **Landscape.**
 - Lock focus and exposure before recording (on iPhone: press and hold on the player until "AE/AF Lock" shows).
-- After transfer, confirm the file still reports 120 or 240 fps (`ffprobe` or the setup check). Some sharing paths convert slow motion to 30 fps.
+- After transfer, confirm the file still reports 60 fps or more (`ffprobe` or the setup check). Some sharing paths convert video to 30 fps or repeat frames.
 
 ## Camera position (side view)
 
@@ -60,7 +60,7 @@ file,date,fps,view,drill,shots,outcomes,notes
 
 ## Checklist before pressing record
 
-- [ ] Tripod, landscape, slow motion at 120 or 240 fps
+- [ ] Tripod, landscape, 60 fps or more
 - [ ] Camera on the stroking-arm side, perpendicular to the cue, level, at rail height
 - [ ] Upper body and arm fill half the frame height
 - [ ] Focus and exposure locked

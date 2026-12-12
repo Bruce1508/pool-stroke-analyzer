@@ -33,10 +33,10 @@ def analyze_track(raw: pd.DataFrame, meta: VideoMeta, cfg: Config, read_gray: Re
     if cfg.contact_source not in ("proxy", "ball"):
         raise ValueError(f"contact_source must be 'proxy' or 'ball', not {cfg.contact_source!r}")
     warnings: list[str] = []
-    if meta.fps < 100:
+    if meta.fps < cfg.check_min_fps:
         warnings.append(
-            f"Video is {meta.fps:.0f} fps. Contact timing and pause length are coarse below "
-            "120 fps. Record in slow motion (120 or 240 fps) for usable numbers."
+            f"Video is {meta.fps:.0f} fps. Contact timing and pause length are too coarse below "
+            f"{cfg.check_min_fps:.0f} fps. Film at 60 fps or more for usable numbers."
         )
     detected = (raw["elbow_vis"] >= cfg.min_visibility).mean()
     if detected < 0.5:

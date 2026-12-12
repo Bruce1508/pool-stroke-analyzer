@@ -30,6 +30,7 @@ THRESHOLDS = {
 }
 CONTACT_MAX_FRAMES = 2
 CONTACT_MAX_MS = 10.0
+CONTACT_LOW_FPS_MAX_FRAMES = 1
 JITTER_TARGET_PCT = 1.5
 JITTER_WINDOW = 15  # frames of the rolling median
 
@@ -100,10 +101,12 @@ def compare(runs: dict[str, Run], cfg: Config) -> dict:
     metrics = {}
     contact_frames = [max(v) - min(v) for v in (values("contact_frame", i, shift=True) for i in range(n_shots))]
     ms = [f * 1000.0 / base.fps for f in contact_frames]
-    ok = bool(contact_frames) and max(contact_frames) <= CONTACT_MAX_FRAMES and max(ms) <= CONTACT_MAX_MS
+    low_fps = 1000.0 / base.fps > CONTACT_MAX_MS  # one frame is already over the ms limit, so only frames count (D30)
+    limit_frames, limit_ms = (CONTACT_LOW_FPS_MAX_FRAMES, None) if low_fps else (CONTACT_MAX_FRAMES, CONTACT_MAX_MS)
+    ok = bool(contact_frames) and max(contact_frames) <= limit_frames and (limit_ms is None or max(ms) <= limit_ms)
     metrics["contact_time"] = {
         "status": "pass" if ok else ("fail" if contact_frames else "not_measured"),
-        "threshold": {"frames": CONTACT_MAX_FRAMES, "ms": CONTACT_MAX_MS},
+        "threshold": {"frames": limit_frames, "ms": limit_ms},
         "median_spread": {"frames": float(np.median(contact_frames)), "ms": float(np.median(ms))} if contact_frames else None,
         "worst_spread": {"frames": max(contact_frames), "ms": max(ms)} if contact_frames else None,
         "shots_measured": len(contact_frames), "shots_total": n_shots,

@@ -45,7 +45,7 @@ class Config:
     max_gap_in_shot_s: float = 4.0
     max_finish_hold_s: float = 2.0
     head_window_after_contact_s: float = 0.3
-    check_min_fps: float = 120.0  # setup check: slower clips make timing metrics coarse
+    check_min_fps: float = 59.0  # setup check: 60 fps is the supported rate (D30); 59 admits 59.94 and 59.96 files
     check_min_arm_px: float = 60.0  # setup check: upper arm length in px at the pose model's input size (keypoint noise ~0.9 px / 1.5% L target)
     check_max_axis_deg: float = 20.0  # setup check: stroke axis tilt from horizontal, side view
     check_probe_s: float = 4.0  # setup check: seconds of video read to count repeated frames

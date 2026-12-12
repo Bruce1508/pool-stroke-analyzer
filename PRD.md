@@ -36,7 +36,7 @@ strokelab measures the body: elbow, forearm, head, timing. It answers "what does
 ## Core flow (v1)
 
 1. Open a link on a phone or laptop.
-2. **Setup check.** Place the phone. A 3-second preview returns pass, or one fix ("move 1 m back", "turn the camera 20 degrees left", "switch to slow motion").
+2. **Setup check.** Place the phone. A 3-second preview returns pass, or one fix ("move 1 m back", "turn the camera 20 degrees left", "film at 60 fps or more").
 3. Record a session of the straight-in drill ([docs/RECORDING.md](docs/RECORDING.md)), or upload a clip.
 4. The app splits shots, labels hit or miss, and computes metrics.
 5. **Report:** one sentence finding, a slow-motion hit next to a miss with the arm drawn on, a metric table with a status per metric.
@@ -80,4 +80,4 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 
 - Is the straight-in drill enough to label shots for players of every level?
 - Which metric do coaches care about most? Ask one coach before Phase 3.
-- Can a mid-range phone run browser pose on a 240 fps clip fast enough? Measure in Phase 3.
+- Can a mid-range phone run browser pose on a 60 fps clip fast enough? Measure in Phase 3.

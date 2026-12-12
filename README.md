@@ -51,7 +51,7 @@ Full protocol: [docs/RECORDING.md](docs/RECORDING.md). Short version:
 
 - Tripod, camera level with the table bed, on the side of your stroking arm, perpendicular to the cue line.
 - Whole upper body and arm in frame, as large as possible.
-- Slow motion, 120 or 240 fps. Under 100 fps the app warns that pause and contact timing are coarse.
+- Video at 60 fps or more (D30). Below 59 fps the app warns that pause and contact timing are coarse.
 - Mark the tripod position on the floor so sessions are comparable.
 - One player in frame if possible. The largest detected person is used.
 
@@ -70,7 +70,7 @@ Baseline harness run on `data/clip1.mp4` (the second clip below, 60 fps, 1 shot,
 Second clip (832x464, 60 fps, tripod-like view from the long rail, player small in frame): jitter was 1.4 to 2% L for elbow and wrist. The shot and contact time were the same (5.75 s) on the full frame and on a 2x upscaled crop. Elbow drop (16% vs 8%), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms) differed between the two runs. Treat contact time and pause as usable (1 frame), the other timing metrics as +/- 70 ms, and angles and drops as +/- 8 until jitter is lower.
 
 - **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L the pause and finish-hold measurements break down. Run `jitter` before trusting anything.
-- **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 120 fps can shift the angle by several degrees.
+- **Contact is estimated, not seen.** Forearm angle at contact is sensitive to it: one frame off at 60 fps (16.7 ms) can shift the angle by several degrees.
 - **Side view only.** Cue straightness (side-to-side deviation) needs a view from behind and cue tracking. Not built yet.
 - **Thresholds are guesses.** Calibrate them on your own labeled shots.
 - **Thresholds from one player** do not transfer to another.

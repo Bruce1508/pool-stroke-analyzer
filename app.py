@@ -51,7 +51,7 @@ with st.sidebar:
     model = st.selectbox("Pose model", ["full", "lite", "heavy"], help="lite is faster, heavy is more accurate")
     st.caption(
         "Film from the side of your stroking arm, camera level with the table, on a tripod. "
-        "Slow motion (120 or 240 fps) gives usable timing numbers."
+        "Video at 60 fps or more gives usable timing numbers."
     )
 
 tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What matters"])
