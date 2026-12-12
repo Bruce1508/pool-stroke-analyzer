@@ -70,8 +70,8 @@ def test_spread_at_threshold_passes_and_just_over_fails(metric):
     assert over["metrics"][metric]["worst_spread"] == pytest.approx(t + 0.01) and over["metrics"][metric]["worst_shot"] == 1
 
 
-@pytest.mark.parametrize("fps, frames, status", [(240.0, 2, "pass"), (240.0, 3, "fail"), (120.0, 1, "pass"), (120.0, 2, "fail"), (59.96, 1, "pass"), (59.96, 2, "fail"), (60.0, 0, "pass"), (60.0, 1, "pass"), (60.0, 2, "fail")])
-def test_contact_time_limit_is_frames_and_ms_from_120_fps_and_one_frame_below(fps, frames, status):
+@pytest.mark.parametrize("fps, frames, status", [(240.0, 2, "pass"), (240.0, 3, "fail"), (120.0, 1, "pass"), (120.0, 2, "fail"), (59.96, 1, "pass"), (59.96, 2, "fail"), (99.9, 2, "fail"), (100.0, 1, "pass"), (100.0, 2, "fail"), (60.0, 0, "pass"), (60.0, 1, "pass"), (60.0, 2, "fail")])
+def test_contact_time_limit_is_frames_and_ms_from_100_fps_and_one_frame_below(fps, frames, status):
     runs = runs_of(("base", 0, metrics_frame([100])), ("up2", 0, metrics_frame([100 + frames])), fps=fps)
     assert compare(runs, Config())["metrics"]["contact_time"]["status"] == status
 

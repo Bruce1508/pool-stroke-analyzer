@@ -225,7 +225,16 @@ def test_check_rejects_repeated_frames_before_running_pose(tmp_path, monkeypatch
     path = _moving_blob_video(tmp_path / "dup.mp4", content_frames=60, repeat=4, header_fps=120.0)
     results = check_video(path, Config())
     assert [r.name for r in results] == ["fps", "frame_rate"] and results[0].ok and not results[1].ok
-    assert "Slo-mo" in results[1].fix and "30" in results[1].detail
+    assert "60 fps" in results[1].fix and "30" in results[1].detail
+
+
+def test_a_240_fps_header_over_60_fps_content_fails_even_though_60_fps_is_accepted(tmp_path, monkeypatch):
+    from strokelab.check import check_video
+
+    monkeypatch.setattr("strokelab.check.extract_track", lambda *a, **k: (_ for _ in ()).throw(AssertionError("pose ran")))
+    path = _moving_blob_video(tmp_path / "dup240.mp4", content_frames=60, repeat=4, header_fps=240.0)
+    results = check_video(path, Config())
+    assert [r.name for r in results] == ["fps", "frame_rate"] and not results[1].ok and results[1].value == pytest.approx(60.0, abs=2.0)
 
 
 def test_check_adds_the_frame_rate_result_after_the_header_check_for_a_real_clip(tmp_path, monkeypatch):

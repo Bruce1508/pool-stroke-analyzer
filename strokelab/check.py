@@ -143,13 +143,13 @@ def check_video(video: Path, cfg: Config, progress=None) -> list[CheckResult]:
     frame_rate = None
     if real is not None and header >= cfg.check_min_fps:
         frame_rate = CheckResult(
-            "frame_rate", real >= cfg.check_min_fps, real,
+            "frame_rate", real >= header * 0.99 and real >= cfg.check_min_fps, real,
             (
                 f"no repeated frames found in the first {cfg.check_probe_s:g} s (file says {header:.0f} fps)"
                 if real >= header * 0.99
                 else f"about {real:.0f} different frames per second in a file that says {header:.0f} fps (need {cfg.check_min_fps:.0f} or more)"
             ),
-            "The file repeats frames, usually because an app re-encoded it. Film in Slo-mo and send the original file by AirDrop or cable.",
+            "The file repeats frames, usually because an app re-encoded it. Film at the real frame rate you need (60 fps is enough) and send the original file by AirDrop or cable.",
         )
         if not frame_rate.ok:
             return [CheckResult("fps", True, header, f"{header:.2f} fps in the file header"), frame_rate]
