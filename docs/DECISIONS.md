@@ -149,3 +149,20 @@ It is replaced by `arm_size`: the median upper arm length L in pixels, times `mi
 
 ## D30. 60 fps is the supported frame rate (accepted, 2026-12-12)
 Bruce can record at 60 fps at most, so the product targets 60 fps and does not wait for 120 or 240 fps clips. Four changes. `check_min_fps` goes from 120 to 59 (a 59.94 or 59.96 file is a 60 fps file), so the setup check accepts 60 fps. The low-fps warning in `analyze` uses the same limit instead of 100. (D19 said any 1-frame spread fails at 60 fps; D30 supersedes that.) A file whose header rate is higher than its distinct frame rate (repeated frames) now fails `frame_rate` whatever the rate, because analysis would run at the header rate. The harness contact-time limit stays "2 frames and 10 ms" from 100 fps, and below 100 fps (where one frame is already more than 10 ms, 16.7 ms at 60 fps) it is 1 frame and the old rule left no room at 60 fps (only a spread of 0 frames passed). The 240 fps recording advice in RECORDING.md and B0-1 is replaced by 60 fps. Not changed: the other pass thresholds. `backswing_ms` and `forward_ms` (25 ms) cannot pass at 60 fps once the spread is 2 frames (33.3 ms), and `pause_ms` (40 ms) allows 2 frames; whether to keep them is open for Bruce. Metrics that fail on `data/clip1.mp4` at 60 fps (elbow drop, forearm angle, head lift, finish hold) stay experimental. The 1-frame rule is untuned: one clip with one shot. The "stable" criterion in METRICS.md and the Phase 1 exit check in ROADMAP.md now ask for 60 fps sessions instead of 240 fps, on Bruce's instruction to move everything to 60 fps; the thresholds themselves are unchanged.
+
+## D31. Model and filter comparison at 60 fps: measured, defaults unchanged (recorded, 2026-12-12)
+Harness on `data/clip1.mp4` (59.96 fps, 1 shot, 9 perturbations, `crop` none, `contact_source` proxy), worst spread per metric (limit in brackets):
+
+| Metric | full+savgol (default) | full+one_euro | heavy+savgol | heavy+one_euro |
+|---|---|---|---|---|
+| elbow drop % L (3) | 8.68 | 6.60 | 5.35 | 3.16 |
+| head lift % L (3) | 4.63 | 6.68 | 2.19 | 1.34 |
+| finish hold ms (80) | 617 | 133 | 183 | 33 |
+| backswing ms (25) | 66.7 | 50.0 | 83.4 | 50.0 |
+| forward ms (25) | 66.7 | 33.4 | 50.0 | 33.4 |
+| pause ms (40) | 16.7 | 16.7 | 16.7 | 33.4 |
+| forearm deg (3) | 13.3 | 14.6 | 13.6 | 14.6 |
+| follow-through % L (5) | 14.3 | 20.0 | 15.8 | 20.0 |
+| contact frames (1) | 1 | 1 | 1 | 1 |
+
+Jitter (elbow, wrist, % L): 1.84, 1.29 (default); 1.68, 2.16 (full+one_euro); 1.10, 0.88 (heavy+savgol); 1.21, 1.19 (heavy+one_euro). `heavy+one_euro` is best on 6 of 10 metrics and would pass head lift and finish hold, but it is worse than the default on pause and follow-through, and no configuration passes elbow drop, forearm angle, backswing or forward. One shot is a measurement, not a validation. No default changes. Bruce decides after a 60 fps clip with many shots; the runtime cost of `heavy` was 1.6x in D24.
