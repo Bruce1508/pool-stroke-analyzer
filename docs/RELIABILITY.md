@@ -51,6 +51,8 @@ For each shot and each metric: **spread = max minus min across perturbations**. 
 
 Below 100 fps one frame is already more than 10 ms, so the ms limit would force a spread of 0. There contact time passes with a spread of at most 1 frame (D30). From 100 to 200 fps the 10 ms limit also caps the spread at 1 frame, so the rule is the same; the 2 frame limit binds only from 200 fps.
 
+The 25 ms limits of `backswing_ms` and `forward_ms` become 2 frames when 2 frames are longer, which is the case for clips under 80 fps (D32).
+
 These are set so a spread under the threshold is smaller than the differences a coach would point at. Change them only with a written reason in [DECISIONS.md](DECISIONS.md), never to make a run pass.
 
 ## Other checks in the same report
