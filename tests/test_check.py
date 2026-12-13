@@ -1,4 +1,5 @@
 import dataclasses
+import re
 
 import numpy as np
 import pytest
@@ -295,3 +296,10 @@ def test_the_frame_rate_line_says_when_it_found_no_repeats_instead_of_claiming_a
     path = _moving_blob_video(tmp_path / "real.mp4", content_frames=240, repeat=1, header_fps=240.0, step=3)
     line = next(r for r in check_video(path, Config()) if r.name == "frame_rate")
     assert line.ok and "no repeated frames" in line.detail
+
+
+def test_arm_size_detail_shows_one_decimal_so_59_96_px_does_not_read_as_60():
+    raw, meta = session()
+    cfg = Config(check_min_arm_px=1e6)
+    r = [x for x in run_checks(raw, meta, cfg) if x.name == "arm_size"][0]
+    assert not r.ok and re.search(r"\d+\.\d px long", r.detail)

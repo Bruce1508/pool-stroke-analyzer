@@ -48,6 +48,8 @@ def test_unanalyzable_upload_shows_error_and_drops_previous_result(tmp_path, mon
     monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
     if no_arm:
+        good = make_session([ShotSpec()], fps=120)[:2]
+        monkeypatch.setattr("strokelab.check.extract_track", lambda path, cfg, progress=None: good)
         monkeypatch.setattr("strokelab.pipeline.extract_track", no_arm_track)
     raw, meta, _ = make_session([ShotSpec()], fps=120)
     at = AppTest.from_file(APP, default_timeout=60)
@@ -73,8 +75,9 @@ def test_successful_upload_shows_overlay_and_leaves_no_temp_files(tmp_path, monk
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tmp").mkdir()
     monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
-    raw, meta, _ = make_session([ShotSpec(practice_strokes=0)], fps=30, noise_px=0.5)
+    raw, meta, _ = make_session([ShotSpec(practice_strokes=0)], fps=60, noise_px=0.5)
     render_video(raw, meta, str(tmp_path / "clip.mp4"))
+    monkeypatch.setattr("strokelab.check.extract_track", lambda path, cfg, progress=None: (raw, meta))
     monkeypatch.setattr("strokelab.pipeline.extract_track", lambda path, cfg, progress=None: (raw, meta))
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
     at = AppTest.from_file(APP, default_timeout=120).run()
@@ -100,6 +103,8 @@ def test_analysis_runs_once_per_click_and_not_on_plain_reruns(tmp_path, monkeypa
         calls.append(path)
         return no_arm_track(path, cfg, progress)
 
+    good = make_session([ShotSpec()], fps=120)[:2]
+    monkeypatch.setattr("strokelab.check.extract_track", lambda path, cfg, progress=None: good)
     monkeypatch.setattr("strokelab.pipeline.extract_track", counting)
     at = AppTest.from_file(APP, default_timeout=60).run()
     at.file_uploader[0].set_value(("clip.mp4", b"not a video" * 100, "video/mp4"))
@@ -127,3 +132,74 @@ def test_app_shows_a_shot_with_not_measured_metrics_without_error(tmp_path, monk
     at.run()
     assert not at.exception
     assert [m.value for m in at.metric if m.label == "Shots found"] == ["1"]
+
+
+def upload_clip(tmp_path, monkeypatch, fps, noise_px=0.5):
+    """An app with a rendered clip uploaded. Pose is faked in the setup check and in the analysis, which counts its calls."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "tmp").mkdir()
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "tmp"))
+    raw, meta, _ = make_session([ShotSpec(practice_strokes=1)], fps=fps, noise_px=noise_px)
+    render_video(raw, meta, str(tmp_path / "clip.mp4"))
+    calls = []
+
+    def analysis_pose(path, cfg, progress=None):
+        calls.append(path)
+        return raw, meta
+
+    monkeypatch.setattr("strokelab.check.extract_track", lambda path, cfg, progress=None: (raw, meta))
+    monkeypatch.setattr("strokelab.pipeline.extract_track", analysis_pose)
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    at.file_uploader[0].set_value(("clip.mp4", (tmp_path / "clip.mp4").read_bytes(), "video/mp4"))
+    return at.run(), calls
+
+
+def buttons(at):
+    return [b.label for b in at.button]
+
+
+def test_a_clip_that_passes_the_setup_check_says_so_and_is_analyzed(tmp_path, monkeypatch):
+    at, calls = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+
+    assert not at.exception
+    assert [s.value for s in at.success if "Setup check passed" in s.value]
+    assert not at.warning
+    assert len(calls) == 1 and "analysis" in at.session_state
+    assert "Analyze anyway" not in buttons(at)
+
+
+def test_a_clip_that_fails_the_setup_check_shows_the_fix_and_waits_for_the_user(tmp_path, monkeypatch):
+    at, calls = upload_clip(tmp_path, monkeypatch, fps=30)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+
+    assert not at.exception
+    assert [w.value for w in at.warning if "30.00 fps" in w.value]
+    assert [i.value for i in at.info if "Film at 60 fps or more" in i.value]
+    assert not at.success
+    assert calls == [] and "analysis" not in at.session_state
+    assert "Analyze anyway" in buttons(at)
+    at.run()
+    assert calls == [] and "Analyze anyway" in buttons(at)
+
+    next(b for b in at.button if b.label == "Analyze anyway").click().run()
+    assert not at.exception
+    assert len(calls) == 1 and "analysis" in at.session_state
+    assert [m.value for m in at.metric if m.label == "Shots found"] == ["1"]
+    assert [w.value for w in at.warning if "30.00 fps" in w.value], "the failed check must stay visible next to the result"
+
+
+def test_a_new_clip_or_setting_drops_the_failed_check_and_its_analyze_anyway_button(tmp_path, monkeypatch):
+    at, calls = upload_clip(tmp_path, monkeypatch, fps=30)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert "Analyze anyway" in buttons(at)
+
+    at.radio[0].set_value("left").run()
+    assert "Analyze anyway" not in buttons(at) and not at.warning
+
+    at.radio[0].set_value("right").run()
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert "Analyze anyway" in buttons(at)
+    at.file_uploader[0].set_value(("other.mp4", b"other clip", "video/mp4")).run()
+    assert "Analyze anyway" not in buttons(at) and calls == []
