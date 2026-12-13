@@ -6,6 +6,7 @@ landmarks in MediaPipe order, so extract_track and the rest of the pipeline do n
 
 from __future__ import annotations
 
+import warnings
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
@@ -28,6 +29,15 @@ COCO_TO_MEDIAPIPE = {
 }
 N_MEDIAPIPE = 33
 
+# Expected SHA-256 of the downloaded ONNX files. Only the full model is pinned: lite and heavy were not
+# downloaded when this table was made, so their files are unverified and ensure_models warns for them.
+PINNED_SHA256 = {
+    "yolox_m_8xb8-300e_humanart-c2c7a14a.onnx": "3dea6513388889f0fff4b77bf7a26013600321b9eb9ceb0e9a400a82572f5f23",
+    "rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.onnx": (
+        "5c0a4bf67953e6d2ac43ce15e77dc9d5d354ae18430a47d2c5963a7bc5683e3c"
+    ),
+}
+
 
 def _rtmlib():
     try:
@@ -39,8 +49,24 @@ def _rtmlib():
     return rtmlib, download_checkpoint
 
 
+def verify_weights(path: Path) -> None:
+    """Raise if a pinned weight file has another SHA-256 than expected; warn if the file is not pinned."""
+    from .pose import _file_sha256
+
+    expected = PINNED_SHA256.get(path.name)
+    if expected is None:
+        warnings.warn(f"RTMPose weight file {path.name} is not pinned, so its content is not verified", stacklevel=2)
+        return
+    actual = _file_sha256(path)
+    if actual != expected:
+        raise ValueError(
+            f"RTMPose weight file {path} has SHA-256 {actual}, expected {expected}. "
+            "Delete the file to download it again; if it keeps differing, do not use these weights."
+        )
+
+
 def ensure_models(name: str) -> tuple[Path, Path]:
-    """Paths of the detector and pose ONNX files, downloaded from OpenMMLab on first use."""
+    """Paths of the detector and pose ONNX files, downloaded from OpenMMLab on first use and verified."""
     from .pose import model_dir
 
     rtmlib, download = _rtmlib()
@@ -48,7 +74,10 @@ def ensure_models(name: str) -> tuple[Path, Path]:
         raise ValueError("model must be lite, full or heavy")
     mode = rtmlib.Body.MODE[MODES[name]]
     target = str(model_dir() / "rtmlib")
-    return Path(download(mode["det"], target)), Path(download(mode["pose"], target))
+    det, est = Path(download(mode["det"], target)), Path(download(mode["pose"], target))
+    verify_weights(det)
+    verify_weights(est)
+    return det, est
 
 
 def settings(cfg: Config) -> dict:

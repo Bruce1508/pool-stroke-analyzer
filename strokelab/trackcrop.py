@@ -21,6 +21,7 @@ def player_boxes(video_path: str | Path, cfg: Config) -> np.ndarray:
     import cv2
 
     from . import pose
+    from .pose_mediapipe import POSE_CONFIDENCE
 
     if cfg.crop_step < 1 or cfg.crop_margin < 0 or cfg.crop_smooth_s <= 0 or cfg.crop_detect_width < 1 or not 0 < cfg.crop_min_share <= 1:
         raise ValueError(
@@ -46,7 +47,7 @@ def player_boxes(video_path: str | Path, cfg: Config) -> np.ndarray:
                 poses = detect(cv2.cvtColor(small, cv2.COLOR_BGR2RGB), int(round(n * 1000.0 / fps)))
                 lms = pose._pick_largest(poses) if poses else None
                 if lms is not None:
-                    seen = [p for p in lms if getattr(p, "visibility", None) is None or p.visibility >= pose.POSE_CONFIDENCE]
+                    seen = [p for p in lms if getattr(p, "visibility", None) is None or p.visibility >= POSE_CONFIDENCE]
                     xs, ys = [p.x * width for p in seen], [p.y * height for p in seen]
                     if xs:
                         found[n] = (min(xs), min(ys), max(xs), max(ys))

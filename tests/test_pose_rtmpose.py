@@ -1,7 +1,10 @@
-"""RTMPose backend (B1-8, D33). Every test except the last two runs without rtmlib, like CI."""
+"""RTMPose backend (B1-8, D33). Every test except the two real-weights tests runs without rtmlib, like CI."""
 
+import hashlib
 import sys
+import warnings
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.error import URLError
 
 import numpy as np
@@ -102,7 +105,7 @@ def _fake_weights(tmp_path, monkeypatch):
 
     monkeypatch.setattr("strokelab.pose_rtmpose.ensure_models", ensure)
     monkeypatch.setattr("strokelab.pose_rtmpose.version", lambda pkg: "0.0")
-    monkeypatch.setattr("strokelab.pose.ensure_model", lambda name: tmp_path / "model.task")
+    monkeypatch.setattr("strokelab.pose_mediapipe.ensure_model", lambda name: tmp_path / "model.task")
     (tmp_path / "model.task").write_bytes(b"mediapipe")
 
 
@@ -196,3 +199,61 @@ def test_real_weights_see_the_stroke_arm_on_a_real_clip():
     vis = track[[f"{p}_vis" for p in ("shoulder", "elbow", "wrist")]]
     assert ((vis >= 0) & (vis <= 1)).all().all()
     assert (vis["elbow_vis"] >= Config().min_visibility).mean() > 0.5
+
+
+FULL_DET = "yolox_m_8xb8-300e_humanart-c2c7a14a.onnx"
+FULL_POSE = "rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.onnx"
+
+
+def _fake_download(tmp_path, monkeypatch, det_name, pose_name, content):
+    """rtmlib stand-in whose download writes `content[name]` bytes, as rtmlib extracts an ONNX file."""
+    modes = {"balanced": {"det": det_name, "pose": pose_name}}
+
+    def download(name, target):
+        path = tmp_path / name
+        path.write_bytes(content[name])
+        return str(path)
+
+    monkeypatch.setattr(pose_rtmpose, "_rtmlib", lambda: (SimpleNamespace(Body=SimpleNamespace(MODE=modes)), download))
+    monkeypatch.setattr(pose_rtmpose, "MODES", {"full": "balanced"})
+    monkeypatch.setenv("STROKELAB_MODEL_DIR", str(tmp_path))
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def test_pinned_weights_that_match_pass_without_a_warning(tmp_path, monkeypatch):
+    content = {"det.onnx": b"detector", "est.onnx": b"estimator"}
+    _fake_download(tmp_path, monkeypatch, "det.onnx", "est.onnx", content)
+    monkeypatch.setattr(pose_rtmpose, "PINNED_SHA256", {n: _sha(b) for n, b in content.items()})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        det, est = pose_rtmpose.ensure_models("full")
+    assert det.name == "det.onnx" and est.name == "est.onnx"
+
+
+def test_a_weight_file_that_differs_from_its_pin_is_an_error_naming_file_and_both_hashes(tmp_path, monkeypatch):
+    content = {"det.onnx": b"detector", "est.onnx": b"tampered"}
+    _fake_download(tmp_path, monkeypatch, "det.onnx", "est.onnx", content)
+    expected = _sha(b"estimator")
+    monkeypatch.setattr(pose_rtmpose, "PINNED_SHA256", {"det.onnx": _sha(b"detector"), "est.onnx": expected})
+    with pytest.raises(ValueError) as e:
+        pose_rtmpose.ensure_models("full")
+    msg = str(e.value)
+    assert "est.onnx" in msg and expected in msg and _sha(b"tampered") in msg
+    assert "Delete the file" in msg
+
+
+def test_a_weight_file_without_a_pin_warns_that_it_is_unverified(tmp_path, monkeypatch):
+    content = {"det.onnx": b"detector", "est.onnx": b"estimator"}
+    _fake_download(tmp_path, monkeypatch, "det.onnx", "est.onnx", content)
+    monkeypatch.setattr(pose_rtmpose, "PINNED_SHA256", {"det.onnx": _sha(b"detector")})
+    with pytest.warns(UserWarning, match=r"est\.onnx.*not pinned"):
+        det, est = pose_rtmpose.ensure_models("full")
+    assert est.name == "est.onnx"
+
+
+def test_the_pin_table_covers_exactly_the_full_model_files():
+    assert set(pose_rtmpose.PINNED_SHA256) == {FULL_DET, FULL_POSE}
+    assert all(len(h) == 64 and set(h) <= set("0123456789abcdef") for h in pose_rtmpose.PINNED_SHA256.values())

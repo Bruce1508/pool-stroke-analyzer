@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from strokelab import pose
 from strokelab.cli import main
 from strokelab.config import Config
 from strokelab.pipeline import analyze_track
@@ -56,7 +57,7 @@ def test_second_run_reads_cache_and_never_builds_the_pose_model(tmp_path, monkey
     render_video(raw, meta, str(video))
     built = _fake_pose_model(monkeypatch)
     (tmp_path / "model.task").write_bytes(b"model")
-    monkeypatch.setattr("strokelab.pose.ensure_model", lambda name: tmp_path / "model.task")
+    monkeypatch.setattr("strokelab.pose_mediapipe.ensure_model", lambda name: tmp_path / "model.task")
     cfg, cache = Config(), tmp_path / "cache"
 
     first, meta1 = extract_track(video, cfg, cache_dir=cache)
@@ -77,7 +78,7 @@ def _fake_models(tmp_path, monkeypatch):
             path.write_bytes(name.encode())
         return path
 
-    monkeypatch.setattr("strokelab.pose.ensure_model", ensure)
+    monkeypatch.setattr("strokelab.pose_mediapipe.ensure_model", ensure)
 
 
 def test_cache_key_changes_with_clip_model_perturbation_and_pose_settings(tmp_path, monkeypatch):
@@ -229,3 +230,13 @@ def test_interrupted_cache_write_leaves_no_temp_file(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         write_track(raw, tmp_path / "c" / "x.csv")
     assert (tmp_path / "c").exists() and not list((tmp_path / "c").iterdir())
+
+
+def test_mediapipe_cache_key_covers_the_backend_module_and_the_model_file(tmp_path, monkeypatch):
+    from strokelab import pose_mediapipe
+
+    _fake_models(tmp_path, monkeypatch)
+    s = pose_mediapipe.settings(Config())
+    assert s["confidence"] == pose_mediapipe.POSE_CONFIDENCE == 0.5
+    assert s["model_file"] == pose._file_sha256(tmp_path / "pose_landmarker_full.task")
+    assert s["mediapipe_code"] == pose._file_sha256(pose_mediapipe.__file__)

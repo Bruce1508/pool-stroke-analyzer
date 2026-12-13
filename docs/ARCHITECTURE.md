@@ -19,7 +19,8 @@ video ─► pose.extract_track ─► raw track (DataFrame, pixels)
 | File | Job | Notes |
 |---|---|---|
 | `config.py` | Every tunable number | Thresholds are untuned guesses |
-| `pose.py` | Video to keypoints with MediaPipe | Keeps the largest of up to 2 detected people. Caches tracks in `cache/` |
+| `pose.py` | Video to keypoints; picks the backend, runs it per frame, caches tracks in `cache/` | Keeps the largest of up to 2 detected people |
+| `pose_mediapipe.py` | Default MediaPipe backend: model download, settings for the cache key, detector | `POSE_CONFIDENCE` lives here |
 | `pose_rtmpose.py` | Optional RTMPose backend (`--backend rtmpose`, D33) | COCO-17 mapped to MediaPipe indices; points it lacks are NaN with visibility 0 |
 | `perturb.py` | Pixel perturbations for the reliability harness | Returns the frame and its box in original pixels |
 | `trackio.py` | Load a saved keypoint CSV | Rejects missing columns and bad values, recovers fps from `t` |
