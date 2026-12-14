@@ -22,7 +22,7 @@ Two principles shape the code:
 
 ## Quickstart
 
-Python 3.10 or newer (`pyproject.toml`). CI and the checked quickstart use 3.11. On 3.10 with pandas 2.3.3 the demo runs, but two tests that compare a frame rate for exact float equality fail (`test_fps_from_t_is_exact_for_tracks_written_by_extract_track`): pandas 2 parses floats one ulp off by default. A separate fix is pending.
+Python 3.10 or newer (`pyproject.toml`). CI runs 3.11. The install and the demo were run on 3.10.20 (pandas 2.3.3) and 3.11.15 (pandas 3.1.2). With pandas 2.3.3 the default `read_csv` parser reads some floats up to 77 units in the last place off, so two cases of `test_fps_from_t_is_exact_for_tracks_written_by_extract_track` fail on 3.10. Measured: pandas 3.1.2 reads the same values exactly.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -175,7 +175,7 @@ In the app, Analyze first runs the same setup check as `check`. A clip that pass
 
 ![Streamlit app after Analyze: the setup check passed, one shot found, the overlay video and the metrics table](docs/img/app-synthetic.png)
 
-*The app in Chrome on a synthetic 60 fps clip. Pose is replaced by the known synthetic keypoints, because a stick figure is not a human to MediaPipe. It shows the interface, not pose accuracy.*
+*The app in Chrome on a synthetic 60 fps clip. Pose is replaced by the known synthetic keypoints, because a stick figure is not a human to MediaPipe. It was made with pose patched out; the shipped app fails the setup check on a stick-figure clip. It shows the interface, not pose accuracy.*
 
 ## Filming
 
