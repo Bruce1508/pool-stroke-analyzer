@@ -4,7 +4,7 @@ Current phase: **Phase 1** (Track B) and **A1** (Track A). Next tasks: [docs/BAC
 
 Dates assume part-time work (school plus a part-time job). A phase ends when its exit check passes, not when its date passes.
 
-Two tracks run side by side (D35). **Track A, the practice platform**, does not depend on any stroke metric and can ship first. **Track B, stroke analysis**, is Phases 0 to 3 below; its metrics reach users only through the science gate.
+Two tracks run side by side (D35). **Track A, the practice platform**, does not depend on any stroke metric and can ship first. **Track B, stroke analysis**, is Phases 0 to 3 below; its metrics reach users only through the science gate. Phases 4 and 5 serve both tracks.
 
 ## Track A: practice platform (from 2026-12, in parallel with Phases 1 and 2)
 
@@ -16,19 +16,20 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 - Storage that survives on iPhone: persistent-storage request, Home Screen prompt, export and import (R15)
 - Deployed as a static site
 
-**Exit check:** on a phone, someone who has never seen the app goes from the link to a scored drill session in 3 minutes without help, with the network off after the first load, and the session comes back after export and import on a second device.
+**Exit check:** three people who have never seen the app, at least one on an iPhone with Safari and one on Android with Chrome, each go from the link to a saved session of 3 attempts in 3 minutes without help (attempts entered at the table or simulated). With the network off after the first load the app still works. A session exported on one device and imported on another is equal field by field, and importing it twice adds nothing.
 
 ### A2: Public drill library
 
-- `api/`: FastAPI, PostgreSQL, `asyncpg`; read-only drill endpoints, the app caches them for offline use
-- A test fails if any API route accepts a file upload (D35)
+- `api/`: FastAPI, PostgreSQL, `asyncpg`; drill endpoints (GET) that the app caches for offline use
+- Opt-in anonymous statistics (PRD R17): settings toggle, privacy note, `POST /v1/stats/sessions` and `POST /v1/stats/delete`
+- A test fails on any route method other than GET, HEAD and the two statistics routes, on file or form parameters, and on extra fields (D35)
 - Contribution guide for drills; drill data licence confirmed by Bruce
 
-**Exit check:** a drill merged through a pull request appears in the deployed app without a frontend release, and the upload test is part of CI.
+**Exit check:** a drill merged through a pull request appears in the deployed app without a frontend release; with statistics on, a finished session appears as one row with only the allowed fields, and delete removes it; the route test is part of CI.
 
 ### A3: Automatic scoring
 
-The camera counts made and missed for the straight-in drill. Same work as Phase 2 B2-1 (#32); it lands in the Track A app.
+The camera counts made and missed for the straight-in drill. Same work as Phase 2 B2-1 (#32), detailed when Phase 1 exits; it lands in the Track A app. No exit check until then. A1 and A2 do not wait for it.
 
 
 ## Phase 0: Foundation (week of 2026-12-08)
@@ -78,7 +79,7 @@ Build the reliability harness first, then use it to judge every change.
 - Ask one coach to review reports
 - Collect feedback in GitHub Discussions
 
-**Exit check:** at least 1/3 of pilot users upload a second session.
+**Exit check:** at least 1/3 of pilot users record a second session.
 
 ## Phase 5: Expand (after the pilot)
 
@@ -91,5 +92,5 @@ Decided now so they are not argued away later.
 - **Phase 1 fails on good recordings:** markerless pose is not precise enough. Switch to colored tape markers before building anything else.
 - **Phase 2 finds no metric linked to hits:** publish that result. Do not start Phase 3 with a promise to "help you play better".
 - **Phase 4 return rate under 1/3:** fix the report content first. Do not add features.
-- **Track A second-week return under 1/3:** fix drill content and the session flow before adding features.
+- **Track A second-week return under 1/3** (opt-in statistics and pilot survey): fix drill content and the session flow before adding features.
 - **A stroke metric fails its gate:** it stays out of the Track A app. The app does not wait for it.

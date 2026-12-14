@@ -5,7 +5,7 @@ One entry per decision. Add new entries at the bottom. Change status to "replace
 ## D1. License: Apache-2.0 (accepted, 2026-12-10)
 Same license as MediaPipe. Lets anyone use and modify the code, including commercially, with attribution and a patent grant. Not legal advice; chosen as the common default for ML tooling.
 
-## D2. Pose model: MediaPipe Pose Landmarker (accepted, 2026-12-10)
+## D2. Pose model: MediaPipe Pose Landmarker (accepted, 2026-12-10; model file licence open, see D35)
 Apache-2.0. Runs in Python and in the browser through `@mediapipe/tasks-vision` with the same model files. Gives 33 landmarks with a visibility score. Weak point: jitter on small or occluded arms. Alternatives are judged with the reliability harness, not by benchmark claims.
 
 ## D3. No GPL or AGPL dependencies (accepted, 2026-12-10)
@@ -44,7 +44,7 @@ The stroke skills own every automatic gate. They name upstream skills only when 
 ## D14. Hypothesis for generated-input checks (accepted, 2026-12-10)
 Segmentation promises phase order on every input, and fixed synthetic clips cannot show that. `tests/test_segment_properties.py` uses Hypothesis (MPL-2.0; its dependency sortedcontainers is Apache-2.0) to generate tracks for the real pipeline. No verifier runs on numpy and scipy code, so the check is bounded, not a proof. See `.claude/skills/verify-segmentation/SKILL.md`.
 
-## D15. GitHub Issues track status, BACKLOG sets order (proposed, 2026-12-10)
+## D15. GitHub Issues track status, BACKLOG sets order (proposed, 2026-12-10; the #19 note is amended by D35)
 Each roadmap phase is a GitHub milestone with objective, scope, exit criteria and verification. Issues hold acceptance criteria, native dependencies and sub-issues. BACKLOG.md keeps the order and links each task to its issue; ROADMAP.md keeps phases and exit checks. A milestone closes when its exit check passes, not when its issues close. Phase 5 has no milestone until the pilot picks its scope. The FastAPI backend issue (#19) was closed because it conflicts with PRD principle 5 and the Phase 3 plan.
 
 ## D16. Keypoint cache key (accepted with B1-1, 2026-12-11)
@@ -230,39 +230,42 @@ Mean of the worst spread over the three one-shot clips, limit in brackets (this 
 No default changes. No clip has labels, so nothing here says which configuration is more accurate. RTMPose was not rerun (about 16 times slower, weights licence unverified). Commands: `python -m strokelab reliability <folder> --arm right [--filter one_euro] [--model heavy]`. Only the default-configuration reports are committed. The other three columns, the shot counts per configuration and the `hold_end` and stance-frame numbers come from harness runs on 2026-12-14 on the same four clips (sha256 prefixes in the reports) with the code of main at bcbd867; those runs are not committed, so treat the ranking as tentative. It rests on three one-shot clips, with 8 or 9 perturbations each (`crop_l` skipped on some), and gaps such as 2.31 against 2.73 have no uncertainty estimate.
 
 ## D35. Open practice platform first, stroke analysis behind the science gate (accepted by Bruce, 2026-12-14)
-**Direction.** strokelab becomes an open-source practice platform for pool players. Track A, the practice platform, ships first: an open drill library, drill sessions scored by hand, and progress over time. It is the free alternative to paid drill apps (WPB at $59.99 a year, Cueist at $95.90 a year, DrillRoom Pro at about $40 a year; App Store listings seen 2026-12-14). Track B, stroke analysis, keeps the Phase 1 and 2 science work and joins the web app only when its metrics pass the gates in [RELIABILITY.md](RELIABILITY.md). Track A does not depend on any stroke metric, so it is useful before Phase 1 exits, and every scored drill session gives hit and miss labels that Phase 2 needs (#34).
+**Direction.** strokelab becomes an open-source practice platform for pool players. Track A, the practice platform, ships first: an open drill library, drill sessions scored by hand, and progress over time. It is a free alternative to paid drill apps; yearly plans on the US App Store, in USD, seen 2026-12-14: "WPB: Pool Training & Drills" $59.99, Cueist $95.90, and DrillRoom Pro $39.99 (a 2021 figure; the current listing shows no price). Track B, stroke analysis, keeps the Phase 1 and 2 science work and joins the web app only when its metrics pass the gates in [RELIABILITY.md](RELIABILITY.md). Track A does not depend on any stroke metric. Drill sessions that are filmed can also give Phase 2 its hit and miss labels (#34), because each attempt carries a time from the session start; matching an attempt to a filmed shot is a Phase 2 task, not a Track A promise.
 
 **Stack.** One repository:
 - `web/`: Vue 3 + Vite single-page app, TypeScript, built as static files, installable as a PWA and usable offline. Sessions live in IndexedDB on the device (library: Dexie, to be confirmed at install).
-- `api/`: FastAPI on Python 3.11 with PostgreSQL 16, SQLAlchemy 2 and Alembic, driver `asyncpg`. It serves the public drill library and accepts drill submissions. It never receives video.
-- `drills/`: the drill library as versioned JSON files with a JSON Schema, checked in CI. Community changes come as pull requests.
+- `api/`: FastAPI on Python 3.11 with PostgreSQL 16, SQLAlchemy 2 and Alembic, driver `asyncpg`. It serves the drill library and stores opt-in anonymous session summaries (below). It never receives video, images or keypoints. It does not import `strokelab/` in v1, which would pull in MediaPipe and OpenCV.
+- `drills/`: the drill library as versioned JSON files with a JSON Schema, checked in CI. Drills change only by pull request; `api/` loads them from `drills/` on deploy.
 - `strokelab/`: the Python pipeline stays the reference implementation and runs the reliability harness.
-Pose in the browser stays as planned in D8 and the Phase 3 target architecture: `@mediapipe/tasks-vision` in a Web Worker, running mode `VIDEO` (the web has no `LIVE_STREAM` mode).
+Pose in the browser stays as planned in D8 and the Phase 3 target architecture: `@mediapipe/tasks-vision` in a Web Worker, running mode `VIDEO`; the MediaPipe guide states that the web has no `LIVE_STREAM` mode.
 
-**No accounts in v1.** Sessions stay on the device. The API serves only public, non-personal data (drills). Accounts and sync are a later decision, taken only after real users ask for them.
+**No accounts in v1.** Sessions stay on the device. Accounts and sync are a later decision, taken only after real users ask for them.
+
+**Opt-in anonymous statistics (Bruce, 2026-12-14).** Off by default. When a player turns it on, the app sends one summary per finished session: a random install id created on the device, drill id and version, ISO week, number of attempts and number made or the score. No name, email, free text, video, image, keypoints or exact time. The API does not store IP addresses in the statistics table and logs no request bodies. Turning it off stops sending; a "delete my data" action sends the install id and removes its rows. This is what makes the Track A return rate and per-drill difficulty measurable, and it is the job PostgreSQL has in v1.
 
 **Alternatives rejected.**
 - Next.js (the earlier Phase 3 plan, #20): a local-first single-page app needs no server rendering, and a static export disables server features anyway. Vue 3 + Vite gives the same static output with less framework surface.
-- Next.js full-stack (route handlers and Prisma): needs a Node server and cannot reuse the Python core.
+- Next.js full-stack (route handlers and Prisma): needs a Node server for the API and moves the backend away from the language of the science code.
 - Flask: also Python, but needs extra packages for request validation and OpenAPI, which FastAPI has built in.
-- Java Spring Boot: cannot reuse the Python core and adds a third language.
+- Java Spring Boot: adds a third language next to Python and TypeScript.
 - Server-side video analysis: costs storage and compute, and moves faces off the device, against PRD principle 5.
 
-**Relation to earlier decisions.** D15 recorded closing the FastAPI backend issue (#19) because it conflicted with PRD principle 5. That backend was to receive video. The `api/` here never receives video or keypoints of a person in v1, so principle 5 holds. D8 (pose in the browser) and D11 (shared data is keypoints only, opt-in) are unchanged. D12 still applies: rule flags stay debug output until labelled data sets them.
+**Relation to earlier decisions.** D15 recorded closing the FastAPI backend issue (#19) because it conflicted with PRD principle 5 and the Phase 3 plan. That backend was to receive video; the `api/` here never does, and the Phase 3 plan is changed by this decision. D2 calls MediaPipe Apache-2.0: that is the code; the licence of the `.task` model files is unconfirmed (risk below). D8 (pose in the browser) and D11 (shared data is keypoints only, opt-in) are unchanged. D12 still applies: rule flags stay debug output until labelled data sets them.
 
 **Boundaries, enforced in code rather than prose.**
-- The API has no route that accepts a video or image file. A test asserts that no route declares a file upload.
-- The web app shows a stroke metric to users only when its status in [METRICS.md](METRICS.md) is `stable`. The status list is generated from METRICS.md at build time; experimental metrics appear only in a debug view.
-- `web/` never imports from `api/` source and the reverse; the shared contract is the OpenAPI document and the drill JSON Schema.
+- API methods: every route is GET or HEAD except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. A test lists all routes and fails on any other method, on any route that declares a file or form parameter, and on a request model that allows extra fields. The statistics body is capped at 2 KB.
+- Metric status: one machine-readable file, `docs/metric_status.json`, lists each metric key with its status. A test fails when it disagrees with the status table in [METRICS.md](METRICS.md); a metric with no entry counts as hidden. The web app shows a metric outside the debug view only when its entry is `stable`, and on each start with a network it fetches the file again, so a metric demoted after release disappears without waiting for a new app version. Until Phase 3 no metric is shown at all.
+- Couplings that exist on purpose: `web/` bundles `drills/` at build time for offline use, and reads `docs/metric_status.json`. `web/` and `api/` share only the OpenAPI document and the drill JSON Schema.
 
 **Risks found before writing code (2026-12-14).**
-- Safari can delete script-written storage, IndexedDB included, after 7 days without a visit; web apps added to the Home Screen are reported to be exempt, but WebKit gives no formal guarantee. v1 therefore must: ask for persistent storage (`navigator.storage.persist()`) on each start, suggest installing to the Home Screen, and offer export and import of all sessions as a JSON file.
-- Psycopg 3 is LGPL-3.0. The repository rule (D3) bans GPL and AGPL; LGPL is not banned but is avoided here to keep the dependency set permissive: use `asyncpg` (Apache-2.0).
-- Drill content can be copyrighted. Billiard University exams, the Video Encyclopedia of Pool Practice and drills inside paid apps are not reusable without permission. The library accepts only original drills or drills with a recorded permissive licence; each drill file names its author, source and licence, and a contribution statement confirms originality.
-- The drill data needs its own licence, separate from Apache-2.0 for code. Proposed: CC BY 4.0. Bruce confirms before the first drill is published.
-- The licence of the MediaPipe `.task` model files is not stated where we looked (code and samples are Apache-2.0; the model bundles are unclear). The web app loads the model from Google's published URL at run time and does not redistribute it until the terms are confirmed.
-- Safari supports `VideoDecoder` from iOS 16.4 and `requestVideoFrameCallback` from 15.4, with reported bugs: frames out of order with B-frames, and inexact `mediaTime` on iOS. Timing metrics depend on exact frame times, so Track B must measure this on real devices before trusting browser timing (part of the D8 benchmark, #37).
+- Safari can delete script-written storage, IndexedDB included, when a site has not been used for 7 days of Safari use; web apps added to the Home Screen are reported to be exempt, with no formal WebKit guarantee. v1 therefore must ask for persistent storage (`navigator.storage.persist()`) on each start, suggest installing to the Home Screen, and offer export and import of all sessions as a JSON file.
+- Psycopg 3 is LGPL-3.0 according to its package metadata. D3 bans GPL and AGPL; LGPL is not banned but is avoided to keep the dependency set permissive: use `asyncpg` (Apache-2.0). Record both licences from package metadata when `api/` is created.
+- Drill content can be copyrighted. Billiard University exams, the Video Encyclopedia of Pool Practice and the drills inside paid apps are not reusable without permission. The library accepts only original drills or drills with a recorded permissive licence; each drill file names its author, source and licence, and a contribution statement confirms originality.
+- The drill data needs its own licence, separate from Apache-2.0 for code. Proposed: CC BY 4.0. Bruce confirms before the first drill is published (#91).
+- The licence of the MediaPipe `.task` model files is not stated where we looked (code and samples are Apache-2.0). The web app loads the model from Google's published URL at run time and does not redistribute it until the terms are confirmed.
+- caniuse lists Safari support for `VideoDecoder` from iOS 16.4 and `requestVideoFrameCallback` from 15.4, and WebKit bug reports describe frames out of order with B-frames and inexact `mediaTime` on iOS. Timing metrics depend on exact frame times, so Track B must measure this on real devices before trusting browser timing (part of the D8 benchmark, #37).
+- Opt-in statistics are still personal data in some laws because the install id is a pseudonym. Keep the field list above, publish a short privacy note in the app before the toggle ships, and keep deletion working.
 
-**Licences to check when each package is added** (CLAUDE.md): Vue, Vite, vite-plugin-pwa, Dexie, Vitest, Playwright, FastAPI, Pydantic, SQLAlchemy, Alembic, asyncpg, PostgreSQL. Record each in this file. No GPL or AGPL.
+**Licences to check when each package is added** (CLAUDE.md): Vue, Vite, vite-plugin-pwa, Dexie, Vitest, Playwright, FastAPI, Pydantic, SQLAlchemy, Alembic, asyncpg, PostgreSQL, the JSON Schema validators. Record each in this file. No GPL or AGPL.
 
-**What changes in the docs.** PRD gains the practice-platform requirements (R11 to R16) and principles 7 and 8. ROADMAP gains Track A with its own exit checks; Phase 3 becomes stroke analysis inside the same Vue app. ARCHITECTURE gets the repository layout and the drill contract. BACKLOG gets a Track A section.
+**What changes in the docs.** PRD gains the practice-platform requirements (R11 to R17) and principles 7 and 8. ROADMAP gains Track A with its own exit checks; Phase 3 becomes stroke analysis inside the same Vue app; Phases 4 and 5 serve both tracks. ARCHITECTURE gets the repository layout and the drill and session contracts. BACKLOG gets a Track A section.

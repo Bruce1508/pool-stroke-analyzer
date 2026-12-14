@@ -70,22 +70,29 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 ```
 strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
 web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
-api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Public drill library
+api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, opt-in anonymous stats
 drills/      Drill JSON files and drill.schema.json. Data licence separate from code (CC BY 4.0 proposed)
 ```
 
-- `web/` and `api/` do not import each other. The contracts are the OpenAPI document of `api/` and `drills/drill.schema.json`.
-- `api/` accepts no file uploads (no video, no images). A test checks every route.
-- The web app reads metric status from [METRICS.md](METRICS.md) at build time and shows only `stable` metrics outside the debug view.
-- Sessions stay on the device in v1. No accounts.
+- `api/` routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. No file or form parameters, no extra fields, statistics body at most 2 KB. A test checks every route.
+- `api/` does not import `strokelab/` in v1.
+- `web/` bundles `drills/` at build time and reads `docs/metric_status.json`; it shows a stroke metric outside the debug view only when its status there is `stable`, and refetches the file on start when online. No metric is shown before Phase 3.
+- `web/` and `api/` share only the OpenAPI document and `drills/drill.schema.json`.
+- Sessions stay on the device in v1. No accounts. Statistics are opt-in and anonymous (D35).
 
 ## Drill contract (draft, Track A)
 
-A drill file holds: `schema_version`, `id` (stable slug), `title`, `level` (beginner, intermediate, advanced), `table` (7, 8 or 9 ft; ball positions are in diamond units from the bottom-left corner of the playing surface; the surface is 8 by 4 diamonds on every regulation size, so positions do not depend on table size), `balls` (cue ball and object balls with positions), `targets` (pocket or zone per object ball), `attempts` (number per session), `scoring` (one of: made out of attempts, points per ball, run until miss), `instructions`, and `author`, `source`, `licence`.
+**Coordinates.** Diamond units on the playing surface, measured from the nose of the cushions. `x` runs along the long axis from the head rail (0) to the foot rail (8); `y` runs from the left long rail (0) to the right long rail (4), as seen standing behind the head rail facing the foot rail. The playing surface is 8 by 4 diamonds on every regulation table, so a layout keeps its shape on 7, 8 and 9 ft tables. Ball size does not scale with the table, so a ball touching a rail or another ball is stated with `frozen_to` (a rail name or a ball id) rather than by its coordinates.
 
-A drill session holds: `drill_id`, `drill_version`, `started_at`, one entry per attempt (`made` true or false, optional note) or a final score, and the device-local id. Sessions are exported as a JSON array with the same fields.
+**Pockets.** `head_left`, `head_right`, `side_left`, `side_right`, `foot_left`, `foot_right`.
 
-The schema is a draft: it is fixed by the first Track A task (PRD R11) with tests, and changed only with a new `schema_version`.
+**Drill file.** `schema_version`; `id` (stable slug); `version` (integer, raised when the layout, targets or scoring change, so old sessions keep their meaning); `title`; `level` (beginner, intermediate, advanced); `tables` (list of sizes the drill suits, from 7, 8, 9 ft); `balls` (each with `id`: `cue` or `1` to `15`, and `x`, `y` or `frozen_to`); `cue_ball` placement (`fixed`, `ball_in_hand`, `behind_head_string`, or a zone); `targets` (per object ball: a pocket, or a zone); `cue_target` (optional zone for position play); zones are axis-aligned rectangles in diamond units; `order` (any, or a fixed ball order); `reset` (`each_attempt` or `never`); `attempts` (per session, or none for open-ended scoring); `scoring` (`made_of_attempts`, `points` with a points table per ball or zone, or `run_until_miss`); `instructions`; `author`, `source`, `licence`.
+
+**Session record.** `schema_version`; `id` (UUID v4, created on the device, used to merge imports without duplicates); `drill_id`; `drill_version`; `started_at` (ISO 8601 with UTC offset); `attempts` (each: `t_ms` from the session start, `made` true or false, optional `points`, optional note); `score` (derived, stored for display); `ended_at`. Export is a JSON object with `schema_version`, `exported_at` and the session array.
+
+**Statistics summary (opt-in).** `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` or `score`. Nothing else.
+
+The schema is a draft. The first Track A task (PRD R11) fixes it with tests; afterwards it changes only with a new `schema_version`.
 
 ## Target architecture (Phase 3)
 

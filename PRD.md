@@ -15,7 +15,7 @@ A player cannot see their own stroke while shooting. Lessons cost money and a co
 | DigiCue Blue, QMD4 | Sensor on the cue | Cue path, speed, finish | Says the cue moved badly, not which body part caused it. Hardware to buy. |
 | TrueCue | Apple Watch | Straightness, acceleration, pause, finish | Same gap. Needs a watch. |
 | DrillRoom, PerformStars | Camera on the table | Balls: made or missed, position, speed | Does not look at the body. |
-| WPB, Cueist, DrillRoom | Phone app | Drill libraries, scoring, progress | Paid (about $40 to $96 a year in December 2026). Drill content is closed. |
+| WPB, Cueist, DrillRoom | Phone app | Drill libraries, scoring, progress | Paid: yearly plans from $39.99 to $95.90 on the US App Store (D35). Each app owns its drills. |
 
 strokelab gives the drill routine and progress record away as open source (Track A), and adds what none of them measures: the body, elbow, forearm, head and timing (Track B). It answers "what does my arm do when I miss".
 
@@ -73,6 +73,7 @@ strokelab gives the drill routine and progress record away as open source (Track
 | R14 | Progress: score history and trend per drill, best and recent sessions | Must (Track A) | Not started |
 | R15 | Device storage that survives: persistent-storage request, Home Screen prompt, export and import of all sessions as JSON | Must (Track A) | Not started |
 | R16 | Drill contributions by pull request, validated in CI against the schema and the licence fields | Should (Track A) | Not started |
+| R17 | Opt-in anonymous session statistics: off by default; install id, drill, week, attempts and made only; delete on request (D35) | Should (Track A) | Not started |
 
 ## Out of scope for v1
 
@@ -82,8 +83,8 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 
 - **Accuracy (gate for everything else):** thresholds in [docs/RELIABILITY.md](docs/RELIABILITY.md).
 - **Personal (Phase 2):** after 100 or more labeled shots, Bruce finds at least one metric that separates his hits from misses, or documents that none does.
-- **Practice (Track A):** players come back: in the pilot, at least 1/3 log a drill session in a second week.
-- **Usefulness (Phase 4 pilot, 10 to 20 players):** at least 1/3 upload a second session. At least half say the finding matched what they felt or what a coach told them.
+- **Practice (Track A):** players come back. Among players who turn on statistics (R17), at least 1/3 log a drill session in a second week; a short survey in the pilot covers players who do not.
+- **Usefulness (Phase 4 pilot, 10 to 20 players):** at least 1/3 record a second session. At least half say the finding matched what they felt or what a coach told them.
 
 ## Risks
 
@@ -93,9 +94,10 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 | Setup too much effort | Pilot users drop before the first report | Simplify R1, accept a front-angle mode |
 | Wrong advice harms a stroke | Finding contradicts coach | Only show stable metrics. Phrase as observation, not instruction |
 | Small market | Few pilot sign-ups | Keep it a portfolio and community project, not a business |
-| Sessions lost on iPhone | Safari deletes site data after 7 days without a visit | Persistent-storage request, Home Screen install, export and import (R15) |
+| Sessions lost on iPhone | Safari can delete site data after 7 days of Safari use without visiting the site, unless the app is on the Home Screen (reported, not guaranteed) | Persistent-storage request, Home Screen install, export and import (R15) |
 | Copied drill content | A drill matches a published exam or a paid app | Accept only original or permissively licensed drills with author and source fields (R11, R16) |
-| Practice app without the analysis | Players use drills but never record video | Fine: Track A stands on its own, and its labels feed Phase 2 |
+| Practice app without the analysis | Players use drills but never record video | Fine: Track A stands on its own. Filmed sessions can also give labels to Phase 2 |
+| Statistics seen as tracking | Few players turn them on, or complaints | Off by default, minimal fields, privacy note, working delete (R17) |
 
 ## Open questions
 

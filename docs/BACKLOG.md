@@ -54,7 +54,8 @@ Does not wait for Phase 1 or 2. [Milestone](https://github.com/Bruce1508/pool-st
 - [ ] **A1-4 Drill session scoring and progress.** ([#87](https://github.com/Bruce1508/pool-stroke-analyzer/issues/87)) PRD R13, R14. Needs A1-1, A1-3.
 - [ ] **A1-5 Persistent storage, Home Screen prompt, export and import.** ([#88](https://github.com/Bruce1508/pool-stroke-analyzer/issues/88)) PRD R15. Needs A1-4.
 - [ ] **A1-6 Deploy and first-use test (Bruce).** ([#89](https://github.com/Bruce1508/pool-stroke-analyzer/issues/89)) A1 exit check.
-- [ ] **A2-1 Scaffold `api/`: FastAPI, PostgreSQL, read-only drills, no uploads.** ([#90](https://github.com/Bruce1508/pool-stroke-analyzer/issues/90))
+- [ ] **A2-1 Scaffold `api/`: FastAPI, PostgreSQL, drill endpoints, route-method test.** ([#90](https://github.com/Bruce1508/pool-stroke-analyzer/issues/90))
+- [ ] **A2-3 Opt-in anonymous session statistics.** ([#92](https://github.com/Bruce1508/pool-stroke-analyzer/issues/92)) PRD R17. Needs A1-4, A2-1.
 - [ ] **A2-2 Drill contribution guide and data licence (Bruce).** ([#91](https://github.com/Bruce1508/pool-stroke-analyzer/issues/91)) Needed before the first drill is published.
 
 ## Phase 2 (outline, detail when Phase 1 exits)
