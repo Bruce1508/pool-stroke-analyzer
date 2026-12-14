@@ -240,3 +240,11 @@ def test_mediapipe_cache_key_covers_the_backend_module_and_the_model_file(tmp_pa
     assert s["confidence"] == pose_mediapipe.POSE_CONFIDENCE == 0.5
     assert s["model_file"] == pose._file_sha256(tmp_path / "pose_landmarker_full.task")
     assert s["mediapipe_code"] == pose._file_sha256(pose_mediapipe.__file__)
+
+
+def test_every_float_column_survives_a_csv_round_trip_exactly(tmp_path):
+    raw, _, _ = make_session([GOOD], fps=60, noise_px=0.7)
+    csv = tmp_path / "k.csv"
+    raw.to_csv(csv, index=False)
+    df, _ = load_track(csv)
+    pd.testing.assert_frame_equal(df[list(raw.columns)], raw, check_exact=True)
