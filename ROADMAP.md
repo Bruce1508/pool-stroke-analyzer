@@ -10,6 +10,7 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 
 ### A1: Local drill app
 
+- Drill data licence chosen by Bruce before the first drill is written (#91)
 - Drill format: JSON Schema in `drills/`, CI validation including author, source and licence fields (PRD R11, R16)
 - At least 10 original drills, beginner to advanced (R12)
 - `web/`: Vue 3 + Vite PWA, drill picker, session scoring by tap, progress per drill, all offline in IndexedDB (R13, R14)
@@ -21,9 +22,10 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 ### A2: Public drill library
 
 - `api/`: FastAPI, PostgreSQL, `asyncpg`; drill endpoints (GET) that the app caches for offline use
-- Opt-in anonymous statistics (PRD R17): settings toggle, privacy note, `POST /v1/stats/sessions` and `POST /v1/stats/delete`
-- A test fails on any route method other than GET, HEAD and the two statistics routes, on file or form parameters, and on extra fields (D35)
-- Contribution guide for drills; drill data licence confirmed by Bruce
+- Opt-in pseudonymous statistics (PRD R17): settings toggle, privacy note, `POST /v1/stats/sessions` and `POST /v1/stats/delete`, range checks, no access log on those routes
+- `GET /v1/metric-status` serving `docs/metric_status.json` (D35)
+- The API surface test described in D35 (route types, methods, body types, field allowlists, table columns, body size)
+- Contribution guide for drills
 
 **Exit check:** a drill merged through a pull request appears in the deployed app without a frontend release; with statistics on, a finished session appears as one row with only the allowed fields, and delete removes it; the route test is part of CI.
 
@@ -75,11 +77,11 @@ Build the reliability harness first, then use it to judge every change.
 
 ## Phase 4: Community pilot (March 2027)
 
-- Recruit 10 to 20 players from r/billiards and AZBilliards forums
+- Recruit 10 to 20 players from r/billiards and AZBilliards forums, for the drill app and, once metrics are stable, the stroke report
 - Ask one coach to review reports
 - Collect feedback in GitHub Discussions
 
-**Exit check:** at least 1/3 of pilot users record a second session.
+**Exit check:** at least 1/3 of pilot users record a second session (a drill session or a filmed session).
 
 ## Phase 5: Expand (after the pilot)
 

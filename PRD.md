@@ -15,7 +15,7 @@ A player cannot see their own stroke while shooting. Lessons cost money and a co
 | DigiCue Blue, QMD4 | Sensor on the cue | Cue path, speed, finish | Says the cue moved badly, not which body part caused it. Hardware to buy. |
 | TrueCue | Apple Watch | Straightness, acceleration, pause, finish | Same gap. Needs a watch. |
 | DrillRoom, PerformStars | Camera on the table | Balls: made or missed, position, speed | Does not look at the body. |
-| WPB, Cueist, DrillRoom | Phone app | Drill libraries, scoring, progress | Paid: yearly plans from $39.99 to $95.90 on the US App Store (D35). Each app owns its drills. |
+| WPB, Cueist, DrillRoom | Phone app | Drill libraries, scoring, progress | Paid: yearly plans of $59.99 (WPB) and $95.90 (Cueist) on the US App Store in December 2026; DrillRoom Pro was $39.99 a year in 2021 (D35). Each app owns its drills. |
 
 strokelab gives the drill routine and progress record away as open source (Track A), and adds what none of them measures: the body, elbow, forearm, head and timing (Track B). It answers "what does my arm do when I miss".
 
@@ -73,7 +73,7 @@ strokelab gives the drill routine and progress record away as open source (Track
 | R14 | Progress: score history and trend per drill, best and recent sessions | Must (Track A) | Not started |
 | R15 | Device storage that survives: persistent-storage request, Home Screen prompt, export and import of all sessions as JSON | Must (Track A) | Not started |
 | R16 | Drill contributions by pull request, validated in CI against the schema and the licence fields | Should (Track A) | Not started |
-| R17 | Opt-in anonymous session statistics: off by default; install id, drill, week, attempts and made only; delete on request (D35) | Should (Track A) | Not started |
+| R17 | Opt-in pseudonymous session statistics: off by default; exactly `install_id`, `drill_id`, `drill_version`, ISO `week`, `attempts`, and `made` or `score`; delete on request (D35) | Should (Track A) | Not started |
 
 ## Out of scope for v1
 

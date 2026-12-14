@@ -70,15 +70,15 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 ```
 strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
 web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
-api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, opt-in anonymous stats
+api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, metric status, opt-in pseudonymous stats
 drills/      Drill JSON files and drill.schema.json. Data licence separate from code (CC BY 4.0 proposed)
 ```
 
-- `api/` routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. No file or form parameters, no extra fields, statistics body at most 2 KB. A test checks every route.
+- `api/` routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. The API surface test in D35 checks route types, methods, body types, field allowlists, table columns and the 2 KB body limit.
 - `api/` does not import `strokelab/` in v1.
-- `web/` bundles `drills/` at build time and reads `docs/metric_status.json`; it shows a stroke metric outside the debug view only when its status there is `stable`, and refetches the file on start when online. No metric is shown before Phase 3.
+- `web/` bundles `drills/` at build time. It shows a stroke metric outside the debug view only when `GET /v1/metric-status` (serving `docs/metric_status.json`) says `stable`, and fetches it on each start when online. No metric is shown before Phase 3.
 - `web/` and `api/` share only the OpenAPI document and `drills/drill.schema.json`.
-- Sessions stay on the device in v1. No accounts. Statistics are opt-in and anonymous (D35).
+- Sessions stay on the device in v1. No accounts. Statistics are opt-in and pseudonymous (D35).
 
 ## Drill contract (draft, Track A)
 
@@ -86,11 +86,11 @@ drills/      Drill JSON files and drill.schema.json. Data licence separate from 
 
 **Pockets.** `head_left`, `head_right`, `side_left`, `side_right`, `foot_left`, `foot_right`.
 
-**Drill file.** `schema_version`; `id` (stable slug); `version` (integer, raised when the layout, targets or scoring change, so old sessions keep their meaning); `title`; `level` (beginner, intermediate, advanced); `tables` (list of sizes the drill suits, from 7, 8, 9 ft); `balls` (each with `id`: `cue` or `1` to `15`, and `x`, `y` or `frozen_to`); `cue_ball` placement (`fixed`, `ball_in_hand`, `behind_head_string`, or a zone); `targets` (per object ball: a pocket, or a zone); `cue_target` (optional zone for position play); zones are axis-aligned rectangles in diamond units; `order` (any, or a fixed ball order); `reset` (`each_attempt` or `never`); `attempts` (per session, or none for open-ended scoring); `scoring` (`made_of_attempts`, `points` with a points table per ball or zone, or `run_until_miss`); `instructions`; `author`, `source`, `licence`.
+**Drill file.** `schema_version`; `id` (stable slug); `version` (integer, raised when the layout, targets or scoring change, so old sessions keep their meaning; older versions move to `drills/archive/` and stay loadable); `title`; `level` (beginner, intermediate, advanced); `tables` (list of sizes the drill suits, from 7, 8, 9 ft); `zones` (list, each with an `id` and an axis-aligned rectangle in diamond units); `balls` (each with `id`: `1` to `15`, or `cue` only when the cue ball placement is `fixed`; `x` and `y`; optional `frozen_to`, a rail or ball id, which tells the drawing to place the ball touching it); `cue_ball` placement (`fixed`, `ball_in_hand`, `behind_head_string`, or a zone id); `targets` (per object ball: a pocket, `any_pocket`, or a zone id); `cue_targets` (optional list of zone ids for position play); `order` (`any`, or a list of ball ids); `reset` (`each_attempt` or `never`); `attempts` (number per session; required for `made_of_attempts` and `points`, absent for `run_until_miss`); `scoring` (`made_of_attempts`; `points` with a table keyed by ball or zone id; or `run_until_miss`, where `reset` is `never`, a session holds one or more runs, and the session score is the best run); `instructions`; `author`, `source`, and `licence` (an SPDX id from an allowlist, for example `CC-BY-4.0`, `CC0-1.0`).
 
-**Session record.** `schema_version`; `id` (UUID v4, created on the device, used to merge imports without duplicates); `drill_id`; `drill_version`; `started_at` (ISO 8601 with UTC offset); `attempts` (each: `t_ms` from the session start, `made` true or false, optional `points`, optional note); `score` (derived, stored for display); `ended_at`. Export is a JSON object with `schema_version`, `exported_at` and the session array.
+**Session record.** `schema_version`; `id` (UUID v4, created on the device, used to merge imports without duplicates); `drill_id`; `drill_version`; `started_at` (ISO 8601 with UTC offset); `attempts` (each: `t_ms` from the session start, `made` true or false, optional `points`, optional `run` number for `run_until_miss`, optional note); `score` (derived, stored for display); `ended_at`. Progress trends group sessions by drill id and version and mark where the version changes. Export is a JSON object with `schema_version`, `exported_at`, `install_id`, the statistics setting, and the session array.
 
-**Statistics summary (opt-in).** `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` or `score`. Nothing else.
+**Statistics summary (opt-in, pseudonymous).** `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` or `score`. Nothing else.
 
 The schema is a draft. The first Track A task (PRD R11) fixes it with tests; afterwards it changes only with a new `schema_version`.
 
