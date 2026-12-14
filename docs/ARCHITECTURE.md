@@ -65,10 +65,32 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 4. The largest-person rule can switch people when someone walks behind the player.
 5. Pose runs on every frame at up to 960 px wide. A 4K clip takes minutes on a laptop CPU.
 
+## Repository layout and boundaries (D35)
+
+```
+strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
+web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
+api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Public drill library
+drills/      Drill JSON files and drill.schema.json. Data licence separate from code (CC BY 4.0 proposed)
+```
+
+- `web/` and `api/` do not import each other. The contracts are the OpenAPI document of `api/` and `drills/drill.schema.json`.
+- `api/` accepts no file uploads (no video, no images). A test checks every route.
+- The web app reads metric status from [METRICS.md](METRICS.md) at build time and shows only `stable` metrics outside the debug view.
+- Sessions stay on the device in v1. No accounts.
+
+## Drill contract (draft, Track A)
+
+A drill file holds: `schema_version`, `id` (stable slug), `title`, `level` (beginner, intermediate, advanced), `table` (7, 8 or 9 ft; ball positions are in diamond units from the bottom-left corner of the playing surface; the surface is 8 by 4 diamonds on every regulation size, so positions do not depend on table size), `balls` (cue ball and object balls with positions), `targets` (pocket or zone per object ball), `attempts` (number per session), `scoring` (one of: made out of attempts, points per ball, run until miss), `instructions`, and `author`, `source`, `licence`.
+
+A drill session holds: `drill_id`, `drill_version`, `started_at`, one entry per attempt (`made` true or false, optional note) or a final score, and the device-local id. Sessions are exported as a JSON array with the same fields.
+
+The schema is a draft: it is fixed by the first Track A task (PRD R11) with tests, and changed only with a new `schema_version`.
+
 ## Target architecture (Phase 3)
 
 ```
-browser: video file ─► frames (HTMLVideoElement or WebCodecs)
+browser (Vue 3 app from Track A): video file ─► frames (HTMLVideoElement or WebCodecs; Safari timing to be measured, D35)
         Web Worker: @mediapipe/tasks-vision PoseLandmarker, runningMode VIDEO, detectForVideo(frame, ms)
         ─► raw track (same columns as above) ─► TypeScript analysis ─► report UI
         IndexedDB: sessions and keypoints. No video leaves the device.

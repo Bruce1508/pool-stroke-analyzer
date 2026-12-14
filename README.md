@@ -211,7 +211,7 @@ The license terms of the RTMPose weights and of their training datasets are not 
 
 ## Roadmap
 
-Current phase: measure correctly (Phase 1). Next: calibration on labeled shots (Phase 2), then a browser app where no video leaves the device (Phase 3). The exit check of each phase is in [ROADMAP.md](ROADMAP.md).
+Two tracks (D35). Track A is an open practice platform: a free drill library, drill sessions scored on the phone and progress over time, as an open alternative to paid drill apps. It is planned and does not depend on any stroke metric. Track B is the stroke analysis in this repository: current phase measure correctly (Phase 1), then calibration on labeled shots (Phase 2), then analysis inside the same web app with no video leaving the device (Phase 3). Exit checks are in [ROADMAP.md](ROADMAP.md).
 
 ## Docs
 

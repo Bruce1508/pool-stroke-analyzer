@@ -44,6 +44,19 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 - [x] Not reproduced, guarded by a test (2026-12-11: browser run with two viewport changes and a full-page screenshot made 1 analysis call; `test_analysis_runs_once_per_click_and_not_on_plain_reruns`). Bug: app may re-run analysis after a viewport change ([#22](https://github.com/Bruce1508/pool-stroke-analyzer/issues/22)).
 - [ ] Phase 1 exit report ([#11](https://github.com/Bruce1508/pool-stroke-analyzer/issues/11)).
 
+## Track A: practice platform (D35)
+
+Does not wait for Phase 1 or 2. [Milestone](https://github.com/Bruce1508/pool-stroke-analyzer/milestone/7). Exit checks in [ROADMAP.md](../ROADMAP.md), Track A.
+
+- [ ] **A1-1 Drill JSON Schema and CI validation.** ([#84](https://github.com/Bruce1508/pool-stroke-analyzer/issues/84)) PRD R11, R16.
+- [ ] **A1-2 Write 10 original drills (Bruce).** ([#85](https://github.com/Bruce1508/pool-stroke-analyzer/issues/85)) PRD R12. Needs A1-1.
+- [ ] **A1-3 Scaffold `web/`: Vue 3, Vite, PWA.** ([#86](https://github.com/Bruce1508/pool-stroke-analyzer/issues/86)) Supersedes the Next.js shell in [#20](https://github.com/Bruce1508/pool-stroke-analyzer/issues/20).
+- [ ] **A1-4 Drill session scoring and progress.** ([#87](https://github.com/Bruce1508/pool-stroke-analyzer/issues/87)) PRD R13, R14. Needs A1-1, A1-3.
+- [ ] **A1-5 Persistent storage, Home Screen prompt, export and import.** ([#88](https://github.com/Bruce1508/pool-stroke-analyzer/issues/88)) PRD R15. Needs A1-4.
+- [ ] **A1-6 Deploy and first-use test (Bruce).** ([#89](https://github.com/Bruce1508/pool-stroke-analyzer/issues/89)) A1 exit check.
+- [ ] **A2-1 Scaffold `api/`: FastAPI, PostgreSQL, read-only drills, no uploads.** ([#90](https://github.com/Bruce1508/pool-stroke-analyzer/issues/90))
+- [ ] **A2-2 Drill contribution guide and data licence (Bruce).** ([#91](https://github.com/Bruce1508/pool-stroke-analyzer/issues/91)) Needed before the first drill is published.
+
 ## Phase 2 (outline, detail when Phase 1 exits)
 
 - B2-1 ([#32](https://github.com/Bruce1508/pool-stroke-analyzer/issues/32)) Automatic hit/miss in the straight-in drill by tracking the cue ball's return path.

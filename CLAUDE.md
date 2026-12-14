@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-strokelab measures a pool player's stroke mechanics (elbow, forearm, head, timing) from a side-view phone video. Python pipeline today, browser app later. Owner: Bruce.
+strokelab measures a pool player's stroke mechanics (elbow, forearm, head, timing) from a side-view phone video. Python pipeline today. Next: an open practice platform (`web/` Vue 3 + Vite, `api/` FastAPI, `drills/`, D35), with stroke analysis joining it only through the science gate. Owner: Bruce.
 
 ## Read in this order
 
