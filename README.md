@@ -22,7 +22,7 @@ Two principles shape the code:
 
 ## Quickstart
 
-Python 3.10 or newer.
+Python 3.10 or newer (`pyproject.toml`). CI and the checked quickstart use 3.11. On 3.10 the demo runs, but two tests that compare a frame rate for exact float equality fail (`test_fps_from_t_is_exact_for_tracks_written_by_extract_track`, numpy 2.2.6).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
