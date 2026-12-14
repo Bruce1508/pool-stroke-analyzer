@@ -73,7 +73,7 @@ strokelab gives the drill routine and progress record away as open source (Track
 | R14 | Progress: score history and trend per drill, best and recent sessions | Must (Track A) | Not started |
 | R15 | Device storage that survives: persistent-storage request, Home Screen prompt, export and import of all sessions as JSON | Must (Track A) | Not started |
 | R16 | Drill contributions by pull request, validated in CI against the schema and the licence fields | Should (Track A) | Not started |
-| R17 | Opt-in pseudonymous session statistics: off by default; exactly `install_id`, `drill_id`, `drill_version`, ISO `week`, `attempts`, and `made` or `score`; delete on request (D35) | Should (Track A) | Not started |
+| R17 | Opt-in pseudonymous session statistics: off by default; exactly `install_id`, `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` and `score` (one of the last two set); delete on request for every install id the app has held (D35) | Should (Track A) | Not started |
 
 ## Out of scope for v1
 
@@ -102,7 +102,7 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 ## Open questions
 
 - Is the straight-in drill enough to label shots for players of every level?
-- Licence of the drill data: CC BY 4.0 proposed (D35). Bruce confirms before the first drill is published.
+- Licence of the drill data: CC BY 4.0 proposed (D35). Bruce confirms before the first drill is written.
 - Accounts and sync: which user request would justify them?
 - Which metric do coaches care about most? Ask one coach before Phase 3.
 - Can a mid-range phone run browser pose on a 60 fps clip fast enough? Measure in Phase 3.
