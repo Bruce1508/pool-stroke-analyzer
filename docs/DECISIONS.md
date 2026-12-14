@@ -202,3 +202,29 @@ Review follow-ups for D33: the report header now prints the backend. `crop=track
 Pinning and split follow-up for D33 (2026-12-12). `pose_rtmpose.PINNED_SHA256` holds the SHA-256 of the two `full` files rtmlib extracts: `yolox_m_8xb8-300e_humanart-c2c7a14a.onnx` (3dea6513...5f23) and `rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.onnx` (5c0a4bf6...3e3c). They were computed from the files this laptop downloaded from OpenMMLab; they pin what was downloaded, not an official OpenMMLab checksum, which was not checked. `ensure_models` verifies every file after download or reuse. A mismatch raises `ValueError` naming the file, the expected and the actual hash and says to delete the file; nothing is deleted automatically. `lite` (yolox_tiny, RTMPose-s) and `heavy` (yolox_x, RTMPose-x) are NOT pinned: they were never downloaded here, so no hash is invented, and `ensure_models` warns "not pinned" for them. Pin them after a download whose source is trusted. The license terms of the weights and of the body7 and halpe datasets remain UNVERIFIED.
 
 `pose.py` was split: the MediaPipe code (`ensure_model`, `MODEL_URL`, `POSE_CONFIDENCE`, model building and its cache-key settings) moved to `pose_mediapipe.py`, which has the same `settings(cfg)` and `pose_model(cfg)` as `pose_rtmpose.py`. `pose.py` dispatches once, in `_backend(cfg)`, for both the cache key and the detector. `pose.ensure_model` and `pose.POSE_CONFIDENCE` no longer exist; callers and tests use `pose_mediapipe`. Behavior is unchanged: on a 40-frame cut of `clip1` with MediaPipe full, the CSV of `extract_track` has the same SHA-256 before and after (e36cf579...b37b03). Caches ARE invalidated once: the cache key hashes `pose.py` (`pose_code`) and the moved code changed that file, and the MediaPipe key part now also hashes `pose_mediapipe.py` (`mediapipe_code`, as `rtmpose_code` does for RTMPose). Old keypoint caches miss once and are recomputed; they are not read wrongly.
+
+## D34. Baseline on four more 60 fps clips: defaults fail, one_euro looks best, defaults unchanged (recorded, 2026-12-14)
+Bruce supplied 12 clips (`data/VIDEO-2026-03-25-*.mov`, 59.96 fps, 832x464 or 464x832, no hit/miss labels, not in `data/manifest.json`). `check --arm right`: `15-59 2`, `15-59 4`, `15-59 5` and `16-00 4` pass. Seven fail `arm_size` (upper arm 28.7 to 58.4 px, need 60) and `16-00 6` fails `side_view` (24 deg, limit 20). One of the seven, `16-00 5` (58.4 px), has the same sha256 as `clip1.mp4`: the clip1 baseline of D31 was measured on a clip that fails `arm_size`, and six of the seven are new files. The harness ran on the four that pass (7 shots as detected in the base run: one clip of 23.8 s with 4 detected shots, three clips with 1; on the 4-shot clip the default run detects 2 to 4 shots across its perturbations and `shot_count_ok` is false). Reports of the default configuration: `reports/reliability/VIDEO-2026-03-25-*.md`. Verdict FAIL on all four; 0, 2, 5 and 4 of the 10 metrics pass.
+
+Mean of the worst spread over the three one-shot clips, limit in brackets (this is repeatability, not accuracy):
+
+| Metric | full+savgol (default) | full+one_euro | heavy+savgol | heavy+one_euro |
+|---|---|---|---|---|
+| contact time frames (1) | 0.67 | 0.33 | 1.00 | 1.00 |
+| elbow drop % L (3) | 6.59 | 2.31 | 5.59 | 2.73 |
+| forearm deg (3) | 11.61 | 6.86 | 11.45 | 14.77 |
+| head lift % L (3) | 3.13 | 2.51 | 2.95 | 2.35 |
+| pause ms (40) | 44.5 | 38.9 | 50.0 | 27.8 |
+| finish hold ms (80) | 662 | 217 | 706 | 122 |
+| backswing ms (33.4) | 72.3 | 33.4 | 94.5 | 55.6 |
+| forward ms (33.4) | 33.4 | 16.7 | 61.2 | 27.8 |
+| tempo ratio (0.3) | 0.88 | 0.53 | 1.17 | 0.58 |
+| follow-through % L (5) | 12.7 | 10.0 | 17.4 | 19.2 |
+
+`full+one_euro` has a lower worst spread than the default on all 10 metrics and the lowest of the four on 7 (contact time, elbow drop, forearm angle, backswing, forward, tempo, follow-through); `heavy+one_euro` is lowest on head lift, pause and finish hold; `heavy` alone is lower than the default on elbow drop, forearm angle and head lift and higher on the other six of the nine tabulated metrics. This agrees with D31 on `clip1`. Three cautions:
+
+- The shot count changes with the configuration on the 4-shot clip (4, 3, 2 and 2 shots in the base run), so counts of passing metrics are not comparable across configurations.
+- `reliability.jitter()` uses the in-stance frames outside every stroke and hold. With `one_euro` the finish hold of stroke 3 on `15-59 4` runs to the 2 s cap (`hold_end` frame 286, against 185 with savgol), which leaves 14 stance frames to measure jitter on, against 146. The jitter number is therefore not comparable across filters, and a `check` with `one_euro` can fail on too few frames.
+- `finish_hold_ms` is set by the 0.3 L/s still threshold and the 2 s cap, not by the player: savgol noise ends the hold early, `one_euro` hits the cap. Its definition needs Bruce's decision before the number means anything.
+
+No default changes. No clip has labels, so nothing here says which configuration is more accurate. RTMPose was not rerun (about 16 times slower, weights licence unverified). Commands: `python -m strokelab reliability <folder> --arm right [--filter one_euro] [--model heavy]`. Only the default-configuration reports are committed. The other three columns, the shot counts per configuration and the `hold_end` and stance-frame numbers come from harness runs on 2026-12-14 on the same four clips (sha256 prefixes in the reports) with the code of main at bcbd867; those runs are not committed, so treat the ranking as tentative. It rests on three one-shot clips, with 8 or 9 perturbations each (`crop_l` skipped on some), and gaps such as 2.31 against 2.73 have no uncertainty estimate.
