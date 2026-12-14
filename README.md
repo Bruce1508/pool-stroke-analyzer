@@ -173,6 +173,10 @@ Common options on `analyze`, `check`, `jitter` and `reliability`: `--arm {right,
 
 In the app, Analyze first runs the same setup check as `check`. A clip that passes is analyzed. A clip that fails shows the failed check and its one fix, and is analyzed only if you press Analyze anyway.
 
+![Streamlit app after Analyze: the setup check passed, one shot found, the overlay video and the metrics table](docs/img/app-synthetic.png)
+
+*The app in Chrome on a synthetic 60 fps clip. Pose is replaced by the known synthetic keypoints, because a stick figure is not a human to MediaPipe. It shows the interface, not pose accuracy.*
+
 ## Filming
 
 Full protocol: [docs/RECORDING.md](docs/RECORDING.md). Short version:
