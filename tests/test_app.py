@@ -5,6 +5,7 @@ import pytest
 
 from strokelab.config import Config
 from strokelab.pipeline import analyze_track
+from strokelab.pose import VideoError
 from strokelab.store import save_session
 from strokelab.synthetic import ShotSpec, make_session, render_video
 
@@ -168,6 +169,53 @@ def test_a_clip_that_passes_the_setup_check_says_so_and_is_analyzed(tmp_path, mo
     assert not at.warning
     assert len(calls) == 1 and "analysis" in at.session_state
     assert "Analyze anyway" not in buttons(at)
+
+
+def test_an_analysis_error_after_a_passed_setup_check_does_not_leave_the_passed_banner(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+
+    def broken(path, cfg, progress=None):
+        raise VideoError(f"Cannot open video: {path}")
+
+    monkeypatch.setattr("strokelab.pipeline.extract_track", broken)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert [e.value for e in at.error if "Cannot open video: clip.mp4" in e.value]
+    at.run()
+
+    assert not at.exception
+    assert not at.success, "'Setup check passed' must not stay next to a clip that could not be analyzed"
+    assert "analysis" not in at.session_state
+
+
+def test_an_unexpected_analysis_crash_after_a_passed_setup_check_does_not_leave_the_passed_banner(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+
+    def crash(path, cfg, progress=None):
+        raise RuntimeError("Cannot open a video writer")
+
+    monkeypatch.setattr("strokelab.pipeline.extract_track", crash)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert at.exception
+    at.run()
+
+    assert not at.success
+    assert "analysis" not in at.session_state
+
+
+def test_an_analysis_error_after_analyze_anyway_keeps_the_failed_check_visible(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=30)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+
+    def broken(path, cfg, progress=None):
+        raise VideoError(f"Cannot open video: {path}")
+
+    monkeypatch.setattr("strokelab.pipeline.extract_track", broken)
+    next(b for b in at.button if b.label == "Analyze anyway").click().run()
+    at.run()
+
+    assert not at.exception
+    assert [w.value for w in at.warning if "30.00 fps" in w.value]
+    assert "Analyze anyway" in buttons(at)
 
 
 def test_a_clip_that_fails_the_setup_check_shows_the_fix_and_waits_for_the_user(tmp_path, monkeypatch):

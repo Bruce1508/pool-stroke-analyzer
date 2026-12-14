@@ -55,8 +55,8 @@ def process(upload, cfg: Config, setup_key: tuple | None, check: bool) -> None:
             video.write_bytes(upload.getbuffer())
             if check:
                 results = check_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
-                st.session_state["setup_check"], st.session_state["setup_key"] = results, setup_key
                 if not all(r.ok for r in results):
+                    st.session_state["setup_check"], st.session_state["setup_key"] = results, setup_key
                     return
             a = analyze_video(video, cfg, lambda i, n: bar.progress(min(i / n, 1.0) * 0.8, text=f"Pose {i}/{n}"))
             overlay = render_overlay(
@@ -66,6 +66,8 @@ def process(upload, cfg: Config, setup_key: tuple | None, check: bool) -> None:
     except VideoError as e:
         st.error(str(e).replace(str(video), upload.name))
     else:
+        if check:
+            st.session_state["setup_check"], st.session_state["setup_key"] = results, setup_key
         st.session_state["analysis"] = a
         st.session_state["overlay"] = overlay
         st.session_state["video_name"] = upload.name
