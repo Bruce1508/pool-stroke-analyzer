@@ -5,20 +5,20 @@
 
 **StrokeLab measures a pool player's stroke from one side-view phone video: elbow, forearm, head and timing.** No sensor on the cue. It tells you what your arm does, not only that the cue moved badly.
 
-Status: Phase 1, "measure correctly". The pipeline works on synthetic strokes with known ground truth. On the one real clip measured so far, the metrics are not repeatable enough to call any of them stable. Every metric is marked experimental, and the tool says so. See [Limitations](#limitations).
+Status: Phase 1, "measure correctly". The pipeline works on synthetic strokes with known ground truth. On the one real clip measured so far, the metrics are not repeatable enough to call any of them stable. Every metric has the status experimental in [docs/METRICS.md](docs/METRICS.md). See [Limitations](#limitations).
 
 ![Synthetic stroke with the overlay: arm segments, phase label and contact marker](docs/img/demo-overlay.gif)
 
-*Synthetic demo (`python -m strokelab demo`): a stick figure with known motion, shown at 2x slow motion around the contact estimate. It is not a real player. No real footage is published in this repository.*
+*Synthetic demo (`python -m strokelab demo`): a stick figure with known motion, shown in slow motion around the contact estimate. It is not a real player. No real footage is published in this repository.*
 
 ## Why
 
-A player cannot see their own stroke while shooting, and a coach is not at every practice. Existing tools measure the cue (DigiCue Blue, QMD4, TrueCue) or the balls (DrillRoom, PerformStars). StrokeLab measures the body. The goal is to answer "what does my arm do when I miss", by comparing you to yourself: your hits against your misses. See [PRD.md](PRD.md).
+A player cannot see their own stroke while shooting, and a coach is not at every practice. Existing tools measure the cue (DigiCue Blue and QMD4 with a sensor on it, TrueCue with an Apple Watch) or the balls (DrillRoom, PerformStars). StrokeLab measures the body. The goal is to answer "what does my arm do when I miss", by comparing you to yourself: your hits against your misses. See [PRD.md](PRD.md).
 
 Two principles shape the code:
 
 - "Not measured" beats a wrong number. If keypoints are too noisy near contact, a metric is hidden with the reason.
-- A metric is "stable" only after a harness report meets the thresholds in [docs/RELIABILITY.md](docs/RELIABILITY.md). None has yet.
+- A metric is "stable" only after harness reports on at least two 60 fps side-view sessions meet the thresholds in [docs/RELIABILITY.md](docs/RELIABILITY.md) ([docs/METRICS.md](docs/METRICS.md)). None has yet.
 
 ## Quickstart
 
@@ -31,7 +31,7 @@ python -m pytest            # no video needed
 python -m strokelab demo    # synthetic clip -> out_demo/
 ```
 
-The demo writes `overlay.mp4`, `shots.csv`, one chart per shot, `keypoints_raw.csv` and `config.json` to `out_demo/`. The synthetic clip is 1280x720 at 120 fps with 2 shots. The demo prints the metrics of each shot:
+The demo writes `synthetic.mp4` (the clip), `overlay.mp4`, `shots.csv`, one chart per shot, `keypoints_raw.csv` and `config.json` to `out_demo/`. The synthetic clip is 1280x720 at 120 fps with 2 shots. The demo prints the metrics of each shot:
 
 ```text
 2 shot(s) found. Upper arm = 145 px.
@@ -64,7 +64,7 @@ All metrics describe the final stroke of a shot. Lengths are in % L, where L is 
 | `peak_speed_Lps` | L/s | Peak wrist speed. Informational. | experimental |
 | Shot count, practice strokes, contact time | count, s | Shot segmentation and the contact estimate | experimental |
 
-"Experimental" means computed and shown only in debug output. See the evidence per metric in [docs/METRICS.md](docs/METRICS.md#status).
+"Experimental" means no metric has met the stability criteria yet. The CLI and the app still print every value and the rule flags, so do not read them as validated. Evidence per metric: [docs/METRICS.md](docs/METRICS.md#status).
 
 ## How it works
 
@@ -103,7 +103,7 @@ FAIL arm_visible: Shoulder and elbow were never detected. Check camera angle and
 Fix: Film from the side of the stroking arm and keep the arm in frame.
 ```
 
-**`reliability`** asks one question: if nothing about the stroke changes, how much does each number change? It re-runs pose and analysis on nine pixel-level variants of the clip (crops, 50% downscale, 2x upscale, brightness plus and minus 15%, first 3 frames dropped) and reports the spread (max minus min) per metric against the thresholds in [docs/RELIABILITY.md](docs/RELIABILITY.md). It measures repeatability. It does not measure accuracy: a metric can be repeatable and still wrong.
+**`reliability`** asks one question: if nothing about the stroke changes, how much does each number change? It re-runs pose and analysis on eight pixel-level variants of the clip plus the unmodified base run (crops, 50% downscale, 2x upscale, brightness plus and minus 15%, first 3 frames dropped) and reports the spread (max minus min) per metric against the thresholds in [docs/RELIABILITY.md](docs/RELIABILITY.md). It measures repeatability. It does not measure accuracy: a metric can be repeatable and still wrong.
 
 ```bash
 python -m strokelab reliability data/clip1.mp4 --arm right
@@ -119,16 +119,16 @@ Result of that command on `data/clip1.mp4` (not published; 59.96 fps, 9.8 s, 1 s
 | `head_lift_pct` | 3.00 % L | 4.63 | fail |
 | `pause_ms` | 40 ms | 16.68 | pass |
 | `finish_hold_ms` | 80 ms | 617.09 | fail |
-| `backswing_ms`, `forward_ms` | 25 ms (2 frames since D32) | 66.71 each | fail |
+| `backswing_ms`, `forward_ms` | 33.4 ms (2 frames, D32) | 66.71 each | fail |
 | `tempo_ratio` | 0.30 | 1.33 | fail |
 | `follow_through_pct` | 5.00 % L | 14.29 | fail |
 
-Jitter on the same clip: elbow 1.84% L, wrist 1.29% L, against a target of 1.5% L. `pause_ms` and `contact_time` pass. The saved report was written before D30 and D32, so it shows the old 10 ms contact limit as a fail and a 25 ms backswing limit; under the current limits the verdicts of those rows are as listed here. One shot is a measurement, not a validation.
+Jitter on the same clip: elbow 1.84% L, wrist 1.29% L, against a target of 1.5% L. `pause_ms` and `contact_time` pass. The table is the current `reliability` output; the report in `reports/` was regenerated with the same command on the current code. One shot is a measurement, not a validation.
 
 <details>
 <summary>Model and filter comparison on the same clip (D31), and RTMPose (D33)</summary>
 
-Worst spread per metric on `data/clip1.mp4` (59.96 fps, 1 shot, 9 perturbations, one shot each time). Limit in brackets. Source: [docs/DECISIONS.md](docs/DECISIONS.md), D31.
+Worst spread per metric on `data/clip1.mp4` (59.96 fps, 1 shot, 9 perturbations, one shot each time). Limits in brackets are those of D31: 25 ms for backswing and forward. Since D32 the limit is 2 frames (33.4 ms) at 60 fps. Source: [docs/DECISIONS.md](docs/DECISIONS.md), D31.
 
 | Metric | full+savgol (default) | full+one_euro | heavy+savgol | heavy+one_euro |
 |---|---|---|---|---|
@@ -141,7 +141,7 @@ Worst spread per metric on `data/clip1.mp4` (59.96 fps, 1 shot, 9 perturbations,
 | forearm deg (3) | 13.3 | 14.6 | 13.6 | 14.6 |
 | follow-through % L (5) | 14.3 | 20.0 | 15.8 | 20.0 |
 
-No configuration passes elbow drop, forearm angle, backswing or forward time. No default changed. RTMPose lowered the jitter on this clip (elbow 0.69% L, wrist 0.81% L) but did not give smaller spreads, and ran 16 times slower on CPU (12.3 s of pose per video second, against 0.78 for MediaPipe). Lower jitter did not give smaller spreads across perturbations.
+Under the D31 limits no configuration passes elbow drop, forearm angle, backswing or forward time. Under D32 the two `one_euro` columns would pass forward time (33.4 ms); these runs were not repeated. No default changed. RTMPose lowered the jitter on this clip (elbow 0.69% L, wrist 0.81% L) and gave smaller forward and tempo spreads, but it was worse on head lift, finish hold, pause and follow-through, and ran 16 times slower on CPU (12.3 s of pose per video second, against 0.78 for MediaPipe). Lower jitter did not give smaller spreads overall (D33).
 
 </details>
 
@@ -177,7 +177,7 @@ In the app, Analyze first runs the same setup check as `check`. A clip that pass
 
 Full protocol: [docs/RECORDING.md](docs/RECORDING.md). Short version:
 
-- Tripod, camera level with the table bed, on the side of your stroking arm, perpendicular to the cue line.
+- Tripod, lens at table-rail height and level, on the side of your stroking arm, perpendicular to the cue line.
 - Whole upper body and arm in frame, as large as possible.
 - Video at 60 fps or more (D30). Below 59 fps the app warns that pause and contact timing are coarse.
 - Lock focus and exposure. Mark the tripod position on the floor so sessions are comparable.
@@ -188,14 +188,16 @@ To label shots, use the straight-in drill: cue ball on the head spot, shoot over
 ## Pose backends
 
 - **MediaPipe Pose Landmarker** is the default.
-- **RTMPose** through ONNX Runtime is optional (D33): `pip install -r requirements-rtmpose.txt`, then add `--backend rtmpose`. Weights download from OpenMMLab on first use (about 150 MB for `--model full`). Both backends produce the same track columns, so the rest of the pipeline does not know which one ran.
+- **RTMPose** through ONNX Runtime is optional (D33): `pip install -r requirements-rtmpose.txt`, then add `--backend rtmpose`. Weights download from OpenMMLab on first use (rtmlib falls back to a Hugging Face mirror). Only the `full` weights are checked against a pinned SHA-256; `lite` and `heavy` are not. Both backends produce the same track columns, so the rest of the pipeline does not know which one ran.
 
-The license terms of the RTMPose weights and of their training datasets are not verified. Check them before you rely on this backend beyond local experiments. The code dependencies (rtmlib, onnxruntime) are Apache-2.0 and MIT.
+The license terms of the RTMPose weights and of their training datasets are not verified. Check them before you rely on this backend beyond local experiments. The code dependencies are Apache-2.0 (rtmlib) and MIT (onnxruntime); rtmlib also pulls tqdm (MPL-2.0 and MIT).
 
 ## Limitations
 
 - **60 fps is the supported frame rate** (D30). One frame is 16.7 ms, so pauses under about 150 ms and timing differences under 2 frames are below resolution. No 120 or 240 fps clip has been run.
-- **One real shot has been through the harness**, and it failed (see the table above). A second clip was analyzed twice (full frame and 2x crop) and gave different elbow drop (16 vs 8% L), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms). Treat contact time and pause as usable to 1 frame, other timing as plus or minus 70 ms, and angles and drops as plus or minus 8 until jitter is lower.
+- **One real clip, one shot, has been through the harness**, and it failed (table above). Earlier runs of the same clip, on the full frame and on a 2x upscaled crop, disagreed on elbow drop (16 vs 8% L), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms). Only contact time and pause were repeatable to 1 frame, and that is repeatability on one shot, not accuracy. Do not treat any other number as precise: the worst spreads are 8.68% L (elbow drop), 13.33 deg (forearm angle) and 617 ms (finish hold).
+- **The contact proxy was 2 frames (33 ms) early** against an unconfirmed label on that shot (D25). One shot, one clip.
+- **Handheld or oblique views fail.** An earlier clip filmed from behind and to the side at about 45 degrees, handheld, had keypoint jitter of 4 to 5% L (up to 20% on single frames), and elbow, forearm and head metrics changed sign between two runs. Use the side view.
 - **Keypoint jitter sets the floor.** On synthetic data, noise up to about 1.5% L keeps every metric close to ground truth. Around 3.5% L, pause and finish hold break down. Run `jitter` first.
 - **Contact is estimated, not seen.** One frame of error (16.7 ms at 60 fps) can shift the forearm angle by several degrees.
 - **Thresholds are uncalibrated guesses.** The rule flags and the 2.0% L "Not measured" limit have no real-data basis yet. Do not read the flags as coaching.

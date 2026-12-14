@@ -17,7 +17,7 @@
       "shots_measured": 1,
       "shots_total": 1,
       "status": "fail",
-      "threshold": 25.0,
+      "threshold": 33.35597157159027,
       "worst_shot": 1,
       "worst_spread": 66.71194114318058
     },
@@ -28,10 +28,10 @@
       },
       "shots_measured": 1,
       "shots_total": 1,
-      "status": "fail",
+      "status": "pass",
       "threshold": {
-        "frames": 2,
-        "ms": 10.0
+        "frames": 1,
+        "ms": null
       },
       "worst_spread": {
         "frames": 1.0,
@@ -84,7 +84,7 @@
       "shots_measured": 1,
       "shots_total": 1,
       "status": "fail",
-      "threshold": 25.0,
+      "threshold": 33.35597157159027,
       "worst_shot": 1,
       "worst_spread": 66.71194114318055
     },
@@ -135,9 +135,9 @@
       "status": "run"
     },
     "bright_p": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 0,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.863,
       "shots": 1,
       "status": "run"
     },
@@ -149,43 +149,44 @@
       "status": "run"
     },
     "crop_r": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 0,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.833,
       "shots": 1,
       "status": "run"
     },
     "crop_t": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 0,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.79,
       "shots": 1,
       "status": "run"
     },
     "down50": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 0,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.801,
       "shots": 1,
       "status": "run"
     },
     "skip3": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 3,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.79,
       "shots": 1,
       "status": "run"
     },
     "up2": {
-      "cached": true,
+      "cached": false,
       "frame_offset": 0,
-      "pose_s_per_video_s": null,
+      "pose_s_per_video_s": 0.827,
       "shots": 1,
       "status": "run"
     }
   },
   "settings": {
     "arm": "right",
+    "backend": "mediapipe",
     "filter": "savgol",
     "max_width": 960,
     "model": "full"
