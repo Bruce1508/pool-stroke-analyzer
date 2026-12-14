@@ -9,16 +9,21 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pandas.util.version import Version
 
 from .pose import POINTS, VideoError
 
 TRACK_COLUMNS = ["frame", "t"] + [f"{p}_{a}" for p in POINTS for a in ("x", "y", "vis")]
 
 
+# pandas before 3.1 parses some floats up to 77 ulps off by default, which changes the fps recovered from t. From 3.1 the default is exact and the option is deprecated.
+_EXACT_FLOATS = {"float_precision": "round_trip"} if Version(pd.__version__) < Version("3.1") else {}
+
+
 def load_track(path: str | Path) -> tuple[pd.DataFrame, float]:
     """Read a raw track CSV with the extract_track columns. Returns the track and its fps."""
     try:
-        df = pd.read_csv(path)
+        df = pd.read_csv(path, **_EXACT_FLOATS)
     except (OSError, ValueError) as e:
         raise VideoError(f"Cannot read keypoints CSV {path}: {e}") from e
 
