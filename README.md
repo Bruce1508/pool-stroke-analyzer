@@ -113,17 +113,17 @@ Result of that command on `data/clip1.mp4` (not published; 59.96 fps, 9.8 s, 1 s
 
 | Metric | Limit | Worst spread | Status |
 |---|---|---|---|
-| `contact_time` | 2 frames and 10 ms (1 frame below 100 fps, D30) | 1 frame (16.7 ms) | fail |
+| `contact_time` | 1 frame below 100 fps (D30) | 1 frame (16.7 ms) | pass |
 | `elbow_drop_pre_contact_pct` | 3.00 % L | 8.68 | fail |
 | `forearm_angle_contact_deg` | 3.00 deg | 13.33 | fail |
 | `head_lift_pct` | 3.00 % L | 4.63 | fail |
 | `pause_ms` | 40 ms | 16.68 | pass |
 | `finish_hold_ms` | 80 ms | 617.09 | fail |
-| `backswing_ms`, `forward_ms` | 25 ms | 66.71 each | fail |
+| `backswing_ms`, `forward_ms` | 25 ms (2 frames since D32) | 66.71 each | fail |
 | `tempo_ratio` | 0.30 | 1.33 | fail |
 | `follow_through_pct` | 5.00 % L | 14.29 | fail |
 
-Jitter on the same clip: elbow 1.84% L, wrist 1.29% L, against a target of 1.5% L. Only `pause_ms` passes. One shot is a measurement, not a validation.
+Jitter on the same clip: elbow 1.84% L, wrist 1.29% L, against a target of 1.5% L. `pause_ms` and `contact_time` pass. The saved report was written before D30 and D32, so it shows the old 10 ms contact limit as a fail and a 25 ms backswing limit; under the current limits the verdicts of those rows are as listed here. One shot is a measurement, not a validation.
 
 <details>
 <summary>Model and filter comparison on the same clip (D31), and RTMPose (D33)</summary>
