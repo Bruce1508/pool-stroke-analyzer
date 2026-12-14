@@ -22,7 +22,7 @@ Two principles shape the code:
 
 ## Quickstart
 
-Python 3.10 or newer (`pyproject.toml`). CI runs 3.11. The install and the demo were run on 3.10.20 (pandas 2.3.3) and 3.11.15 (pandas 3.1.2). With pandas 2.3.3 the default `read_csv` parser reads some floats up to 77 units in the last place off, so two cases of `test_fps_from_t_is_exact_for_tracks_written_by_extract_track` fail on 3.10. Measured: pandas 3.1.2 reads the same values exactly.
+Python 3.10 or newer (`pyproject.toml`). CI runs 3.11. The install and the demo were run on 3.10.20 (pandas 2.3.3) and 3.11.15 (pandas 3.1.2). With pandas 2.3.3 the default `read_csv` parser reads some floats up to 77 units in the last place off, so two cases of `test_fps_from_t_is_exact_for_tracks_written_by_extract_track` fail with pandas 2.3.3 (measured on 3.10) and with pandas 3.0.6 (measured on 3.12). The Python version does not matter by itself: `requirements.txt` allows `pandas>=2.1`. Measured: pandas 3.1.2 reads the same values exactly; the 3.0 default parser does not.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
