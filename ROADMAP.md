@@ -25,7 +25,7 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 - Opt-in pseudonymous statistics (PRD R17): settings toggle, privacy note, `POST /v1/stats/sessions` and `POST /v1/stats/delete`, range checks, no access log on those routes
 - `GET /v1/metric-status` serving `docs/metric_status.json` (D35)
 - The API surface test described in D35 (route types, methods, body types, field allowlists, table columns, body size)
-- Contribution guide for drills
+- Contribution guide for drills (the data licence is chosen earlier, in A1, #91)
 
 **Exit check:** a drill merged through a pull request appears in the deployed app without a frontend release; with statistics on, a finished session appears as one row with only the allowed fields, and delete removes it; the route test is part of CI.
 

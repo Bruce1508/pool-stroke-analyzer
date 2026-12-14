@@ -73,7 +73,7 @@ strokelab gives the drill routine and progress record away as open source (Track
 | R14 | Progress: score history and trend per drill, best and recent sessions | Must (Track A) | Not started |
 | R15 | Device storage that survives: persistent-storage request, Home Screen prompt, export and import of all sessions as JSON | Must (Track A) | Not started |
 | R16 | Drill contributions by pull request, validated in CI against the schema and the licence fields | Should (Track A) | Not started |
-| R17 | Opt-in pseudonymous session statistics: off by default; exactly `install_id`, `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` and `score` (one of the last two set); delete on request for every install id the app has held (D35) | Should (Track A) | Not started |
+| R17 | Opt-in pseudonymous session statistics: off by default; exactly `install_id`, `drill_id`, `drill_version`, ISO `week`, `attempts`, `made` and `score` (exactly one of the last two set; `attempts` absent for `run_until_miss`); delete on request for every install id the app has held (D35) | Should (Track A) | Not started |
 
 ## Out of scope for v1
 
