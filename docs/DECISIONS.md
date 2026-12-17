@@ -284,3 +284,14 @@ Contract details settled while fixing the A1-1 review (2026-12-17), following th
 
 Dependency: `jsonschema` 4.26.0 (MIT) with `referencing` (MIT, imported directly, so also named in `requirements.txt`), `jsonschema-specifications` (MIT), `rpds-py` (MIT) and `attrs` (MIT), from PyPI metadata on 2026-12-17. It was already installed through Streamlit's Altair; `requirements.txt` now names it.
 
+## D37. The web app shell: Vue 3, Vite, PWA, pinned versions (accepted with A1-3, 2026-12-17)
+`web/` is a Vue 3 single-page app built by Vite into static files, with a service worker from `vite-plugin-pwa` that precaches the app and the drills bundled from `../drills` at build time, so it loads offline after the first visit. Versions are pinned exactly in `web/package.json`: vue 3.5.47, vite 8.4.4, @vitejs/plugin-vue 6.1.1, vite-plugin-pwa 2.0.0, typescript 6.0.3, vue-tsc 3.4.3, vitest 5.1.2, @playwright/test 1.66.0, @types/node 24.19.5 (Node 22.12 or newer).
+
+TypeScript 6.0.3, not 7.1.2: TypeScript 7 is the native compiler, and `vue-tsc` reaches it only through a TypeScript 6 API bridge (vuejs/language-tools docs, checked 2026-12-17). TypeScript 6 is inside `vue-tsc`'s supported range with no bridge.
+
+Not added yet, because nothing uses them: Dexie (A1-4 stores sessions), jsdom and @vue/test-utils (component tests come with A1-4; jsdom 31 also needs Node 24.15 or newer).
+
+Licences, from npm registry metadata and the installed tree on 2026-12-17: all direct packages are MIT or Apache-2.0 (TypeScript and Playwright). The full tree of 391 packages is MIT, ISC, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, two MPL-2.0 build tools (file-level copyleft, as for Hypothesis in D14), and one CC-BY-4.0 data package. `npm run licences` (`web/scripts/check-licences.mjs`) fails on any GPL or AGPL licence or a missing licence field in the whole tree and runs in CI. `workbox-build` pulls a deprecated `glob` 11.1.0; it runs only at build time.
+
+Checks: Vitest unit tests (drill sorting, the licence rule, and a boundary test that fails when a `web/` source imports `api/` or `strokelab/`), `vue-tsc` type check, and Playwright on a Pixel 7 viewport: the app loads with the network off after the first visit, and the page links its manifest. With the PWA plugin disabled both browser tests fail (checked 2026-12-17). CI runs these in a separate `web` job of the workflow, added with Bruce's approval on 2026-12-17; the Python baseline job is unchanged.
+
