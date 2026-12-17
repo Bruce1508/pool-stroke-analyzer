@@ -33,7 +33,7 @@ def _whole_string_pattern(validator, pattern, instance, schema):
 
 
 def _is_integer(checker, instance) -> bool:
-    """JSON Schema counts 2.0 as an integer; JavaScript and file names do not, so reject floats."""
+    """JSON Schema counts 2.0 as an integer. File names (`@v2.json`) need a real integer, so reject floats on purpose."""
     return isinstance(instance, int) and not isinstance(instance, bool)
 
 
@@ -148,8 +148,16 @@ def check_drill(data: object) -> list[str]:
     )
 
 
-def _time(text: str) -> datetime:
-    return datetime.fromisoformat(text.replace("Z", "+00:00"))  # Python 3.10 does not read "Z"
+def _times(data: dict, fields: tuple[str, ...]) -> tuple[dict[str, datetime], list[str]]:
+    """Parse the timestamps the pattern accepted. The pattern allows day 31 in any month, so parsing can still fail."""
+    parsed, errors = {}, []
+    for f in fields:
+        if f in data:
+            try:
+                parsed[f] = datetime.fromisoformat(data[f].replace("Z", "+00:00"))  # Python 3.10 does not read "Z"
+            except ValueError:
+                errors.append(f"{f}: not a real date")
+    return parsed, errors
 
 
 def check_session(data: object) -> list[str]:
@@ -157,9 +165,10 @@ def check_session(data: object) -> list[str]:
     if errors:
         return errors
     assert isinstance(data, dict)
-    if "ended_at" in data and _time(data["ended_at"]) < _time(data["started_at"]):
-        return ["ended_at: earlier than started_at"]
-    return []
+    t, errors = _times(data, ("started_at", "ended_at"))
+    if not errors and "ended_at" in t and t["ended_at"] < t["started_at"]:
+        errors.append("ended_at: earlier than started_at")
+    return errors
 
 
 def check_export(data: object) -> list[str]:
@@ -167,13 +176,13 @@ def check_export(data: object) -> list[str]:
     if errors:
         return errors
     assert isinstance(data, dict)
-    out = []
+    _, out = _times(data, ("exported_at",))
     if data["install_id"] not in data["install_ids"]:
         out.append("install_id: not listed in install_ids")
     ids = [s["id"] for s in data["sessions"]]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         out.append(f"sessions: duplicate session id {dup}")
-    for i, session in enumerate(data["sessions"]):
+    for i, session in enumerate(data["sessions"]):  # needed: a $ref to the session schema uses the plain validator
         out += [f"sessions.{i}.{e}" for e in check_session(session)]
     return out
 

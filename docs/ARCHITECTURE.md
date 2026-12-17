@@ -94,7 +94,7 @@ tools/       drillcheck.py: checks drills/ against schemas/ and the cross-field 
 
 **Statistics summary (opt-in, pseudonymous).** Seven fields: `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts` (absent for `run_until_miss`), `made`, `score`; exactly one of `made` and `score` is set. Nothing else.
 
-The schemas are `schemas/drill.schema.json`, `schemas/session.schema.json` and `schemas/export.schema.json` (version 1, D36). Rules a JSON Schema cannot express (references between balls, zones, targets and points, the reset and attempts rules of each scoring mode, file names and versions in `drills/` and `drills/archive/`) are in `tools/drillcheck.py`; `tests/test_drills.py` runs them in CI. A change to the contract needs a new `schema_version`.
+The schemas are `schemas/drill.schema.json`, `schemas/session.schema.json` and `schemas/export.schema.json` (version 1, D36). Rules a JSON Schema cannot express (references between balls, zones, targets and points, the reset and attempts rules of each scoring mode, file names and versions in `drills/` and `drills/archive/`) are in `tools/drillcheck.py`; `tests/test_drills.py` runs them in CI. Until the first drill is published, Bruce can still change contract details (D36) without a new `schema_version`; after that, a change needs a new `schema_version`.
 
 ## Target architecture (Phase 3)
 

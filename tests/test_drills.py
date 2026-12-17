@@ -82,7 +82,7 @@ def lag_drill():
         id="lag-test",
         zones=[{"id": "rail", "x0": 0.0, "y0": 0.0, "x1": 0.5, "y1": 4.0}],
         cue_ball="behind_head_string",
-        balls=[{"id": "1", "x": 6.0, "y": 2.0}],
+        balls=[],
         targets=[],
         cue_targets=["rail"],
     )
@@ -273,9 +273,10 @@ def test_a_session_without_end_and_score_is_valid():
         ("stats_enabled", lambda e: e.pop("stats_enabled")),
         ("duplicate session id", lambda e: e["sessions"].append(session())),
         ("exported_at", set_("exported_at", "2026-13-45T25:61:99+99:99")),
+        ("exported_at: not a real date", set_("exported_at", "2026-02-30T20:00:00Z")),
         ("sessions.0", lambda e: e["sessions"][0].__setitem__("ended_at", "2026-12-17T19:00:00-05:00")),
     ],
-    ids=["no-current", "current-not-listed", "dup-ids", "not-v4", "no-stats", "dup-session", "bad-date", "ended-early"],
+    ids=["no-current", "current-not-listed", "dup-ids", "not-v4", "no-stats", "dup-session", "bad-date", "feb30", "ended-early"],
 )
 def test_a_broken_export_is_rejected(expected, change):
     errors = check_export(broken(export, change))
@@ -296,8 +297,11 @@ def test_a_broken_export_is_rejected(expected, change):
         set_("started_at", "2026-12-17T19:05:00z"),
         set_("ended_at", "2026-12-17T19:00:00-05:00"),
         set_("drill_version", 1.0),
+        set_("started_at", "2026-02-30T19:05:00-05:00"),
+        set_("ended_at", "2026-02-30T19:05:00-05:00"),
+        set_("started_at", "2026-12-17T19:05:00.5-05:00"),
     ],
-    ids=["uuid", "offset", "t_ms", "run", "note", "version", "extra", "newline", "lower-z", "ended-early", "float-version"],
+    ids=["uuid", "offset", "t_ms", "run", "note", "version", "extra", "newline", "lower-z", "ended-early", "float-version", "feb30-start", "feb30-end", "one-digit-fraction"],
 )
 def test_a_broken_session_is_rejected(change):
     assert check_session(broken(session, change))
