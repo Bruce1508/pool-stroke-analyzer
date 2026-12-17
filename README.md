@@ -229,4 +229,4 @@ Run `python -m pytest` before every commit. It must pass. Do not loosen a test o
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Code: Apache-2.0, see [LICENSE](LICENSE). Drill data in `drills/`: CC BY 4.0, or CC0 for drills from a CC0 source; see [drills/README.md](drills/README.md).

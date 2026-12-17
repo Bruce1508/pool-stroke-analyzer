@@ -10,7 +10,7 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 
 ### A1: Local drill app
 
-- Drill data licence chosen by Bruce before the first drill is written (#91)
+- Drill data licence: CC BY 4.0, chosen by Bruce on 2026-12-17 (#91, done)
 - Drill format: JSON Schema in `drills/`, CI validation including author, source and licence fields (PRD R11, R16)
 - At least 10 original drills, beginner to advanced (R12)
 - `web/`: Vue 3 + Vite PWA, drill picker, session scoring by tap, progress per drill, all offline in IndexedDB (R13, R14)
