@@ -102,7 +102,6 @@ Real-time feedback during the stroke. Ball and table tracking during games. Shot
 ## Open questions
 
 - Is the straight-in drill enough to label shots for players of every level?
-- Licence of the drill data: CC BY 4.0 proposed (D35). Bruce confirms before the first drill is written.
 - Accounts and sync: which user request would justify them?
 - Which metric do coaches care about most? Ask one coach before Phase 3.
 - Can a mid-range phone run browser pose on a 60 fps clip fast enough? Measure in Phase 3.

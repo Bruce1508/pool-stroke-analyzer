@@ -71,7 +71,7 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
 web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
 api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, metric status, opt-in pseudonymous stats
-drills/      Drill JSON files and drill.schema.json. Data licence separate from code (CC BY 4.0 proposed)
+drills/      Drill JSON files and drill.schema.json. Data licence CC BY 4.0, separate from code
 ```
 
 - `api/` serves no documentation routes; CI exports `api/openapi.json`. Its routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. The API surface test in D35 checks route types, methods, body types, field allowlists, table columns and the 2 KB body limit.
