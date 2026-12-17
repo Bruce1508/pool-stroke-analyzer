@@ -5,10 +5,12 @@ Run `python -m tools.drillcheck [folder]` to check a drill library (default: dri
 from __future__ import annotations
 
 import json
+import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError, validators
 from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,9 +24,31 @@ def _load(name: str) -> dict:
     return json.loads((SCHEMAS / f"{name}.schema.json").read_text(encoding="utf-8"))
 
 
+def _whole_string_pattern(validator, pattern, instance, schema):
+    """ECMAScript `$` (used by the web app) does not match before a final newline; Python's does. Require the match to end the string."""
+    if validator.is_type(instance, "string"):
+        m = re.search(pattern, instance)
+        if m is None or (pattern.endswith("$") and m.end() != len(instance)):
+            yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
+def _is_integer(checker, instance) -> bool:
+    """JSON Schema counts 2.0 as an integer; JavaScript and file names do not, so reject floats."""
+    return isinstance(instance, int) and not isinstance(instance, bool)
+
+
+_Validator = validators.extend(
+    Draft202012Validator,
+    validators={"pattern": _whole_string_pattern},
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine("integer", _is_integer),
+)
 _SCHEMA = {name: _load(name) for name in ("drill", "session", "export")}
 _REGISTRY = Registry().with_resources((s["$id"], Resource.from_contents(s)) for s in _SCHEMA.values())
-_VALIDATOR = {name: Draft202012Validator(s, registry=_REGISTRY) for name, s in _SCHEMA.items()}
+_VALIDATOR = {name: _Validator(s, registry=_REGISTRY) for name, s in _SCHEMA.items()}
+
+
+def _reject_constant(name: str) -> float:
+    raise ValueError(f"{name} is not valid JSON")
 
 
 def _schema_errors(name: str, data: object) -> list[str]:
@@ -63,11 +87,14 @@ def _ball_errors(d: dict, ball_ids: list[str]) -> list[str]:
 def _reference_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list[str]:
     out = []
     if d["cue_ball"] not in CUE_PLACEMENTS and d["cue_ball"] not in zone_ids:
-        out.append(f"cue_ball: {d['cue_ball']} is not a placement or a known zone (unknown zone)")
+        out.append(f"cue_ball: unknown zone {d['cue_ball']}, and not a placement either")
+    if not d["targets"] and not d.get("cue_targets"):
+        out.append("targets: a drill needs a target ball or a cue_targets zone")
+    targeted = [t["ball"] for t in d["targets"]]
+    for dup in sorted({b for b in targeted if targeted.count(b) > 1}):
+        out.append(f"targets: ball {dup} has more than one target")
     for t in d["targets"]:
-        if t["ball"] == "cue":
-            out.append("targets: a target cannot name the cue ball; use cue_targets (target the cue ball)")
-        elif t["ball"] not in object_balls:
+        if t["ball"] not in object_balls:
             out.append(f"targets: unknown ball {t['ball']}")
         if "zone" in t and t["zone"] not in zone_ids:
             out.append(f"targets: unknown zone {t['zone']}")
@@ -121,16 +148,40 @@ def check_drill(data: object) -> list[str]:
     )
 
 
+def _time(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))  # Python 3.10 does not read "Z"
+
+
 def check_session(data: object) -> list[str]:
-    return _schema_errors("session", data)
+    errors = _schema_errors("session", data)
+    if errors:
+        return errors
+    assert isinstance(data, dict)
+    if "ended_at" in data and _time(data["ended_at"]) < _time(data["started_at"]):
+        return ["ended_at: earlier than started_at"]
+    return []
 
 
 def check_export(data: object) -> list[str]:
-    return _schema_errors("export", data)
+    errors = _schema_errors("export", data)
+    if errors:
+        return errors
+    assert isinstance(data, dict)
+    out = []
+    if data["install_id"] not in data["install_ids"]:
+        out.append("install_id: not listed in install_ids")
+    ids = [s["id"] for s in data["sessions"]]
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        out.append(f"sessions: duplicate session id {dup}")
+    for i, session in enumerate(data["sessions"]):
+        out += [f"sessions.{i}.{e}" for e in check_session(session)]
+    return out
 
 
 def check_library(folder: Path) -> list[str]:
     """Every drill file in `folder` and `folder/archive`, their names, and their versions."""
+    if not folder.is_dir():
+        return [f"{folder}: not a folder"]
     out: list[str] = []
     seen: dict[tuple[str, int], Path] = {}
     current: dict[str, int] = {}
@@ -139,8 +190,8 @@ def check_library(folder: Path) -> list[str]:
     for path, in_archive in files:
         rel = path.relative_to(folder)
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            data = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_constant)
+        except (UnicodeDecodeError, ValueError) as e:
             out.append(f"{rel}: not valid JSON ({e})")
             continue
         errors = check_drill(data)

@@ -76,7 +76,31 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+            "pattern": "^[A-Za-z0-9_-]{1,20}$",
+            "not": {
+              "enum": [
+                "cue",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "fixed",
+                "ball_in_hand",
+                "behind_head_string"
+              ]
+            },
+            "description": "must not equal a ball id or a cue ball placement"
           },
           "x0": {
             "type": "number"
@@ -137,117 +161,11 @@
             "maximum": 4
           },
           "frozen_to": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      }
-    },
-    "cue_ball": {
-      "type": "string",
-      "minLength": 1,
-      "description": "fixed, ball_in_hand, behind_head_string, or a zone id"
-    },
-    "targets": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "oneOf": [
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "ball",
-              "pocket"
-            ],
-            "properties": {
-              "ball": {
-                "enum": [
-                  "cue",
-                  "1",
-                  "2",
-                  "3",
-                  "4",
-                  "5",
-                  "6",
-                  "7",
-                  "8",
-                  "9",
-                  "10",
-                  "11",
-                  "12",
-                  "13",
-                  "14",
-                  "15"
-                ]
-              },
-              "pocket": {
-                "enum": [
-                  "head_left",
-                  "head_right",
-                  "side_left",
-                  "side_right",
-                  "foot_left",
-                  "foot_right",
-                  "any_pocket"
-                ]
-              }
-            }
-          },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "ball",
-              "zone"
-            ],
-            "properties": {
-              "ball": {
-                "enum": [
-                  "cue",
-                  "1",
-                  "2",
-                  "3",
-                  "4",
-                  "5",
-                  "6",
-                  "7",
-                  "8",
-                  "9",
-                  "10",
-                  "11",
-                  "12",
-                  "13",
-                  "14",
-                  "15"
-                ]
-              },
-              "zone": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,20}$"
-              }
-            }
-          }
-        ]
-      }
-    },
-    "cue_targets": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9_-]{1,20}$"
-      }
-    },
-    "order": {
-      "oneOf": [
-        {
-          "const": "any"
-        },
-        {
-          "type": "array",
-          "minItems": 1,
-          "items": {
             "enum": [
+              "head",
+              "foot",
+              "left",
+              "right",
               "cue",
               "1",
               "2",
@@ -264,10 +182,112 @@
               "13",
               "14",
               "15"
-            ]
+            ],
+            "description": "a rail (head, foot, left, right) or another ball"
           }
         }
-      ]
+      }
+    },
+    "cue_ball": {
+      "type": "string",
+      "minLength": 1,
+      "description": "fixed, ball_in_hand, behind_head_string, or a zone id"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ball"
+        ],
+        "properties": {
+          "ball": {
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15"
+            ]
+          },
+          "pocket": {
+            "enum": [
+              "head_left",
+              "head_right",
+              "side_left",
+              "side_right",
+              "foot_left",
+              "foot_right",
+              "any_pocket"
+            ]
+          },
+          "zone": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "pocket"
+            ]
+          },
+          {
+            "required": [
+              "zone"
+            ]
+          }
+        ]
+      }
+    },
+    "cue_targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,20}$"
+      }
+    },
+    "order": {
+      "if": {
+        "type": "string"
+      },
+      "then": {
+        "const": "any"
+      },
+      "else": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15"
+          ]
+        }
+      }
     },
     "reset": {
       "enum": [

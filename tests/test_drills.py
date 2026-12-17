@@ -39,7 +39,7 @@ def points_drill():
         id="position-test",
         zones=[{"id": "A", "x0": 6.0, "y0": 1.0, "x1": 7.0, "y1": 3.0}],
         cue_ball="ball_in_hand",
-        balls=[{"id": "1", "x": 7.0, "y": 0.0, "frozen_to": "right"}],
+        balls=[{"id": "1", "x": 7.0, "y": 0.0, "frozen_to": "left"}],
         targets=[{"ball": "1", "pocket": "any_pocket"}],
         cue_targets=["A"],
         scoring={"mode": "points", "points": {"1": 1, "A": 2}},
@@ -62,7 +62,34 @@ def run_drill():
     return d
 
 
-@pytest.mark.parametrize("make", [made_drill, points_drill, run_drill])
+def zone_drill():
+    """Covers the valid paths the other drills miss: a zone as cue ball placement, a zone target, a ball frozen to a ball."""
+    d = made_drill()
+    d.update(
+        id="zone-test",
+        zones=[{"id": "start", "x0": 0.5, "y0": 0.5, "x1": 2.0, "y1": 3.5}, {"id": "goal", "x0": 6.0, "y0": 0.0, "x1": 8.0, "y1": 4.0}],
+        cue_ball="start",
+        balls=[{"id": "1", "x": 4.0, "y": 2.0}, {"id": "2", "x": 4.1, "y": 2.0, "frozen_to": "1"}],
+        targets=[{"ball": "1", "zone": "goal"}, {"ball": "2", "pocket": "side_left"}],
+    )
+    return d
+
+
+def lag_drill():
+    """A cue-ball-only drill: no object ball target, only a cue target zone, cue ball behind the head string."""
+    d = made_drill()
+    d.update(
+        id="lag-test",
+        zones=[{"id": "rail", "x0": 0.0, "y0": 0.0, "x1": 0.5, "y1": 4.0}],
+        cue_ball="behind_head_string",
+        balls=[{"id": "1", "x": 6.0, "y": 2.0}],
+        targets=[],
+        cue_targets=["rail"],
+    )
+    return d
+
+
+@pytest.mark.parametrize("make", [made_drill, points_drill, run_drill, zone_drill, lag_drill])
 def test_valid_drills_of_every_scoring_mode_pass(make):
     assert check_drill(make()) == []
 
@@ -89,9 +116,26 @@ CASES = [
     ("cue ball listed", lambda d: d["balls"].append({"id": "cue", "x": 1.0, "y": 1.0}), points_drill),
     ("no cue ball", lambda d: d.__setitem__("balls", [d["balls"][1]]), made_drill),
     ("unknown ball", lambda d: d["targets"].append({"ball": "9", "pocket": "head_left"}), made_drill),
-    ("target the cue ball", lambda d: d["targets"].append({"ball": "cue", "pocket": "head_left"}), made_drill),
+    ("targets.1.ball", lambda d: d["targets"].append({"ball": "cue", "pocket": "head_left"}), made_drill),
+    ("more than one target", lambda d: d["targets"].append({"ball": "1", "pocket": "head_left"}), made_drill),
+    ("needs a target", set_("cue_targets", []), lag_drill),
+    ("needs a target", set_("targets", []), made_drill),
+    ("targets.0", lambda d: d["targets"].__setitem__(0, {"ball": "1", "pocket": "foot_middle"}), made_drill),
+    ("targets.0", lambda d: d["targets"].__setitem__(0, {"ball": "1", "pocket": "foot_left", "zone": "A"}), points_drill),
+    ("zones.0.id", lambda d: d["zones"].__setitem__(0, {"id": "1", "x0": 6.0, "y0": 1.0, "x1": 7.0, "y1": 3.0}), points_drill),
+    ("zones.0.id", lambda d: d["zones"].__setitem__(0, {"id": "fixed", "x0": 6.0, "y0": 1.0, "x1": 7.0, "y1": 3.0}), points_drill),
+    ("zones.0.id", lambda d: d["zones"].__setitem__(0, {"id": "A\n", "x0": 6.0, "y0": 1.0, "x1": 7.0, "y1": 3.0}), points_drill),
+    ("outside the playing surface", lambda d: d["zones"].__setitem__(0, {"id": "A", "x0": -0.5, "y0": 1.0, "x1": 7.0, "y1": 3.0}), points_drill),
+    ("outside the playing surface", lambda d: d["zones"].__setitem__(0, {"id": "A", "x0": 6.0, "y0": 1.0, "x1": 7.0, "y1": 4.5}), points_drill),
+    ("balls.0.frozen_to", lambda d: d["balls"][0].__setitem__("frozen_to", "cushion"), points_drill),
+    ("scoring", lambda d: d["scoring"].__setitem__("points", {"1": 1}), made_drill),
+    ("points table", lambda d: d["scoring"].__setitem__("points", {}), points_drill),
+    ("version", set_("version", 2.0), made_drill),
+    ("attempts", set_("attempts", 10.0), made_drill),
+    ("order", set_("order", "all"), run_drill),
     ("unknown zone", lambda d: d["targets"].__setitem__(0, {"ball": "1", "zone": "Z"}), made_drill),
     ("unknown zone", set_("cue_targets", ["Z"]), points_drill),
+    ("unknown zone", set_("cue_ball", "nowhere"), zone_drill),
     ("unknown zone", set_("cue_ball", "Z"), points_drill),
     ("outside the playing surface", lambda d: d["zones"].__setitem__(0, {"id": "A", "x0": 6.0, "y0": 1.0, "x1": 9.0, "y1": 3.0}), points_drill),
     ("empty zone", lambda d: d["zones"].__setitem__(0, {"id": "A", "x0": 7.0, "y0": 1.0, "x1": 6.0, "y1": 3.0}), points_drill),
@@ -154,6 +198,24 @@ def test_library_rejects_an_archived_version_newer_than_the_current_one(tmp_path
     assert any("newer" in e for e in check_library(tmp_path))
 
 
+def test_library_rejects_nan_and_infinity(tmp_path):
+    text = json.dumps(made_drill()).replace('"x": 2.0', '"x": NaN')
+    (tmp_path / "straight-in-test.json").write_text(text, encoding="utf-8")
+    assert any("NaN is not valid JSON" in e for e in check_library(tmp_path))
+
+
+def test_library_reports_a_top_level_array_and_a_file_that_is_not_utf8(tmp_path):
+    (tmp_path / "a.json").write_text("[1, 2]", encoding="utf-8")
+    (tmp_path / "b.json").write_bytes(b"\xff\xfe\x00")
+    errors = check_library(tmp_path)
+    assert any(e.startswith("a.json: (root)") and "object" in e for e in errors)
+    assert any(e.startswith("b.json: not valid JSON") for e in errors)
+
+
+def test_library_rejects_a_missing_folder(tmp_path):
+    assert check_library(tmp_path / "nope") == [f"{tmp_path / 'nope'}: not a folder"]
+
+
 def test_library_reports_a_file_that_is_not_json(tmp_path):
     (tmp_path / "bad.json").write_text("{not json", encoding="utf-8")
     assert any("not valid JSON" in e for e in check_library(tmp_path))
@@ -176,16 +238,48 @@ def session():
     }
 
 
-def test_a_valid_session_and_export_pass():
-    assert check_session(session()) == []
-    export = {
+INSTALL = "7d3f0e1c-9a2b-4c5d-8e6f-1a2b3c4d5e6f"
+
+
+def export():
+    return {
         "schema_version": 1,
-        "exported_at": "2026-12-17T20:00:00Z",
-        "install_ids": ["7d3f0e1c-9a2b-4c5d-8e6f-1a2b3c4d5e6f"],
+        "exported_at": "2026-12-17T20:00:00.123Z",
+        "install_id": INSTALL,
+        "install_ids": [INSTALL],
         "stats_enabled": False,
         "sessions": [session()],
     }
-    assert check_export(export) == []
+
+
+def test_a_valid_session_and_export_pass():
+    assert check_session(session()) == []
+    assert check_export(export()) == []
+
+
+def test_a_session_without_end_and_score_is_valid():
+    s = session()
+    del s["ended_at"], s["score"]
+    assert check_session(s) == []
+
+
+@pytest.mark.parametrize(
+    "expected, change",
+    [
+        ("install_id", lambda e: e.pop("install_id")),
+        ("install_id", set_("install_ids", [])),
+        ("install_ids", set_("install_ids", [INSTALL, INSTALL])),
+        ("install_ids", set_("install_ids", [INSTALL, "7d3f0e1c-9a2b-1c5d-8e6f-1a2b3c4d5e6f"])),
+        ("stats_enabled", lambda e: e.pop("stats_enabled")),
+        ("duplicate session id", lambda e: e["sessions"].append(session())),
+        ("exported_at", set_("exported_at", "2026-13-45T25:61:99+99:99")),
+        ("sessions.0", lambda e: e["sessions"][0].__setitem__("ended_at", "2026-12-17T19:00:00-05:00")),
+    ],
+    ids=["no-current", "current-not-listed", "dup-ids", "not-v4", "no-stats", "dup-session", "bad-date", "ended-early"],
+)
+def test_a_broken_export_is_rejected(expected, change):
+    errors = check_export(broken(export, change))
+    assert any(expected in e for e in errors), errors
 
 
 @pytest.mark.parametrize(
@@ -198,16 +292,19 @@ def test_a_valid_session_and_export_pass():
         lambda s: s["attempts"][1].__setitem__("note", "x" * 201),
         set_("drill_version", 0),
         set_("extra", 1),
+        set_("id", "0f8c1a52-5b5c-4b0e-9a55-0c8f1e2a3b4c\n"),
+        set_("started_at", "2026-12-17T19:05:00z"),
+        set_("ended_at", "2026-12-17T19:00:00-05:00"),
+        set_("drill_version", 1.0),
     ],
-    ids=["uuid", "offset", "t_ms", "run", "note", "version", "extra"],
+    ids=["uuid", "offset", "t_ms", "run", "note", "version", "extra", "newline", "lower-z", "ended-early", "float-version"],
 )
 def test_a_broken_session_is_rejected(change):
     assert check_session(broken(session, change))
 
 
 def test_an_export_with_a_broken_session_is_rejected():
-    export = {"schema_version": 1, "exported_at": "2026-12-17T20:00:00Z", "install_ids": [], "stats_enabled": False, "sessions": [broken(session, set_("id", "x"))]}
-    assert check_export(export)
+    assert check_export(broken(export, lambda e: e["sessions"].__setitem__(0, broken(session, set_("id", "x")))))
 
 
 def test_cli_exit_code_follows_the_errors(tmp_path, capsys):

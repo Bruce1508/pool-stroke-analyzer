@@ -19,4 +19,4 @@ To reuse a CC BY 4.0 drill, also commercially: credit the drill's `author`, name
 - Do not copy drills from Billiard University exams, the Video Encyclopedia of Pool Practice, books or paid apps. They are not licensed for reuse.
 - Every drill file names its `author`, `source` and `licence`.
 
-The drill format (`drill.schema.json`) comes with task A1-1. The full contribution guide comes with A2. Both are listed in [docs/BACKLOG.md](../docs/BACKLOG.md), Track A.
+The drill format is [schemas/drill.schema.json](../schemas/drill.schema.json), described in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) (Drill contract). Check the library with `python -m tools.drillcheck`. The full contribution guide comes with A2 ([docs/BACKLOG.md](../docs/BACKLOG.md), Track A).
