@@ -49,7 +49,7 @@ Work top to bottom. This file sets the order. GitHub Issues hold status, accepta
 Does not wait for Phase 1 or 2. [Milestone](https://github.com/Bruce1508/pool-stroke-analyzer/milestone/7). Exit checks in [ROADMAP.md](../ROADMAP.md), Track A.
 
 - [ ] **A1-1 Drill JSON Schema and CI validation.** ([#84](https://github.com/Bruce1508/pool-stroke-analyzer/issues/84)) PRD R11, R16.
-- [ ] **A1-0 Drill data licence, then contribution guide (Bruce).** ([#91](https://github.com/Bruce1508/pool-stroke-analyzer/issues/91)) Licence done: CC BY 4.0 in `drills/LICENSE`. The contribution guide follows in A2.
+- [x] **A1-0 Drill data licence, then contribution guide (Bruce).** ([#91](https://github.com/Bruce1508/pool-stroke-analyzer/issues/91)) Licence done: CC BY 4.0 in `drills/LICENSE`. The contribution guide follows in A2.
 - [ ] **A1-2 Write 10 original drills (Bruce).** ([#85](https://github.com/Bruce1508/pool-stroke-analyzer/issues/85)) PRD R12. Needs A1-1 and the licence from A1-0.
 - [ ] **A1-3 Scaffold `web/`: Vue 3, Vite, PWA.** ([#86](https://github.com/Bruce1508/pool-stroke-analyzer/issues/86)) Supersedes the Next.js shell in [#20](https://github.com/Bruce1508/pool-stroke-analyzer/issues/20).
 - [ ] **A1-4 Drill session scoring and progress.** ([#87](https://github.com/Bruce1508/pool-stroke-analyzer/issues/87)) PRD R13, R14. Needs A1-1, A1-3.
