@@ -71,13 +71,15 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
 web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
 api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, metric status, opt-in pseudonymous stats
-drills/      Drill JSON files and drill.schema.json. Data licence CC BY 4.0, separate from code
+drills/      Drill JSON files only. Data licence CC BY 4.0 (or CC0), separate from code
+schemas/     drill, session and export JSON Schemas (code, Apache-2.0)
+tools/       drillcheck.py: checks drills/ against schemas/ and the cross-field rules
 ```
 
 - `api/` serves no documentation routes; CI exports `api/openapi.json`. Its routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. The API surface test in D35 checks route types, methods, body types, field allowlists, table columns and the 2 KB body limit.
 - `api/` does not import `strokelab/` in v1.
 - `web/` bundles `drills/` at build time. It shows a stroke metric outside the debug view only when `GET /v1/metric-status` (serving `docs/metric_status.json`) says `stable`, and fetches it on each start when online. No metric is shown before Phase 3.
-- `web/` and `api/` share only the OpenAPI document and `drills/drill.schema.json`.
+- `web/` and `api/` share only the OpenAPI document and `schemas/drill.schema.json`.
 - Sessions stay on the device in v1. No accounts. Statistics are opt-in and pseudonymous (D35).
 
 ## Drill contract (draft, Track A)
@@ -92,7 +94,7 @@ drills/      Drill JSON files and drill.schema.json. Data licence CC BY 4.0, sep
 
 **Statistics summary (opt-in, pseudonymous).** Seven fields: `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts` (absent for `run_until_miss`), `made`, `score`; exactly one of `made` and `score` is set. Nothing else.
 
-The schema is a draft. The first Track A task (PRD R11) fixes it with tests; afterwards it changes only with a new `schema_version`.
+The schemas are `schemas/drill.schema.json`, `schemas/session.schema.json` and `schemas/export.schema.json` (version 1, D36). Rules a JSON Schema cannot express (references between balls, zones, targets and points, the reset and attempts rules of each scoring mode, file names and versions in `drills/` and `drills/archive/`) are in `tools/drillcheck.py`; `tests/test_drills.py` runs them in CI. A change to the contract needs a new `schema_version`.
 
 ## Target architecture (Phase 3)
 

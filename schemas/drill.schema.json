@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Bruce1508/pool-stroke-analyzer/schemas/drill.schema.json",
+  "title": "strokelab drill",
+  "description": "One drill of the open drill library (D35, docs/ARCHITECTURE.md Drill contract). Coordinates are diamond units: x 0 (head rail) to 8 (foot rail), y 0 (left rail) to 4 (right rail).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "title",
+    "level",
+    "tables",
+    "zones",
+    "balls",
+    "cue_ball",
+    "targets",
+    "order",
+    "reset",
+    "scoring",
+    "instructions",
+    "author",
+    "source",
+    "licence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 60
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "level": {
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,20}$"
+          },
+          "x0": {
+            "type": "number"
+          },
+          "y0": {
+            "type": "number"
+          },
+          "x1": {
+            "type": "number"
+          },
+          "y1": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "balls": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "cue",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15"
+            ]
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "frozen_to": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cue_ball": {
+      "type": "string",
+      "minLength": 1,
+      "description": "fixed, ball_in_hand, behind_head_string, or a zone id"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ball",
+              "pocket"
+            ],
+            "properties": {
+              "ball": {
+                "enum": [
+                  "cue",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15"
+                ]
+              },
+              "pocket": {
+                "enum": [
+                  "head_left",
+                  "head_right",
+                  "side_left",
+                  "side_right",
+                  "foot_left",
+                  "foot_right",
+                  "any_pocket"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ball",
+              "zone"
+            ],
+            "properties": {
+              "ball": {
+                "enum": [
+                  "cue",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6",
+                  "7",
+                  "8",
+                  "9",
+                  "10",
+                  "11",
+                  "12",
+                  "13",
+                  "14",
+                  "15"
+                ]
+              },
+              "zone": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,20}$"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "cue_targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,20}$"
+      }
+    },
+    "order": {
+      "oneOf": [
+        {
+          "const": "any"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "cue",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15"
+            ]
+          }
+        }
+      ]
+    },
+    "reset": {
+      "enum": [
+        "each_attempt",
+        "each_run",
+        "never"
+      ]
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "made_of_attempts",
+            "points",
+            "run_until_miss"
+          ]
+        },
+        "points": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    },
+    "instructions": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "licence": {
+      "enum": [
+        "CC-BY-4.0",
+        "CC0-1.0"
+      ]
+    }
+  }
+}
