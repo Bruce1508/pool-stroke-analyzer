@@ -65,10 +65,39 @@ This CSV is the contract between any pose backend and the analysis. The web app 
 4. The largest-person rule can switch people when someone walks behind the player.
 5. Pose runs on every frame at up to 960 px wide. A 4K clip takes minutes on a laptop CPU.
 
+## Repository layout and boundaries (D35)
+
+```
+strokelab/   Python reference pipeline, harness, CLI, Streamlit app (Track B science)
+web/         Vue 3 + Vite PWA, TypeScript. Drill sessions in IndexedDB. Later: browser pose and analysis
+api/         FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, asyncpg. Drill library, metric status, opt-in pseudonymous stats
+drills/      Drill JSON files and drill.schema.json. Data licence separate from code (CC BY 4.0 proposed)
+```
+
+- `api/` serves no documentation routes; CI exports `api/openapi.json`. Its routes are GET or HEAD, except `POST /v1/stats/sessions` and `POST /v1/stats/delete`. The API surface test in D35 checks route types, methods, body types, field allowlists, table columns and the 2 KB body limit.
+- `api/` does not import `strokelab/` in v1.
+- `web/` bundles `drills/` at build time. It shows a stroke metric outside the debug view only when `GET /v1/metric-status` (serving `docs/metric_status.json`) says `stable`, and fetches it on each start when online. No metric is shown before Phase 3.
+- `web/` and `api/` share only the OpenAPI document and `drills/drill.schema.json`.
+- Sessions stay on the device in v1. No accounts. Statistics are opt-in and pseudonymous (D35).
+
+## Drill contract (draft, Track A)
+
+**Coordinates.** Diamond units on the playing surface, measured from the nose of the cushions. `x` runs along the long axis from the head rail (0) to the foot rail (8); `y` runs from the left long rail (0) to the right long rail (4), as seen standing behind the head rail facing the foot rail. The playing surface is 8 by 4 diamonds on every regulation table, so a layout keeps its shape on 7, 8 and 9 ft tables. Ball size does not scale with the table, so a ball touching a rail or another ball also carries `frozen_to` (a rail name or a ball id); its coordinates stay approximate and the drawing places it touching.
+
+**Pockets.** `head_left`, `head_right`, `side_left`, `side_right`, `foot_left`, `foot_right`.
+
+**Drill file.** `schema_version`; `id` (stable slug); `version` (integer, raised when the layout, targets or scoring change, so old sessions keep their meaning; older versions move to `drills/archive/` and stay loadable); `title`; `level` (beginner, intermediate, advanced); `tables` (list of sizes the drill suits, from 7, 8, 9 ft); `zones` (list, each with an `id` and an axis-aligned rectangle in diamond units); `balls` (each with `id`: `1` to `15`, or `cue` only when the cue ball placement is `fixed`; `x` and `y`; optional `frozen_to`, a rail or ball id, which tells the drawing to place the ball touching it); `cue_ball` placement (`fixed`, `ball_in_hand`, `behind_head_string`, or a zone id); `targets` (per object ball: a pocket, `any_pocket`, or a zone id); `cue_targets` (optional list of zone ids for position play); `order` (`any`, or a list of ball ids); `reset` (`each_attempt`, `each_run` or `never`); `attempts` (number per session; required for `made_of_attempts` and `points`, absent for `run_until_miss`); `scoring` (`made_of_attempts`; `points` with a table keyed by ball or zone id; or `run_until_miss`, where `reset` is `each_run`: the layout is set up again at the start of each run, a session holds one or more runs, and the session score is the best run); `instructions`; `author`, `source`, and `licence` (an SPDX id from an allowlist, for example `CC-BY-4.0`, `CC0-1.0`).
+
+**Session record.** `schema_version`; `id` (UUID v4, created on the device, used to merge imports without duplicates); `drill_id`; `drill_version`; `started_at` (ISO 8601 with UTC offset); `attempts` (each: `t_ms` from the session start, `made` true or false, optional `points`, optional `run` number for `run_until_miss`, optional note); `score` (derived, stored for display); `ended_at`. Progress trends group sessions by drill id and version and mark where the version changes. Export is a JSON object with `schema_version`, `exported_at`, the list of install ids, the statistics setting, and the session array.
+
+**Statistics summary (opt-in, pseudonymous).** Seven fields: `install_id` (random UUID on the device), `drill_id`, `drill_version`, ISO `week`, `attempts` (absent for `run_until_miss`), `made`, `score`; exactly one of `made` and `score` is set. Nothing else.
+
+The schema is a draft. The first Track A task (PRD R11) fixes it with tests; afterwards it changes only with a new `schema_version`.
+
 ## Target architecture (Phase 3)
 
 ```
-browser: video file ─► frames (HTMLVideoElement or WebCodecs)
+browser (Vue 3 app from Track A): video file ─► frames (HTMLVideoElement or WebCodecs; Safari timing to be measured, D35)
         Web Worker: @mediapipe/tasks-vision PoseLandmarker, runningMode VIDEO, detectForVideo(frame, ms)
         ─► raw track (same columns as above) ─► TypeScript analysis ─► report UI
         IndexedDB: sessions and keypoints. No video leaves the device.
