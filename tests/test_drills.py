@@ -329,6 +329,19 @@ def test_a_progressive_drill_may_start_at_its_last_level():
     assert check_drill(d) == []
 
 
+@pytest.mark.parametrize("frozen", ["left", "1"])
+def test_a_level_ball_may_be_frozen_to_a_rail_or_a_base_ball(frozen):
+    d = progressive_drill()
+    d["levels"][1]["balls"][0]["frozen_to"] = frozen
+    assert check_drill(d) == []
+
+
+def test_a_session_level_of_20_is_valid():
+    s = session()
+    s["attempts"][0]["level"] = 20
+    assert check_session(s) == []
+
+
 def test_a_session_level_above_20_is_rejected():
     s = session()
     s["attempts"][0]["level"] = 21
