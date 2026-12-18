@@ -110,6 +110,11 @@ def progressive_drill():
     return d
 
 
+def ladder(n):
+    """n progressive levels, the cue ball 0.1 diamond farther back on each."""
+    return [{"label": f"step {i}", "balls": [{"id": "cue", "x": round(7.0 - 0.1 * i, 1), "y": 3.5}]} for i in range(n)]
+
+
 @pytest.mark.parametrize("make", [made_drill, points_drill, run_drill, zone_drill, lag_drill, progressive_drill])
 def test_valid_drills_of_every_scoring_mode_pass(make):
     assert check_drill(make()) == []
@@ -162,6 +167,10 @@ CASES = [
     ("progression.start", lambda d: d["progression"].__setitem__("start", 4), progressive_drill),
     ("progression.up_on_make", lambda d: d["progression"].__setitem__("up_on_make", 0), progressive_drill),
     ("progression.down_on_miss", lambda d: d["progression"].__setitem__("down_on_miss", 4), progressive_drill),
+    ("progression.start", lambda d: d["progression"].__setitem__("start", 0), progressive_drill),
+    ("progression.up_on_make", lambda d: d["progression"].__setitem__("up_on_make", 4), progressive_drill),
+    ("progression.down_on_miss", lambda d: d["progression"].__setitem__("down_on_miss", 0), progressive_drill),
+    ("is too long", lambda d: d.__setitem__("levels", ladder(21)), progressive_drill),
     ("attempts", lambda d: d.pop("attempts"), progressive_drill),
     ("each_attempt", set_("reset", "never"), progressive_drill),
     ("unknown ball", lambda d: d["levels"][1]["balls"].append({"id": "9", "x": 1.0, "y": 1.0}), progressive_drill),
@@ -297,6 +306,13 @@ def export():
 def test_a_valid_session_and_export_pass():
     assert check_session(session()) == []
     assert check_export(export()) == []
+
+
+def test_a_progressive_drill_may_have_20_levels_and_steps_of_3():
+    d = progressive_drill()
+    d["levels"] = ladder(20)
+    d["progression"].update(up_on_make=3, down_on_miss=3)
+    assert check_drill(d) == []
 
 
 def test_a_progressive_drill_may_start_at_its_last_level():
