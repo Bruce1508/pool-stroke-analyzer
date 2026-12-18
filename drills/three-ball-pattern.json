@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "id": "three-ball-pattern",
+  "version": 1,
+  "title": "Three-ball pattern",
+  "level": "advanced",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [],
+  "balls": [
+    {
+      "id": "1",
+      "x": 6.8,
+      "y": 0.9
+    },
+    {
+      "id": "2",
+      "x": 3.0,
+      "y": 3.4
+    },
+    {
+      "id": "3",
+      "x": 5.2,
+      "y": 2.2
+    }
+  ],
+  "cue_ball": "ball_in_hand",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "2",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "3",
+      "pocket": "any_pocket"
+    }
+  ],
+  "order": [
+    "1",
+    "2",
+    "3"
+  ],
+  "reset": "each_attempt",
+  "attempts": 10,
+  "scoring": {
+    "mode": "made_of_attempts"
+  },
+  "instructions": "Ball in hand on the 1 ball, then play the 1, 2 and 3 in order into any pockets. A make is all three in order with no scratch. The 1 ball near the foot left corner sends the cue ball up table to the 2; plan the angle on the 2 that leaves the 3 near the center.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}

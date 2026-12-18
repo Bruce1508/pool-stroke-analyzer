@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "three-speeds-one-line",
+  "version": 1,
+  "title": "Stop, follow, draw on one line",
+  "level": "beginner",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "stop",
+      "x0": 6.25,
+      "y0": 2.25,
+      "x1": 6.75,
+      "y1": 2.75
+    },
+    {
+      "id": "follow",
+      "x0": 6.85,
+      "y0": 2.85,
+      "x1": 7.35,
+      "y1": 3.35
+    },
+    {
+      "id": "draw",
+      "x0": 5.5,
+      "y0": 1.5,
+      "x1": 6.0,
+      "y1": 2.0
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 5.0,
+      "y": 1.0
+    },
+    {
+      "id": "1",
+      "x": 6.5,
+      "y": 2.5
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "foot_right"
+    }
+  ],
+  "order": "any",
+  "reset": "each_attempt",
+  "cue_targets": [
+    "stop",
+    "follow",
+    "draw"
+  ],
+  "attempts": 15,
+  "scoring": {
+    "mode": "points",
+    "points": {
+      "1": 1,
+      "stop": 1,
+      "follow": 1,
+      "draw": 1
+    }
+  },
+  "instructions": "A straight-in shot into the foot right corner, cue ball two diamonds behind the 1 ball. Call the shots in turn: stop, follow, draw, stop, and so on. One point for the 1 ball in the pocket, one more when the cue ball ends in the zone you called. A zone you did not call scores nothing, and a zone without the ball in scores nothing. Best possible: 30.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}

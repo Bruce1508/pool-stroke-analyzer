@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "corner-cut-ladder",
+  "version": 1,
+  "title": "Corner cut ladder",
+  "level": "intermediate",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 5.27,
+      "y": 2.36
+    },
+    {
+      "id": "1",
+      "x": 6.5,
+      "y": 1.5
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "foot_left"
+    }
+  ],
+  "order": "any",
+  "reset": "each_attempt",
+  "attempts": 15,
+  "scoring": {
+    "mode": "progressive"
+  },
+  "levels": [
+    {
+      "label": "10 degree cut"
+    },
+    {
+      "label": "20 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.14,
+          "y": 2.13
+        }
+      ]
+    },
+    {
+      "label": "30 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.05,
+          "y": 1.89
+        }
+      ]
+    },
+    {
+      "label": "40 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.01,
+          "y": 1.63
+        }
+      ]
+    },
+    {
+      "label": "50 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.01,
+          "y": 1.37
+        }
+      ]
+    },
+    {
+      "label": "60 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.05,
+          "y": 1.11
+        }
+      ]
+    },
+    {
+      "label": "70 degree cut",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.14,
+          "y": 0.87
+        }
+      ]
+    }
+  ],
+  "progression": {
+    "start": 3,
+    "up_on_make": 1,
+    "down_on_miss": 1
+  },
+  "instructions": "The 1 ball is one and a half diamonds out from the foot left corner. The cue ball stays 1.5 diamonds from it and swings toward the left rail, 10 degrees more cut per level, from 10 to 70 degrees. A make is the 1 ball in the pocket; the cue ball may go anywhere except a pocket. Start at 30 degrees. Run the same drill into the foot right corner from the mirrored spots to compare your weak side.",
+  "source": "Written for this project. Scoring uses the progressive practice method of Bob Jewett (Billiards Digest, December 1992).",
+  "author": "Bruce Vo",
+  "licence": "CC-BY-4.0"
+}
