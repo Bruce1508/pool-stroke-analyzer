@@ -16,3 +16,8 @@ cache/
 .hypothesis/
 .DS_Store
 out_rerun/
+
+# Files of other coding agents, kept local
+.agents/
+.codex/
+AGENTS.md
