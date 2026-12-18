@@ -181,6 +181,8 @@ CASES = [
     ("duplicate level label", lambda d: d["levels"][1].__setitem__("label", "1 diamond"), progressive_drill),
     ("same layout", lambda d: d["levels"].append({"label": "4 diamonds"}), progressive_drill),
     ("same layout", lambda d: d["levels"][1]["balls"][0].__setitem__("x", 7.0), progressive_drill),
+    ("same layout", lambda d: d["levels"][1]["balls"][0].__setitem__("x", 7), progressive_drill),
+    ("more than once", lambda d: d["levels"][2]["zones"].append({"id": "back", "x0": 0.0, "y0": 0.0, "x1": 3.0, "y1": 4.0}), progressive_drill),
     ("frozen_to", lambda d: d["levels"][1]["balls"][0].__setitem__("frozen_to", "cue"), progressive_drill),
     ("frozen_to", lambda d: d["levels"][1]["balls"][0].__setitem__("frozen_to", "9"), progressive_drill),
     ("more than once", lambda d: d["levels"][1]["balls"].append({"id": "cue", "x": 6.5, "y": 3.5}), progressive_drill),
@@ -312,6 +314,12 @@ def test_a_progressive_drill_may_have_20_levels_and_steps_of_3():
     d = progressive_drill()
     d["levels"] = ladder(20)
     d["progression"].update(up_on_make=3, down_on_miss=3)
+    assert check_drill(d) == []
+
+
+def test_progressive_levels_may_differ_only_in_a_zone():
+    d = progressive_drill()
+    d["levels"] = [{"label": "wide"}, {"label": "narrow", "zones": [{"id": "back", "x0": 0.0, "y0": 0.0, "x1": 0.5, "y1": 4.0}]}]
     assert check_drill(d) == []
 
 

@@ -128,7 +128,7 @@ def _level_errors(d: dict, ball_ids: list[str], zone_ids: set[str]) -> list[str]
     labels = [lv["label"] for lv in levels]
     for dup in sorted({x for x in labels if labels.count(x) > 1}):
         out.append(f"levels: duplicate level label {dup}")
-    layouts: dict[str, int] = {}
+    layouts: dict[tuple, int] = {}
     for i, lv in enumerate(levels, start=1):
         moved_balls = [b["id"] for b in lv.get("balls", [])]
         moved_zones = [z["id"] for z in lv.get("zones", [])]
@@ -151,11 +151,11 @@ def _level_errors(d: dict, ball_ids: list[str], zone_ids: set[str]) -> list[str]
     return out
 
 
-def _layout_key(d: dict, level: dict) -> str:
-    """The layout a level plays: each level entry replaces the base entry with the same id."""
+def _layout_key(d: dict, level: dict) -> tuple:
+    """The layout a level plays: each level entry replaces the base entry with the same id. Compared by value, so 7 equals 7.0."""
     balls = {b["id"]: b for b in d["balls"]} | {b["id"]: b for b in level.get("balls", [])}
     zones = {z["id"]: z for z in d["zones"]} | {z["id"]: z for z in level.get("zones", [])}
-    return json.dumps([balls, zones], sort_keys=True)
+    return tuple(frozenset(frozenset(e.items()) for e in m.values()) for m in (balls, zones))
 
 
 def _scoring_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list[str]:

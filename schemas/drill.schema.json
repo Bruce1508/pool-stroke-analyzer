@@ -350,7 +350,7 @@
       "type": "array",
       "minItems": 2,
       "maxItems": 20,
-      "description": "progressive scoring only: ordered from easiest to hardest; each level lists only the balls and zones that differ from the base layout, by id",
+      "description": "progressive scoring only: ordered from easiest to hardest; each level lists balls and zones by id; an entry replaces the base entry with the same id, and a level with no entries plays the base layout",
       "items": {
         "type": "object",
         "additionalProperties": false,
