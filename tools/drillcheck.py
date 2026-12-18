@@ -109,6 +109,55 @@ def _reference_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> li
     return out
 
 
+def _level_errors(d: dict, ball_ids: list[str], zone_ids: set[str]) -> list[str]:
+    """Progressive levels change only balls and zones that exist in the base layout."""
+    out, mode = [], d["scoring"]["mode"]
+    levels = d.get("levels")
+    if mode != "progressive":
+        if levels is not None or "progression" in d:
+            out.append(f"levels: levels and progression are only for progressive scoring, not {mode}")
+        return out
+    if levels is None:
+        return ["levels: progressive scoring needs levels"]
+    if "progression" not in d:
+        out.append("progression: progressive scoring needs a progression")
+    elif d["progression"]["start"] > len(levels):
+        out.append(f"progression.start: {d['progression']['start']} is beyond the last level {len(levels)}")
+    if d["reset"] != "each_attempt":
+        out.append("reset: progressive drills need reset each_attempt")
+    labels = [lv["label"] for lv in levels]
+    for dup in sorted({x for x in labels if labels.count(x) > 1}):
+        out.append(f"levels: duplicate level label {dup}")
+    layouts: dict[tuple, int] = {}
+    for i, lv in enumerate(levels, start=1):
+        moved_balls = [b["id"] for b in lv.get("balls", [])]
+        moved_zones = [z["id"] for z in lv.get("zones", [])]
+        for b in lv.get("balls", []):
+            if b["id"] not in ball_ids:
+                out.append(f"levels: level {i} moves unknown ball {b['id']}")
+            frozen = b.get("frozen_to")
+            if frozen is not None and (frozen == b["id"] or (frozen not in RAILS and frozen not in ball_ids)):
+                out.append(f"levels: level {i} ball {b['id']} has frozen_to {frozen}, which is not a rail or another ball")
+        for z in moved_zones:
+            if z not in zone_ids:
+                out.append(f"levels: level {i} changes unknown zone {z}")
+        for dup in sorted({x for x in moved_balls + moved_zones if (moved_balls + moved_zones).count(x) > 1}):
+            out.append(f"levels: level {i} changes {dup} more than once")
+        out += [e.replace("zones:", f"levels: level {i}", 1) for e in _zone_errors(lv.get("zones", [])) if "duplicate zone id" not in e]
+        key = _layout_key(d, lv)
+        if key in layouts:
+            out.append(f"levels: levels {layouts[key]} and {i} have the same layout")
+        layouts.setdefault(key, i)
+    return out
+
+
+def _layout_key(d: dict, level: dict) -> tuple:
+    """The layout a level plays: each level entry replaces the base entry with the same id. Compared by value, so 7 equals 7.0."""
+    balls = {b["id"]: b for b in d["balls"]} | {b["id"]: b for b in level.get("balls", [])}
+    zones = {z["id"]: z for z in d["zones"]} | {z["id"]: z for z in level.get("zones", [])}
+    return tuple(frozenset(frozenset(e.items()) for e in m.values()) for m in (balls, zones))
+
+
 def _scoring_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list[str]:
     out, mode = [], d["scoring"]["mode"]
     if mode == "run_until_miss":
@@ -145,6 +194,7 @@ def check_drill(data: object) -> list[str]:
         + _ball_errors(data, ball_ids)
         + _reference_errors(data, object_balls, zone_ids)
         + _scoring_errors(data, object_balls, zone_ids)
+        + _level_errors(data, ball_ids, zone_ids)
     )
 
 

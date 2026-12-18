@@ -311,7 +311,8 @@
           "enum": [
             "made_of_attempts",
             "points",
-            "run_until_miss"
+            "run_until_miss",
+            "progressive"
           ]
         },
         "points": {
@@ -344,6 +345,177 @@
         "CC-BY-4.0",
         "CC0-1.0"
       ]
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 20,
+      "description": "progressive scoring only: ordered from easiest to hardest; each level lists balls and zones by id; an entry replaces the base entry with the same id, and a level with no entries plays the base layout",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "balls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "x",
+                "y"
+              ],
+              "properties": {
+                "id": {
+                  "enum": [
+                    "cue",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15"
+                  ]
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                "frozen_to": {
+                  "enum": [
+                    "head",
+                    "foot",
+                    "left",
+                    "right",
+                    "cue",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15"
+                  ],
+                  "description": "a rail (head, foot, left, right) or another ball"
+                }
+              }
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "x0",
+                "y0",
+                "x1",
+                "y1"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,20}$",
+                  "not": {
+                    "enum": [
+                      "cue",
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8",
+                      "9",
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "fixed",
+                      "ball_in_hand",
+                      "behind_head_string"
+                    ]
+                  },
+                  "description": "must not equal a ball id or a cue ball placement"
+                },
+                "x0": {
+                  "type": "number"
+                },
+                "y0": {
+                  "type": "number"
+                },
+                "x1": {
+                  "type": "number"
+                },
+                "y1": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "progression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "up_on_make",
+        "down_on_miss"
+      ],
+      "description": "progressive scoring only (progressive practice, Bob Jewett): move up_on_make levels harder after a make and down_on_miss levels easier after a miss; equal steps settle near the 50% point, 1 up and 2 down near 67%",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "up_on_make": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "down_on_miss": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
     }
   }
 }
