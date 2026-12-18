@@ -128,21 +128,34 @@ def _level_errors(d: dict, ball_ids: list[str], zone_ids: set[str]) -> list[str]
     labels = [lv["label"] for lv in levels]
     for dup in sorted({x for x in labels if labels.count(x) > 1}):
         out.append(f"levels: duplicate level label {dup}")
+    layouts: dict[str, int] = {}
     for i, lv in enumerate(levels, start=1):
         moved_balls = [b["id"] for b in lv.get("balls", [])]
         moved_zones = [z["id"] for z in lv.get("zones", [])]
-        if not moved_balls and not moved_zones:
-            out.append(f"levels: level {i} ({lv['label']}) changes nothing")
-        for b in moved_balls:
-            if b not in ball_ids:
-                out.append(f"levels: level {i} moves unknown ball {b}")
+        for b in lv.get("balls", []):
+            if b["id"] not in ball_ids:
+                out.append(f"levels: level {i} moves unknown ball {b['id']}")
+            frozen = b.get("frozen_to")
+            if frozen is not None and (frozen == b["id"] or (frozen not in RAILS and frozen not in ball_ids)):
+                out.append(f"levels: level {i} ball {b['id']} has frozen_to {frozen}, which is not a rail or another ball")
         for z in moved_zones:
             if z not in zone_ids:
                 out.append(f"levels: level {i} changes unknown zone {z}")
         for dup in sorted({x for x in moved_balls + moved_zones if (moved_balls + moved_zones).count(x) > 1}):
             out.append(f"levels: level {i} changes {dup} more than once")
         out += [e.replace("zones:", f"levels: level {i}", 1) for e in _zone_errors(lv.get("zones", [])) if "duplicate zone id" not in e]
+        key = _layout_key(d, lv)
+        if key in layouts:
+            out.append(f"levels: levels {layouts[key]} and {i} have the same layout")
+        layouts.setdefault(key, i)
     return out
+
+
+def _layout_key(d: dict, level: dict) -> str:
+    """The layout a level plays: each level entry replaces the base entry with the same id."""
+    balls = {b["id"]: b for b in d["balls"]} | {b["id"]: b for b in level.get("balls", [])}
+    zones = {z["id"]: z for z in d["zones"]} | {z["id"]: z for z in level.get("zones", [])}
+    return json.dumps([balls, zones], sort_keys=True)
 
 
 def _scoring_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list[str]:

@@ -100,7 +100,7 @@ def progressive_drill():
         cue_targets=["back"],
         scoring={"mode": "progressive"},
         levels=[
-            {"label": "1 diamond", "balls": [{"id": "cue", "x": 7.0, "y": 3.5}]},
+            {"label": "1 diamond"},
             {"label": "2 diamonds", "balls": [{"id": "cue", "x": 6.0, "y": 3.5}]},
             {"label": "3 diamonds", "balls": [{"id": "cue", "x": 5.0, "y": 3.5}], "zones": [{"id": "back", "x0": 0.0, "y0": 0.0, "x1": 2.0, "y1": 4.0}]},
         ],
@@ -156,9 +156,9 @@ CASES = [
     ("order", set_("order", "all"), run_drill),
     ("levels", lambda d: d.pop("levels"), progressive_drill),
     ("levels", lambda d: d.__setitem__("levels", d["levels"][:1]), progressive_drill),
-    ("levels", set_("levels", [{"label": "a", "balls": []}, {"label": "b", "balls": []}]), made_drill),
+    ("only for progressive", set_("levels", [{"label": "a"}, {"label": "b", "balls": [{"id": "1", "x": 5.0, "y": 2.0}]}]), made_drill),
     ("progression", lambda d: d.pop("progression"), progressive_drill),
-    ("progression", set_("progression", {"start": 1}), made_drill),
+    ("only for progressive", set_("progression", {"start": 1, "up_on_make": 1, "down_on_miss": 1}), made_drill),
     ("progression.start", lambda d: d["progression"].__setitem__("start", 4), progressive_drill),
     ("progression.up_on_make", lambda d: d["progression"].__setitem__("up_on_make", 0), progressive_drill),
     ("progression.down_on_miss", lambda d: d["progression"].__setitem__("down_on_miss", 4), progressive_drill),
@@ -170,8 +170,11 @@ CASES = [
     ("empty zone", lambda d: d["levels"][2]["zones"].__setitem__(0, {"id": "back", "x0": 2.0, "y0": 0.0, "x1": 1.0, "y1": 4.0}), progressive_drill),
     ("levels.1.balls.0.x", lambda d: d["levels"][1]["balls"][0].__setitem__("x", 8.5), progressive_drill),
     ("duplicate level label", lambda d: d["levels"][1].__setitem__("label", "1 diamond"), progressive_drill),
-    ("changes nothing", lambda d: d["levels"].append({"label": "4 diamonds"}), progressive_drill),
-    ("more than once", lambda d: d["levels"][0]["balls"].append({"id": "cue", "x": 6.5, "y": 3.5}), progressive_drill),
+    ("same layout", lambda d: d["levels"].append({"label": "4 diamonds"}), progressive_drill),
+    ("same layout", lambda d: d["levels"][1]["balls"][0].__setitem__("x", 7.0), progressive_drill),
+    ("frozen_to", lambda d: d["levels"][1]["balls"][0].__setitem__("frozen_to", "cue"), progressive_drill),
+    ("frozen_to", lambda d: d["levels"][1]["balls"][0].__setitem__("frozen_to", "9"), progressive_drill),
+    ("more than once", lambda d: d["levels"][1]["balls"].append({"id": "cue", "x": 6.5, "y": 3.5}), progressive_drill),
     ("unknown zone", lambda d: d["targets"].__setitem__(0, {"ball": "1", "zone": "Z"}), made_drill),
     ("unknown zone", set_("cue_targets", ["Z"]), points_drill),
     ("unknown zone", set_("cue_ball", "nowhere"), zone_drill),
@@ -294,6 +297,18 @@ def export():
 def test_a_valid_session_and_export_pass():
     assert check_session(session()) == []
     assert check_export(export()) == []
+
+
+def test_a_progressive_drill_may_start_at_its_last_level():
+    d = progressive_drill()
+    d["progression"]["start"] = len(d["levels"])
+    assert check_drill(d) == []
+
+
+def test_a_session_level_above_20_is_rejected():
+    s = session()
+    s["attempts"][0]["level"] = 21
+    assert any("attempts.0.level" in e for e in check_session(s))
 
 
 def test_a_progressive_session_records_the_level_of_each_attempt():
