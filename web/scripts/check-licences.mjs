@@ -26,4 +26,4 @@ if (problems.length) {
   console.error(`Licence policy violations:\n${problems.join("\n")}`);
   process.exit(1);
 }
-console.log("No GPL, AGPL, closed or missing licences.");
+console.log("No GPL, AGPL, UNLICENSED, SEE LICENSE IN or missing licences.");
