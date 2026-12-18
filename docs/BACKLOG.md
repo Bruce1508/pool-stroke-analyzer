@@ -52,7 +52,7 @@ Does not wait for Phase 1 or 2. [Milestone](https://github.com/Bruce1508/pool-st
 - [x] **A1-0 Drill data licence, then contribution guide (Bruce).** ([#91](https://github.com/Bruce1508/pool-stroke-analyzer/issues/91)) Licence done: CC BY 4.0 in `drills/LICENSE`. The contribution guide follows in A2.
 - [x] **A1-2 Write 10 original drills (Bruce).** ([#85](https://github.com/Bruce1508/pool-stroke-analyzer/issues/85)) PRD R12. Ten drills in `drills/`: 3 beginner, 4 intermediate, 3 advanced, four of them `progressive`. Bruce confirmed originality on 2026-12-18.
 - [x] **A1-3 Scaffold `web/`: Vue 3, Vite, PWA.** (D37) ([#86](https://github.com/Bruce1508/pool-stroke-analyzer/issues/86)) Supersedes the Next.js shell in [#20](https://github.com/Bruce1508/pool-stroke-analyzer/issues/20).
-- [ ] **A1-4 Drill session scoring and progress.** ([#87](https://github.com/Bruce1508/pool-stroke-analyzer/issues/87)) PRD R13, R14. Needs A1-1, A1-3.
+- [x] **A1-4 Drill session scoring and progress.** (D38) ([#87](https://github.com/Bruce1508/pool-stroke-analyzer/issues/87)) PRD R13, R14. Needs A1-1, A1-3.
 - [ ] **A1-5 Persistent storage, Home Screen prompt, export and import.** ([#88](https://github.com/Bruce1508/pool-stroke-analyzer/issues/88)) PRD R15. Needs A1-4.
 - [ ] **A1-6 Deploy and first-use test (Bruce).** ([#89](https://github.com/Bruce1508/pool-stroke-analyzer/issues/89)) A1 exit check.
 - [ ] **A2-1 Scaffold `api/`: FastAPI, PostgreSQL, drill endpoints, route-method test.** ([#90](https://github.com/Bruce1508/pool-stroke-analyzer/issues/90))

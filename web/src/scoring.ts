@@ -93,6 +93,35 @@ export function score(drill: Drill, attempts: Attempt[]): number | undefined {
   }
 }
 
+/** The highest score a session can reach, for scaling the trend. */
+export function scoreMax(drill: Drill): number {
+  switch (drill.scoring.mode) {
+    case "made_of_attempts":
+      return drill.attempts!;
+    case "points":
+      return maxPoints(drill) * drill.attempts!;
+    case "progressive":
+      return drill.levels!.length;
+    case "run_until_miss":
+      return drill.targets.length;
+  }
+}
+
+export function scoreText(drill: Drill, session: Session): string {
+  const s = score(drill, session.attempts);
+  if (s === undefined) return "no attempts";
+  switch (drill.scoring.mode) {
+    case "made_of_attempts":
+      return `${s} of ${session.attempts.length}`;
+    case "points":
+      return `${s} points`;
+    case "progressive":
+      return `level ${s}`;
+    case "run_until_miss":
+      return `best run ${s}`;
+  }
+}
+
 /** The finished record, or null when no attempt was made: an empty session is not kept. */
 export function finish(drill: Drill, session: Session, now: Date): Session | null {
   if (!session.attempts.length) return null;

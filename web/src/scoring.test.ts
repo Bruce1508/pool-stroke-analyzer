@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { allDrills, type Drill } from "./drills";
-import { addAttempt, currentLevel, currentRun, finish, isComplete, layout, newSession, score, undo, type Session } from "./scoring";
+import { addAttempt, currentLevel, currentRun, finish, isComplete, layout, newSession, score, scoreMax, scoreText, undo, type Session } from "./scoring";
 
 const schema = JSON.parse(readFileSync(fileURLToPath(new URL("../../schemas/session.schema.json", import.meta.url)), "utf8"));
 const validate = new Ajv2020({ allErrors: true }).compile(schema);
@@ -124,6 +124,19 @@ describe("session lifecycle", () => {
   });
   it("refuses a session of another drill version", () => {
     expect(() => addAttempt({ ...d, version: 2 }, play(d, [true]), { made: true }, START)).toThrow();
+  });
+});
+
+describe("score text and the trend scale", () => {
+  it("names the score in each mode and scales it to the best possible session", () => {
+    const made = drill("made_of_attempts");
+    const pts = drill("points", { scoring: { mode: "points", points: { "1": 1 } } });
+    const run = drill("run_until_miss", { attempts: undefined, reset: "each_run" });
+    expect([scoreText(made, play(made, [true, false])), scoreMax(made)]).toEqual(["1 of 2", 5]);
+    expect([scoreText(pts, play(pts, [1, 1])), scoreMax(pts)]).toEqual(["2 points", 5]);
+    expect([scoreText(run, play(run, [true])), scoreMax(run)]).toEqual(["best run 1", 1]);
+    expect([scoreText(ladder(4), play(ladder(4), [true])), scoreMax(ladder(4))]).toEqual(["level 2", 4]);
+    expect(scoreText(made, newSession(made, START, ID))).toBe("no attempts");
   });
 });
 
