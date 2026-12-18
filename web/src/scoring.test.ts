@@ -80,7 +80,12 @@ describe("run_until_miss", () => {
     expect(score(d, s.attempts)).toBe(0);
     expect(currentRun(d, s.attempts)).toEqual({ run: 2, made: 0 });
   });
-  it("is never complete by count", () => expect(isComplete(d, play(d, Array(50).fill(false)).attempts)).toBe(false));
+  it("ends only at the schema's limit of 1000 attempts", () => {
+    expect(isComplete(d, play(d, Array(999).fill(false)).attempts)).toBe(false);
+    const full = play(d, Array(1000).fill(false));
+    expect(isComplete(d, full.attempts)).toBe(true);
+    expect(validate(finish(d, full, START)), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 describe("progressive", () => {

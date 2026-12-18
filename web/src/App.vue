@@ -3,17 +3,10 @@ import { computed } from "vue";
 import DrillView from "./DrillView.vue";
 import SessionView from "./SessionView.vue";
 import { bundledDrills, findDrill } from "./drills";
-import { go, route } from "./route";
-import { active, fresh, remove, storageError } from "./sessions";
+import { route } from "./route";
+import { active, discardActive, storageError } from "./sessions";
 
 const openTitle = computed(() => active.value && (findDrill(active.value.drill_id, active.value.drill_version)?.title ?? active.value.drill_id));
-
-async function discard() {
-  const s = active.value!;
-  if (s.attempts.length && !(await remove(s.id))) return;
-  fresh.value = undefined;
-  if (route.value.name === "session") go("#/");
-}
 </script>
 
 <template>
@@ -23,7 +16,7 @@ async function discard() {
     <p v-if="active && route.name !== 'session'" class="open" data-testid="open-session">
       Session open: {{ openTitle }}.
       <a href="#/session">Resume</a>
-      <button type="button" data-testid="discard" @click="discard">Discard</button>
+      <button type="button" data-testid="discard" @click="discardActive">Discard</button>
     </p>
 
     <SessionView v-if="route.name === 'session'" />
@@ -63,5 +56,7 @@ button:disabled { opacity: 0.45; }
 .level { color: #555; text-transform: capitalize; }
 .empty, .open { padding: 0.75rem; background: #f3f6f4; border-radius: 0.5rem; }
 .open { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.primary { background: var(--green); color: #fff; }
+.hint { color: #555; font-size: 0.9rem; }
 .error { padding: 0.75rem; background: #fbe9e9; color: #7a1f1f; border-radius: 0.5rem; }
 </style>

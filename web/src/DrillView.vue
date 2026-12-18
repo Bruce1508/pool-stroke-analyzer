@@ -4,12 +4,12 @@ import TableDiagram from "./TableDiagram.vue";
 import { bundledDrills, findDrill } from "./drills";
 import { go } from "./route";
 import { newSession, score, scoreMax, scoreText, type Session } from "./scoring";
-import { active, fresh, sessions } from "./sessions";
+import { active, fresh, loaded, sessions } from "./sessions";
 
 const props = defineProps<{ id: string }>();
 
 const drill = computed(() => bundledDrills.find((d) => d.id === props.id));
-const blocked = computed(() => active.value !== undefined && active.value.drill_id !== props.id);
+const blocked = computed(() => !loaded.value || (active.value !== undefined && active.value.drill_id !== props.id));
 
 /** Finished sessions of this drill, one group per version, newest version first. */
 const versions = computed(() => {
@@ -24,7 +24,7 @@ const versions = computed(() => {
 });
 
 function trend(d: NonNullable<typeof drill.value>, list: Session[]): string {
-  const max = scoreMax(d) || 1;
+  const max = scoreMax(d);
   const step = list.length > 1 ? 100 / (list.length - 1) : 0;
   return list.map((s, i) => `${(i * step).toFixed(1)},${(30 - (30 * score(d, s.attempts)!) / max).toFixed(1)}`).join(" ");
 }
@@ -47,10 +47,10 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
       {{ drill.level }} · {{ drill.scoring.mode.replaceAll("_", " ") }}<span v-if="drill.attempts"> · {{ drill.attempts }} attempts</span>
       · by {{ drill.author }}, {{ drill.licence }}
     </p>
-    <button type="button" class="primary" data-testid="start" :disabled="blocked" @click="start">
+    <button type="button" class="primary start" data-testid="start" :disabled="blocked" @click="start">
       {{ active?.drill_id === drill.id ? "Resume session" : "Start session" }}
     </button>
-    <p v-if="blocked" class="hint">Another session is open. Finish or discard it first.</p>
+    <p v-if="blocked && loaded" class="hint">Another session is open. Finish or discard it first.</p>
 
     <h3>Progress</h3>
     <p v-if="!versions.length" data-testid="no-progress">No finished sessions yet.</p>
@@ -73,8 +73,8 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
 
 <style scoped>
 .instructions { line-height: 1.45; }
-.meta, .hint { color: #555; font-size: 0.9rem; text-transform: none; }
-.primary { background: var(--green); color: #fff; min-height: 3rem; width: 100%; font-size: 1.1rem; }
+.meta { color: #555; font-size: 0.9rem; }
+.start { min-height: 3rem; width: 100%; font-size: 1.1rem; }
 .trend { width: 100%; height: 4rem; }
 .trend polyline { fill: none; stroke: var(--green); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .recent { padding-left: 1.25rem; }

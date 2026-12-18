@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Drill } from "./drills";
+import type { Ball, Drill } from "./drills";
 import { layout } from "./scoring";
 
 const props = defineProps<{ drill: Drill; level?: number }>();
@@ -10,7 +10,16 @@ const POCKETS: Record<string, [number, number]> = {
 };
 const R = 0.1;
 
-const shown = computed(() => layout(props.drill, props.level));
+const RAIL: Record<string, (b: Ball) => Ball> = {
+  head: (b) => ({ ...b, x: R }), foot: (b) => ({ ...b, x: 8 - R }), left: (b) => ({ ...b, y: R }), right: (b) => ({ ...b, y: 4 - R }),
+};
+
+/** A ball frozen to a rail is drawn touching it (ARCHITECTURE.md Coordinates); one frozen to a ball keeps its coordinates. */
+const shown = computed(() => {
+  const l = layout(props.drill, props.level);
+  return { zones: l.zones, balls: l.balls.map((b) => (b.frozen_to && RAIL[b.frozen_to] ? RAIL[b.frozen_to]!(b) : b)) };
+});
+const LONG_RAIL_DIAMONDS = [1, 2, 3, 5, 6, 7];
 const aims = computed(() =>
   props.drill.targets.flatMap((t) => {
     const ball = shown.value.balls.find((b) => b.id === t.ball);
@@ -25,7 +34,7 @@ const aims = computed(() =>
     <rect x="-0.35" y="-0.35" width="8.7" height="4.7" rx="0.2" class="rail" />
     <rect x="0" y="0" width="8" height="4" class="cloth" />
     <circle v-for="(p, name) in POCKETS" :key="name" :cx="p[0]" :cy="p[1]" r="0.17" class="pocket" />
-    <template v-for="i in 7" :key="i">
+    <template v-for="i in LONG_RAIL_DIAMONDS" :key="i">
       <circle :cx="i" cy="-0.2" r="0.03" class="diamond" />
       <circle :cx="i" cy="4.2" r="0.03" class="diamond" />
     </template>

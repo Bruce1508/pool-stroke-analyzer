@@ -16,6 +16,9 @@ export interface Session {
 
 export type Shot = { made: boolean } | { points: number };
 
+/** The session schema's limit on attempts; a run_until_miss session ends there. */
+export const MAX_ATTEMPTS = 1000;
+
 export function newSession(drill: Drill, now: Date, id: string): Session {
   return { schema_version: 1, id, drill_id: drill.id, drill_version: drill.version, started_at: now.toISOString(), attempts: [] };
 }
@@ -48,7 +51,7 @@ export function currentRun(drill: Drill, attempts: Attempt[]): { run: number; ma
 }
 
 export function isComplete(drill: Drill, attempts: Attempt[]): boolean {
-  return drill.scoring.mode !== "run_until_miss" && attempts.length >= drill.attempts!;
+  return attempts.length >= (drill.scoring.mode === "run_until_miss" ? MAX_ATTEMPTS : drill.attempts!);
 }
 
 export function addAttempt(drill: Drill, session: Session, shot: Shot, now: Date): Session {
@@ -72,7 +75,7 @@ export function addAttempt(drill: Drill, session: Session, shot: Shot, now: Date
 }
 
 export function undo(session: Session): Session {
-  return session.attempts.length ? { ...session, attempts: session.attempts.slice(0, -1) } : session;
+  return { ...session, attempts: session.attempts.slice(0, -1) };
 }
 
 /** Undefined until the first attempt. */
