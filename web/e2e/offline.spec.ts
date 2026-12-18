@@ -1,7 +1,11 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
-// A1 exit check and PRD R13: after the first visit the app loads with the network off.
-test("the app loads offline after the first visit", async ({ page, context }) => {
+const drillCount = readdirSync(fileURLToPath(new URL("../../drills", import.meta.url))).filter((f) => f.endsWith(".json")).length;
+
+// A1 exit check and PRD R13: after the first visit the app and every bundled drill load with the network off.
+test("the app and its drills load offline after the first visit", async ({ page, context }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "strokelab drills" })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 });
@@ -9,7 +13,8 @@ test("the app loads offline after the first visit", async ({ page, context }) =>
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "strokelab drills" })).toBeVisible();
-  await expect(page.getByTestId("empty")).toBeVisible();
+  if (drillCount === 0) await expect(page.getByTestId("empty")).toBeVisible();
+  else await expect(page.getByTestId("drill")).toHaveCount(drillCount);
   await page.screenshot({ path: "test-results/offline.png", fullPage: true });
 });
 

@@ -7,7 +7,7 @@ import { bundledDrills } from "./drills";
     <h1>strokelab drills</h1>
     <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
     <ul v-if="bundledDrills.length" class="drills">
-      <li v-for="drill in bundledDrills" :key="drill.id">
+      <li v-for="drill in bundledDrills" :key="drill.id" data-testid="drill">
         <span class="title">{{ drill.title }}</span>
         <span class="level">{{ drill.level }}</span>
       </li>

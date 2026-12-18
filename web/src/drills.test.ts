@@ -1,7 +1,10 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { bundledDrills, sortDrills, type DrillSummary } from "./drills";
 
 const d = (id: string, level: DrillSummary["level"], title: string): DrillSummary => ({ id, version: 1, title, level });
+const drillFiles = readdirSync(fileURLToPath(new URL("../../drills", import.meta.url))).filter((f) => f.endsWith(".json"));
 
 describe("drills", () => {
   it("sorts by level, then by title", () => {
@@ -15,8 +18,7 @@ describe("drills", () => {
     expect(input.map((x) => x.id)).toEqual(["c", "a"]);
   });
 
-  it("bundles every drill file in ../drills", () => {
-    expect(Array.isArray(bundledDrills)).toBe(true);
-    for (const drill of bundledDrills) expect(drill.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  it("bundles exactly the drill files in drills/", () => {
+    expect(bundledDrills.map((x) => `${x.id}.json`).sort()).toEqual([...drillFiles].sort());
   });
 });
