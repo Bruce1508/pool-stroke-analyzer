@@ -1,18 +1,38 @@
 <script setup lang="ts">
-import { bundledDrills } from "./drills";
+import { computed } from "vue";
+import DrillView from "./DrillView.vue";
+import SessionView from "./SessionView.vue";
+import { bundledDrills, findDrill } from "./drills";
+import { route } from "./route";
+import { active, discardActive, storageError } from "./sessions";
+
+const openTitle = computed(() => active.value && (findDrill(active.value.drill_id, active.value.drill_version)?.title ?? active.value.drill_id));
 </script>
 
 <template>
   <main>
-    <h1>strokelab drills</h1>
-    <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
-    <ul v-if="bundledDrills.length" class="drills">
-      <li v-for="drill in bundledDrills" :key="drill.id" data-testid="drill">
-        <span class="title">{{ drill.title }}</span>
-        <span class="level">{{ drill.level }}</span>
-      </li>
-    </ul>
-    <p v-else class="empty" data-testid="empty">No drills yet. The first drills are being written.</p>
+    <h1><a href="#/">strokelab drills</a></h1>
+    <p v-if="storageError" class="error" role="alert">{{ storageError }}</p>
+    <p v-if="active && route.name !== 'session'" class="open" data-testid="open-session">
+      Session open: {{ openTitle }}.
+      <a href="#/session">Resume</a>
+      <button type="button" data-testid="discard" @click="discardActive">Discard</button>
+    </p>
+
+    <SessionView v-if="route.name === 'session'" />
+    <DrillView v-else-if="route.name === 'drill'" :id="route.id" />
+    <template v-else>
+      <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
+      <ul v-if="bundledDrills.length" class="drills">
+        <li v-for="drill in bundledDrills" :key="drill.id" data-testid="drill">
+          <a :href="`#/drill/${drill.id}`">
+            <span class="title">{{ drill.title }}</span>
+            <span class="level">{{ drill.level }}</span>
+          </a>
+        </li>
+      </ul>
+      <p v-else class="empty" data-testid="empty">No drills yet. The first drills are being written.</p>
+    </template>
   </main>
 </template>
 
@@ -25,10 +45,18 @@ import { bundledDrills } from "./drills";
 }
 body { margin: 0; }
 main { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
-h1 { color: var(--green); font-size: 1.5rem; margin: 0.5rem 0; }
+h1 { font-size: 1.5rem; margin: 0.5rem 0; }
+h1 a { color: var(--green); text-decoration: none; }
+a { color: var(--green); }
+button { font: inherit; padding: 0.5rem 0.9rem; border: 1px solid #bbb; border-radius: 0.5rem; background: #f6f6f6; color: inherit; }
+button:disabled { opacity: 0.45; }
 .lead { color: #444; margin-top: 0; }
 .drills { list-style: none; padding: 0; }
-.drills li { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #ddd; }
+.drills a { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #ddd; color: inherit; text-decoration: none; }
 .level { color: #555; text-transform: capitalize; }
-.empty { padding: 1rem; background: #f3f6f4; border-radius: 0.5rem; }
+.empty, .open { padding: 0.75rem; background: #f3f6f4; border-radius: 0.5rem; }
+.open { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.primary { background: var(--green); color: #fff; }
+.hint { color: #555; font-size: 0.9rem; }
+.error { padding: 0.75rem; background: #fbe9e9; color: #7a1f1f; border-radius: 0.5rem; }
 </style>
