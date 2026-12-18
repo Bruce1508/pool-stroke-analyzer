@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "rail-cut-and-out",
+  "version": 1,
+  "title": "Rail cut and out",
+  "level": "advanced",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "middle",
+      "x0": 3.5,
+      "y0": 1.5,
+      "x1": 4.5,
+      "y1": 2.5
+    },
+    {
+      "id": "head",
+      "x0": 1.0,
+      "y0": 1.0,
+      "x1": 2.0,
+      "y1": 3.0
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 4.5,
+      "y": 2.6
+    },
+    {
+      "id": "1",
+      "x": 6.0,
+      "y": 3.9,
+      "frozen_to": "right"
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "foot_right"
+    }
+  ],
+  "order": "any",
+  "reset": "each_attempt",
+  "cue_targets": [
+    "middle",
+    "head"
+  ],
+  "attempts": 10,
+  "scoring": {
+    "mode": "points",
+    "points": {
+      "1": 1,
+      "middle": 1,
+      "head": 2
+    }
+  },
+  "instructions": "The 1 ball is frozen to the right rail two diamonds from the foot right corner. Cut it down the rail and bring the cue ball off the rail back up the table. One point for the ball; with the ball in, one more for the cue ball in the middle zone or two for the head zone. Best possible: 30.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}

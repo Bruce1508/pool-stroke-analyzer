@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "id": "diagonal-stop-ladder",
+  "version": 1,
+  "title": "Diagonal stop shot ladder",
+  "level": "beginner",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "stop",
+      "x0": 6.8,
+      "y0": 0.8,
+      "x1": 7.2,
+      "y1": 1.2
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 6.5,
+      "y": 1.5
+    },
+    {
+      "id": "1",
+      "x": 7.0,
+      "y": 1.0
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "foot_left"
+    }
+  ],
+  "order": "any",
+  "reset": "each_attempt",
+  "cue_targets": [
+    "stop"
+  ],
+  "attempts": 15,
+  "scoring": {
+    "mode": "progressive"
+  },
+  "levels": [
+    {
+      "label": "0.7 diamond"
+    },
+    {
+      "label": "1.4 diamonds",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 6.0,
+          "y": 2.0
+        }
+      ]
+    },
+    {
+      "label": "2.1 diamonds",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.5,
+          "y": 2.5
+        }
+      ]
+    },
+    {
+      "label": "2.8 diamonds",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 5.0,
+          "y": 3.0
+        }
+      ]
+    },
+    {
+      "label": "3.5 diamonds",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 4.5,
+          "y": 3.5
+        }
+      ]
+    },
+    {
+      "label": "3.5 diamonds, small zone",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 4.5,
+          "y": 3.5
+        }
+      ],
+      "zones": [
+        {
+          "id": "stop",
+          "x0": 6.9,
+          "y0": 0.9,
+          "x1": 7.1,
+          "y1": 1.1
+        }
+      ]
+    }
+  ],
+  "progression": {
+    "start": 1,
+    "up_on_make": 1,
+    "down_on_miss": 1
+  },
+  "instructions": "The 1 ball sits one diamond from the foot left corner on the 45 degree line; the cue ball is behind it on the same line. Pocket the 1 ball and stop the cue ball dead: a make needs the ball in and the cue ball's center inside the stop zone. After a make the app moves the cue ball half a diamond farther back on the line, after a miss half a diamond closer. The last level also shrinks the zone. The level you settle at after 15 shots is your stop shot distance.",
+  "source": "Written for this project. Scoring uses the progressive practice method of Bob Jewett (Billiards Digest, December 1992).",
+  "author": "Bruce Vo",
+  "licence": "CC-BY-4.0"
+}

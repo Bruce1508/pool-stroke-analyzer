@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "six-ball-runout",
+  "version": 1,
+  "title": "Six-ball runout",
+  "level": "advanced",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [],
+  "balls": [
+    {
+      "id": "1",
+      "x": 1.5,
+      "y": 3.0
+    },
+    {
+      "id": "2",
+      "x": 3.2,
+      "y": 0.8
+    },
+    {
+      "id": "3",
+      "x": 5.0,
+      "y": 2.6
+    },
+    {
+      "id": "4",
+      "x": 6.6,
+      "y": 1.2
+    },
+    {
+      "id": "5",
+      "x": 7.4,
+      "y": 3.5
+    },
+    {
+      "id": "6",
+      "x": 2.6,
+      "y": 2.0
+    }
+  ],
+  "cue_ball": "ball_in_hand",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "2",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "3",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "4",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "5",
+      "pocket": "any_pocket"
+    },
+    {
+      "ball": "6",
+      "pocket": "any_pocket"
+    }
+  ],
+  "order": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "reset": "each_run",
+  "scoring": {
+    "mode": "run_until_miss"
+  },
+  "instructions": "Set the six balls on their spots, take ball in hand and run them in order, 1 to 6, into any pockets. A run ends at a miss or a scratch; set up again for the next run. The session score is your best run, 6 at most.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}

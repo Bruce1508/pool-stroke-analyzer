@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "id": "side-draw-ladder",
+  "version": 1,
+  "title": "Side pocket draw ladder",
+  "level": "intermediate",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "back",
+      "x0": 3.5,
+      "y0": 2.0,
+      "x1": 4.5,
+      "y1": 2.5
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 4.0,
+      "y": 3.0
+    },
+    {
+      "id": "1",
+      "x": 4.0,
+      "y": 3.5
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "side_right"
+    }
+  ],
+  "order": "any",
+  "reset": "each_attempt",
+  "cue_targets": [
+    "back"
+  ],
+  "attempts": 15,
+  "scoring": {
+    "mode": "progressive"
+  },
+  "levels": [
+    {
+      "label": "Back 0.5 to 1 diamond"
+    },
+    {
+      "label": "Back 1 to 1.5 diamonds",
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 1.5,
+          "x1": 4.5,
+          "y1": 2.0
+        }
+      ]
+    },
+    {
+      "label": "Back 1.5 to 2 diamonds",
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 1.0,
+          "x1": 4.5,
+          "y1": 1.5
+        }
+      ]
+    },
+    {
+      "label": "Back 2 to 2.5 diamonds",
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 0.5,
+          "x1": 4.5,
+          "y1": 1.0
+        }
+      ]
+    },
+    {
+      "label": "To the far rail",
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 0.0,
+          "x1": 4.5,
+          "y1": 0.5
+        }
+      ]
+    },
+    {
+      "label": "Far rail, cue 1 diamond off",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 4.0,
+          "y": 2.5
+        }
+      ],
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 0.0,
+          "x1": 4.5,
+          "y1": 0.5
+        }
+      ]
+    },
+    {
+      "label": "Far rail, cue 1.5 diamonds off",
+      "balls": [
+        {
+          "id": "cue",
+          "x": 4.0,
+          "y": 2.0
+        }
+      ],
+      "zones": [
+        {
+          "id": "back",
+          "x0": 3.5,
+          "y0": 0.0,
+          "x1": 4.5,
+          "y1": 0.5
+        }
+      ]
+    }
+  ],
+  "progression": {
+    "start": 1,
+    "up_on_make": 1,
+    "down_on_miss": 1
+  },
+  "instructions": "The 1 ball is straight in to the right side pocket, the cue ball half a diamond behind it. Pocket the ball and draw the cue ball straight back. A make needs the ball in and the cue ball's center inside the zone of the level. The zone moves half a diamond farther per level until it reaches the far rail; then the cue ball starts farther from the 1 ball. Keep the stroke level and let the cue finish through the ball.",
+  "source": "Written for this project. Scoring uses the progressive practice method of Bob Jewett (Billiards Digest, December 1992).",
+  "author": "Bruce Vo",
+  "licence": "CC-BY-4.0"
+}

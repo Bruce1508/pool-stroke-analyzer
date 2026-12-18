@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "straight-back",
+  "version": 1,
+  "title": "Straight back to the tip",
+  "level": "beginner",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "lane",
+      "x0": 0.0,
+      "y0": 1.8,
+      "x1": 2.0,
+      "y1": 2.2
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 2.0,
+      "y": 2.0
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [],
+  "order": "any",
+  "reset": "each_attempt",
+  "cue_targets": [
+    "lane"
+  ],
+  "attempts": 20,
+  "scoring": {
+    "mode": "made_of_attempts"
+  },
+  "instructions": "Put the cue ball on the head spot. Aim over the foot spot and shoot into the middle of the foot rail at medium speed, center ball. Leave the cue where it is after the stroke. A make: the cue ball comes back inside the lane and touches the tip or passes within one ball of it. Anything else is a miss. A miss to the same side again and again points at the stroke, not the aim.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}
