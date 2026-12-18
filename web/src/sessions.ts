@@ -54,6 +54,7 @@ export function remove(id: string): Promise<boolean> {
 /** Drops the open session after the player confirms; a session with attempts is deleted from the device. */
 export async function discardActive(): Promise<boolean> {
   const s = active.value;
+  if (busy.value) return false;
   if (!s) return true;
   if (s.attempts.length && !confirm(`Discard this session and its ${s.attempts.length} attempts?`)) return false;
   if (s.attempts.length && !(await remove(s.id))) return false;

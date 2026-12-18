@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import TableDiagram from "./TableDiagram.vue";
 import { findDrill } from "./drills";
 import { go } from "./route";
-import { addAttempt, currentLevel, currentRun, finish, isComplete, maxPoints, scoreText, undo, type Shot } from "./scoring";
+import { addAttempt, currentLevel, currentRun, finish, isComplete, MAX_ATTEMPTS, maxPoints, scoreText, undo, type Shot } from "./scoring";
 import { active, busy, discardActive, fresh, put, remove } from "./sessions";
 
 const session = computed(() => active.value!);
@@ -60,7 +60,7 @@ function toggle(key: string) {
       <span> Score: <strong data-testid="score">{{ scoreText(drill, session) }}</strong></span>
     </p>
 
-    <div v-if="complete" class="done">All {{ drill.attempts }} attempts are in. Save the session, or undo the last attempt.</div>
+    <div v-if="complete" class="done">All {{ drill.attempts ?? MAX_ATTEMPTS }} attempts are in. Save the session, or undo the last attempt.</div>
     <div v-else-if="mode === 'points'" class="points">
       <button v-for="(value, key) in drill.scoring.points" :key="key" type="button" class="pick" :aria-pressed="picked.includes(key)" @click="toggle(key)">
         {{ /^\d+$/.test(key) ? `ball ${key}` : key }} +{{ value }}

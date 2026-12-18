@@ -84,7 +84,7 @@ tools/       drillcheck.py: checks drills/ against schemas/ and the cross-field 
 
 ## Drill contract (draft, Track A)
 
-**Coordinates.** Diamond units on the playing surface, measured from the nose of the cushions. `x` runs along the long axis from the head rail (0) to the foot rail (8); `y` runs from the left long rail (0) to the right long rail (4), as seen standing behind the head rail facing the foot rail. The playing surface is 8 by 4 diamonds on every regulation table, so a layout keeps its shape on 7, 8 and 9 ft tables. Ball size does not scale with the table, so a ball touching a rail or another ball also carries `frozen_to` (a rail name or a ball id); its coordinates stay approximate and the drawing places it touching. Rail names: `head`, `foot`, `left`, `right`.
+**Coordinates.** Diamond units on the playing surface, measured from the nose of the cushions. `x` runs along the long axis from the head rail (0) to the foot rail (8); `y` runs from the left long rail (0) to the right long rail (4), as seen standing behind the head rail facing the foot rail. The playing surface is 8 by 4 diamonds on every regulation table, so a layout keeps its shape on 7, 8 and 9 ft tables. Ball size does not scale with the table, so a ball touching a rail or another ball also carries `frozen_to` (a rail name or a ball id); its coordinates stay approximate. The web diagram draws a ball frozen to a rail touching that rail; a ball frozen to another ball keeps its coordinates for now. Rail names: `head`, `foot`, `left`, `right`.
 
 **Pockets.** `head_left`, `head_right`, `side_left`, `side_right`, `foot_left`, `foot_right`.
 

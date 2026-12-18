@@ -140,6 +140,7 @@ test("taps faster than the device write keep every attempt", async ({ page }) =>
     b("made").click();
     b("undo").click();
   });
+  await expect(page.getByTestId("score")).toHaveText("2 of 2");
   await page.evaluate(() => {
     const b = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
     b("made").click();

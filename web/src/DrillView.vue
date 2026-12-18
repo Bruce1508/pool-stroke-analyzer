@@ -24,7 +24,8 @@ const versions = computed(() => {
 });
 
 function trend(d: NonNullable<typeof drill.value>, list: Session[]): string {
-  const max = scoreMax(d);
+  // ponytail: a drill whose best is unbounded or 0 (cue-only run, all-zero table) scales to its best session instead.
+  const max = Math.max(scoreMax(d), ...list.map((s) => score(d, s.attempts)!), 1);
   const step = list.length > 1 ? 100 / (list.length - 1) : 0;
   return list.map((s, i) => `${(i * step).toFixed(1)},${(30 - (30 * score(d, s.attempts)!) / max).toFixed(1)}`).join(" ");
 }
