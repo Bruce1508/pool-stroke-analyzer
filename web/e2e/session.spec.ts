@@ -187,8 +187,8 @@ test("an open session of a drill version the app lacks can be discarded", async 
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open("strokelab", 1);
-        r.onupgradeneeded = () => r.result.createObjectStore("sessions", { keyPath: "id" });
+        const r = indexedDB.open("strokelab");
+        r.onerror = () => reject(r.error);
         r.onsuccess = () => {
           const tx = r.result.transaction("sessions", "readwrite");
           tx.objectStore("sessions").put({ schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "straight-back", drill_version: 99, started_at: "2026-12-18T19:00:00.000Z", attempts: [{ t_ms: 0, made: true }] });

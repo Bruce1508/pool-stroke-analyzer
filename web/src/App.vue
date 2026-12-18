@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import DataView from "./DataView.vue";
 import DrillView from "./DrillView.vue";
 import SessionView from "./SessionView.vue";
 import { bundledDrills, findDrill } from "./drills";
 import { route } from "./route";
-import { active, discardActive, storageError } from "./sessions";
+import { isStandalone, needsHomeScreenHint } from "./device";
+import { active, discardActive, loaded, settings, storageError, updateSettings } from "./sessions";
 
+const hint = computed(
+  () => loaded.value && settings.value?.home_hint_dismissed !== true && needsHomeScreenHint(navigator.userAgent, navigator.platform, navigator.maxTouchPoints, isStandalone()),
+);
 const openTitle = computed(() => active.value && (findDrill(active.value.drill_id, active.value.drill_version)?.title ?? active.value.drill_id));
 </script>
 
 <template>
   <main>
-    <h1><a href="#/">strokelab drills</a></h1>
+    <header>
+      <h1><a href="#/">strokelab drills</a></h1>
+      <a href="#/data" data-testid="data-link">Your data</a>
+    </header>
     <p v-if="storageError" class="error" role="alert">{{ storageError }}</p>
     <p v-if="active && route.name !== 'session'" class="open" data-testid="open-session">
       Session open: {{ openTitle }}.
@@ -21,8 +29,13 @@ const openTitle = computed(() => active.value && (findDrill(active.value.drill_i
 
     <SessionView v-if="route.name === 'session'" />
     <DrillView v-else-if="route.name === 'drill'" :id="route.id" />
+    <DataView v-else-if="route.name === 'data'" />
     <template v-else>
       <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
+      <div v-if="hint" class="open" data-testid="home-hint">
+        <span>iPhone Safari can clear this app's sessions after a week without a visit. Add it to your Home Screen to keep them: tap Share, then Add to Home Screen.</span>
+        <button type="button" data-testid="hint-dismiss" @click="updateSettings({ home_hint_dismissed: true })">Got it</button>
+      </div>
       <ul v-if="bundledDrills.length" class="drills">
         <li v-for="drill in bundledDrills" :key="drill.id" data-testid="drill">
           <a :href="`#/drill/${drill.id}`">
@@ -45,6 +58,7 @@ const openTitle = computed(() => active.value && (findDrill(active.value.drill_i
 }
 body { margin: 0; }
 main { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 h1 { font-size: 1.5rem; margin: 0.5rem 0; }
 h1 a { color: var(--green); text-decoration: none; }
 a { color: var(--green); }

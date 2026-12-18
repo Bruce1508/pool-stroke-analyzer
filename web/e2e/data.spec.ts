@@ -1,0 +1,172 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import Ajv2020 from "ajv/dist/2020.js";
+import { devices, expect, test, type Page } from "@playwright/test";
+
+const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
+const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
+
+type Row = Record<string, unknown>;
+
+async function dump(page: Page): Promise<{ sessions: Row[]; settings: Row | undefined }> {
+  return page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const r = indexedDB.open("strokelab");
+        r.onsuccess = () => {
+          const tx = r.result.transaction(["sessions", "meta"]);
+          const s = tx.objectStore("sessions").getAll();
+          const m = tx.objectStore("meta").get("settings");
+          tx.oncomplete = () => {
+            r.result.close();
+            resolve({ sessions: s.result, settings: m.result });
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        r.onerror = () => reject(r.error);
+      }),
+  );
+}
+
+async function play(page: Page, title: string, taps: string[]) {
+  await page.goto("/#/");
+  await page.getByRole("link", { name: new RegExp(title) }).click();
+  await page.getByTestId("start").click();
+  for (const t of taps) await page.getByTestId(t).click();
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("best")).toBeVisible();
+}
+
+async function exportFile(page: Page): Promise<string> {
+  await page.goto("/#/data");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
+  expect(download.suggestedFilename()).toMatch(/^strokelab-sessions-\d{4}-\d{2}-\d{2}\.json$/);
+  return readFileSync(await download.path(), "utf8");
+}
+
+async function importFile(page: Page, text: string, name = "backup.json") {
+  await page.goto("/#/data");
+  await page.getByTestId("import").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(text) });
+}
+
+// PRD R15, A1 exit check: an export imported on another device is equal field by field, and importing it twice adds nothing.
+test("export, import on a fresh device, equal field by field, twice adds nothing", async ({ page, browser }) => {
+  await page.goto("/");
+  await play(page, "Straight back to the tip", ["made", "missed", "made"]);
+  await play(page, "Diagonal stop shot ladder", ["made", "made", "missed"]);
+  const text = await exportFile(page);
+  const file = JSON.parse(text);
+  expect(validateExport(file), JSON.stringify(validateExport.errors)).toBe(true);
+  const here = await dump(page);
+  expect(file.sessions).toHaveLength(2);
+  expect(file.install_id).toBe(here.settings!.install_id);
+
+  const other = await browser.newContext({ ...devices["Pixel 7"], baseURL: "http://localhost:4173" });
+  const phone = await other.newPage();
+  await phone.goto("/");
+  await expect(phone.getByTestId("data-link")).toBeVisible();
+  const before = await dump(phone);
+  await importFile(phone, text);
+  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 2 new, 0 updated, 0 already here.");
+  const after = await dump(phone);
+  const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  expect(byId(after.sessions)).toEqual(byId(file.sessions));
+  expect(after.settings).toMatchObject({ install_id: file.install_id, stats_enabled: false });
+  expect(after.settings!.install_ids).toEqual([before.settings!.install_id, file.install_id]);
+
+  await importFile(phone, text);
+  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 2 already here.");
+  expect(byId((await dump(phone)).sessions)).toEqual(byId(after.sessions));
+  await phone.goto("/#/drill/straight-back");
+  await expect(phone.getByTestId("best")).toHaveText("2 of 3");
+  await phone.screenshot({ path: "test-results/data-1-imported-progress.png", fullPage: true });
+  await other.close();
+});
+
+test("a broken, newer or oversized file is refused and changes nothing", async ({ page }) => {
+  await page.goto("/");
+  await play(page, "Three-ball pattern", ["made"]);
+  const text = await exportFile(page);
+  const before = await dump(page);
+
+  await importFile(page, text.slice(0, -30));
+  await expect(page.getByTestId("import-result")).toContainText("cut short");
+  await page.screenshot({ path: "test-results/data-2-refused.png", fullPage: true });
+  await importFile(page, JSON.stringify({ ...JSON.parse(text), schema_version: 2 }));
+  await expect(page.getByTestId("import-result")).toContainText("newer version of strokelab");
+  await importFile(page, " ".repeat(10 * 1024 * 1024 + 1));
+  await expect(page.getByTestId("import-result")).toContainText("too large");
+  const changed = JSON.parse(text);
+  changed.sessions[0].score = 0;
+  await importFile(page, JSON.stringify(changed));
+  await expect(page.getByTestId("import-result")).toContainText("does not match its drill");
+
+  expect(await dump(page)).toEqual(before);
+});
+
+test("sessions stored by the A1-4 app survive the database upgrade", async ({ page }) => {
+  await page.goto("/icon.svg");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open("strokelab", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("sessions", { keyPath: "id" });
+        r.onsuccess = () => {
+          const tx = r.result.transaction("sessions", "readwrite");
+          tx.objectStore("sessions").put({
+            schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "straight-back", drill_version: 1,
+            started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 1, attempts: [{ t_ms: 0, made: true }],
+          });
+          tx.oncomplete = () => {
+            r.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+        r.onerror = () => reject(r.error);
+      }),
+  );
+  await page.goto("/#/drill/straight-back");
+  await expect(page.getByTestId("best")).toHaveText("1 of 1");
+  const { sessions, settings } = await dump(page);
+  expect(sessions).toHaveLength(1);
+  expect(settings!.install_ids).toEqual([settings!.install_id]);
+});
+
+test("the data page reports whether the browser keeps the data", async ({ page }) => {
+  await page.goto("/#/data");
+  await expect(page.getByTestId("persisted")).toHaveText(/browser/);
+  await expect.poll(async () => typeof (await dump(page)).settings?.persisted).toBe("boolean");
+});
+
+test.describe("on iPhone Safari", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1" });
+
+  test("the app explains how to add it to the Home Screen until dismissed", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("home-hint")).toContainText("Add to Home Screen");
+    await page.screenshot({ path: "test-results/data-3-home-hint.png", fullPage: true });
+    await page.getByTestId("hint-dismiss").click();
+    await expect(page.getByTestId("home-hint")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("drill").first()).toBeVisible();
+    await expect(page.getByTestId("home-hint")).toHaveCount(0);
+  });
+});
+
+test("Android Chrome gets no Home Screen hint", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("drill").first()).toBeVisible();
+  await expect(page.getByTestId("home-hint")).toHaveCount(0);
+});
+
+test("the manifest lists PNG icons, one maskable, and the page links an apple-touch-icon", async ({ page }) => {
+  await page.goto("/");
+  const manifest = await (await page.request.get((await page.locator('link[rel="manifest"]').getAttribute("href"))!)).json();
+  const pngs = manifest.icons.filter((i: { type: string }) => i.type === "image/png");
+  expect(pngs.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  expect(pngs.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+  for (const i of pngs) expect((await page.request.get(`/${i.src}`)).headers()["content-type"]).toBe("image/png");
+  const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+  expect((await page.request.get(touch!)).headers()["content-type"]).toBe("image/png");
+});
