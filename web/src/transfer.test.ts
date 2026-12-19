@@ -85,6 +85,14 @@ describe("import validation", () => {
     expect(!r.ok && r.error).toMatch(/too large/);
   });
 
+  it("counts a note by code point, as Python len() does (D36)", async () => {
+    const withNote = (note: string) => fileOf([{ ...SESSIONS[0]!, attempts: SESSIONS[0]!.attempts.map((a, i) => (i ? a : { ...a, note })) }]);
+    expect((await parseImport(withNote("😀".repeat(200)))).ok).toBe(true);
+    expect((await parseImport(withNote("\ud800" + "a".repeat(199)))).ok).toBe(true);
+    const r = await parseImport(withNote("😀".repeat(201)));
+    expect(!r.ok && r.error).toMatch(/note must NOT have more than 200 characters/);
+  });
+
   it("keeps a session of a drill this app lacks, unchecked against the drill", async () => {
     const other = { ...SESSIONS[0]!, id: uuid(7), drill_version: 99 };
     expect(findDrill(other.drill_id, 99)).toBeUndefined();

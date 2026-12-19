@@ -13,8 +13,8 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../../schemas/${
 export function validatorSource(): string {
   const exp = read("export.schema.json");
   const ajv = new Ajv2020({ schemas: [read("session.schema.json"), exp], code: { source: true, esm: true } });
-  // Ajv's ESM output still requires its code point counter; strings are counted by code point, as Python's len() does (D36).
-  const code = standaloneCode(ajv, { validate: exp.$id }).replaceAll(UCS2, "((s) => [...s].length)");
+  // Ajv's ESM output still requires its code point counter; strings are counted by code point, as Python's len() does (D36), without building an array.
+  const code = standaloneCode(ajv, { validate: exp.$id }).replaceAll(UCS2, "((s) => { let n = 0; for (const _ of s) n++; return n; })");
   if (code.includes("require(")) throw new Error("the standalone validator still needs require(); inline the new runtime helper");
   return code;
 }
