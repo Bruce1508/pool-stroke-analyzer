@@ -17,18 +17,14 @@ export function dump(page: Page): Promise<{ sessions: Row[]; install: Row | unde
       new Promise((resolve, reject) => {
         const r = indexedDB.open("strokelab");
         r.onsuccess = () => {
-          const names = [...r.result.objectStoreNames];
-          if (!names.includes("meta")) {
-            r.result.close();
-            return resolve({ sessions: [], install: undefined, device: undefined });
-          }
-          const tx = r.result.transaction(["sessions", "meta"]);
+          const hasMeta = r.result.objectStoreNames.contains("meta");
+          const tx = r.result.transaction(hasMeta ? ["sessions", "meta"] : ["sessions"]);
           const s = tx.objectStore("sessions").getAll();
-          const i = tx.objectStore("meta").get("install");
-          const d = tx.objectStore("meta").get("device");
+          const i = hasMeta ? tx.objectStore("meta").get("install") : undefined;
+          const d = hasMeta ? tx.objectStore("meta").get("device") : undefined;
           tx.oncomplete = () => {
             r.result.close();
-            resolve({ sessions: s.result, install: i.result, device: d.result });
+            resolve({ sessions: s.result, install: i?.result, device: d?.result });
           };
           tx.onerror = () => reject(tx.error);
         };

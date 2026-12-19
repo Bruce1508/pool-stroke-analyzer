@@ -53,6 +53,13 @@ const newer = (o: unknown) => {
   return typeof v === "number" && v > 1;
 };
 
+/** The work limits of an import, also checked at export so the player learns before the file is needed. */
+export function limitError(file: ExportFile): string | undefined {
+  if (file.install_ids.length > MAX_INSTALL_IDS) return "it lists too many install ids";
+  if (file.sessions.reduce((n, s) => n + s.attempts.length, 0) > MAX_IMPORT_ATTEMPTS) return `it holds too many attempts to check (the limit is ${MAX_IMPORT_ATTEMPTS})`;
+  return undefined;
+}
+
 /** The schema's pattern admits 30 February; the reference checker does not (D36), so neither does import. */
 function realTime(iso: string): boolean {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number) as [number, number, number];
@@ -88,8 +95,8 @@ export async function parseImport(text: string): Promise<ImportResult> {
   const invalid = (why: string): ImportResult => ({ ok: false, error: `This is not a valid strokelab export: ${why}.` });
   if (!realTime(file.exported_at)) return invalid("its export time is not a real date");
   if (!file.install_ids.includes(file.install_id)) return invalid("its install id is not in its list of install ids");
-  if (file.install_ids.length > MAX_INSTALL_IDS) return invalid("it lists too many install ids");
-  if (file.sessions.reduce((n, s) => n + s.attempts.length, 0) > MAX_IMPORT_ATTEMPTS) return invalid(`it holds too many attempts to check (the limit is ${MAX_IMPORT_ATTEMPTS})`);
+  const tooMuch = limitError(file);
+  if (tooMuch) return invalid(tooMuch);
   const ids = new Set<string>();
   for (const s of file.sessions) {
     if (ids.has(s.id)) return invalid(`session ${s.id} appears twice`);

@@ -4,7 +4,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { bundledDrills, findDrill } from "./drills";
 import { addAttempt, finish, newSession, type Session } from "./scoring";
-import { buildExport, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
+import { buildExport, limitError, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
 
 const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
 const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
@@ -90,6 +90,14 @@ describe("import validation", () => {
     expect(findDrill(other.drill_id, 99)).toBeUndefined();
     const r = await parseImport(fileOf([other]));
     expect(r.ok && r.file.sessions).toEqual([other]);
+  });
+});
+
+describe("limits", () => {
+  it("names the limit an export over the import's attempt cap would hit", () => {
+    const big = Array.from({ length: MAX_IMPORT_ATTEMPTS / 1000 + 1 }, (_, i) => ({ ...unknown(SESSIONS[0]!), id: uuid(3000 + i), attempts: Array.from({ length: 1000 }, (_, t) => ({ t_ms: t, made: true })) }));
+    expect(limitError(buildExport(META, big, T0))).toMatch(/too many attempts/);
+    expect(limitError(buildExport(META, SESSIONS, T0))).toBeUndefined();
   });
 });
 

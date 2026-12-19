@@ -1,8 +1,8 @@
 /** The sessions on this device, kept in step with IndexedDB: a change shows only after it is stored. */
 import { computed, ref } from "vue";
 import type { Session } from "./scoring";
-import { allSessions, deleteSession, loadInstall, saveImport, saveSession, updateDevice, type Device } from "./store";
-import { buildExport, mergeMeta, mergeSessions, parseImport, pickMeta, type Meta } from "./transfer";
+import { allSessions, deleteSession, loadInstall, readDevice, saveImport, saveSession, updateDevice, type Device } from "./store";
+import { buildExport, limitError, MAX_IMPORT_BYTES, mergeMeta, mergeSessions, parseImport, pickMeta, type Meta } from "./transfer";
 
 export const sessions = ref<Session[]>([]);
 /** The install identity (D35); undefined until read, or when reading failed. */
@@ -39,11 +39,11 @@ async function guard(work: () => Promise<void>): Promise<boolean> {
 export async function load(): Promise<void> {
   await guard(async () => {
     sessions.value = await allSessions();
+    device.value = await readDevice();
     install.value = await loadInstall(() => {
       const id = crypto.randomUUID();
       return { install_id: id, install_ids: [id], stats_enabled: false };
     });
-    device.value = await updateDevice({});
   });
   loaded.value = true;
 }
@@ -56,11 +56,14 @@ export async function setDevice(change: Device): Promise<boolean> {
   });
 }
 
-/** Compact JSON, oldest session first; undefined until the install identity is read. */
-export function exportText(now: Date): string | undefined {
+/** Compact JSON, oldest session first, and a warning when this app could not import it back; undefined until the install identity is read. */
+export function exportText(now: Date): { text: string; warning?: string } | undefined {
   if (!install.value) return undefined;
   const ordered = [...sessions.value].sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
-  return JSON.stringify(buildExport(install.value, ordered, now));
+  const file = buildExport(install.value, ordered, now);
+  const text = JSON.stringify(file);
+  const over = text.length > MAX_IMPORT_BYTES ? `it is over ${MAX_IMPORT_BYTES / 1024 / 1024} MB` : limitError(file);
+  return over ? { text, warning: `The file is saved, but this version of the app cannot import it back: ${over}.` } : { text };
 }
 
 const WAIT = { ok: false, message: "Wait for the current change to be saved, then import again." };
@@ -73,7 +76,7 @@ export async function importText(text: string): Promise<{ ok: boolean; message: 
   if (busy.value) return WAIT;
   const merge = mergeSessions(sessions.value, parsed.file.sessions);
   const stored = await guard(async () => {
-    install.value = await saveImport(merge.put, pickMeta(parsed.file), mergeMeta);
+    install.value = await saveImport(merge.put, pickMeta(parsed.file), install.value!, mergeMeta);
     const ids = new Set(merge.put.map((s) => s.id));
     sessions.value = [...sessions.value.filter((s) => !ids.has(s.id)), ...merge.put];
     if (merge.put.some((s) => s.ended_at === undefined)) fresh.value = undefined;

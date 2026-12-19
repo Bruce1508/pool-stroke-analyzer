@@ -90,18 +90,27 @@ export async function loadInstall(fresh: () => Meta): Promise<Meta> {
   return out;
 }
 
+export async function readDevice(): Promise<Device> {
+  let out: Device = {};
+  await run([META], "readonly", (tx) => {
+    const req = tx.objectStore(META).get(DEVICE);
+    req.onsuccess = () => (out = req.result ?? {});
+  });
+  return out;
+}
+
 export async function updateDevice(change: Device): Promise<Device> {
   let out!: Device;
   await run([META], "readwrite", (tx) => update(tx, DEVICE, (cur) => ({ ...(cur as Device | undefined), ...change }), (next) => (out = next)));
   return out;
 }
 
-/** Writes imported sessions and merges the install identity with the stored one in one transaction: either all of it is stored or none. */
-export async function saveImport(sessions: Session[], imported: Meta, merge: (local: Meta, imported: Meta) => Meta): Promise<Meta> {
+/** Writes imported sessions and merges the install identity with the stored one (or `local` if the stored one is broken) in one transaction: either all of it is stored or none. */
+export async function saveImport(sessions: Session[], imported: Meta, local: Meta, merge: (local: Meta, imported: Meta) => Meta): Promise<Meta> {
   let out!: Meta;
   await run([SESSIONS, META], "readwrite", (tx) => {
     for (const s of sessions) tx.objectStore(SESSIONS).put(plain(s));
-    update(tx, INSTALL, (cur) => (isMeta(cur) ? merge(cur, imported) : imported), (next) => (out = next));
+    update(tx, INSTALL, (cur) => merge(isMeta(cur) ? cur : local, imported), (next) => (out = next));
   });
   return out;
 }

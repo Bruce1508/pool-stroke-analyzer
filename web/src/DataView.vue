@@ -16,9 +16,9 @@ let lastUrl: string | undefined;
 
 function download() {
   const now = new Date();
-  const text = exportText(now);
-  if (text === undefined) return;
-  const blob = new Blob([text], { type: "application/json" });
+  const out = exportText(now);
+  if (out === undefined) return;
+  const blob = new Blob([out.text], { type: "application/json" });
   // The previous file's URL is released here, not right after the click, so a slow download is never cut off.
   if (lastUrl) URL.revokeObjectURL(lastUrl);
   lastUrl = URL.createObjectURL(blob);
@@ -26,7 +26,7 @@ function download() {
   a.href = lastUrl;
   a.download = `strokelab-sessions-${new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)}.json`;
   a.click();
-  result.value = blob.size > MAX_IMPORT_BYTES ? { ok: false, message: `This export is over ${MAX_IMPORT_BYTES / 1024 / 1024} MB, more than import accepts. Keep the file; a later version will read it.` } : undefined;
+  result.value = out.warning ? { ok: false, message: out.warning } : undefined;
 }
 
 async function pick(event: Event) {

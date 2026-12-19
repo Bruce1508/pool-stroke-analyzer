@@ -143,6 +143,24 @@ test.describe("on iPhone Safari", () => {
   });
 });
 
+// Review A1-5 F3: a flag written in one tab after another tab imported must not drop the imported install ids.
+test("a hint dismissed in a tab loaded before an import keeps the imported install ids", async ({ browser }) => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], userAgent: iphone, baseURL: "http://localhost:4173" });
+  const a = await ctx.newPage();
+  const b = await ctx.newPage();
+  await waitLoaded(a);
+  await waitLoaded(b);
+  const other = "00000000-0000-4000-8000-000000000777";
+  await importFile(a, JSON.stringify({ schema_version: 1, exported_at: "2026-12-18T19:00:00.000Z", install_id: other, install_ids: [other], stats_enabled: false, sessions: [] }));
+  await expect(a.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 0 already here.");
+  await b.goto("/#/");
+  await b.getByTestId("hint-dismiss").click();
+  await expect.poll(async () => (await dump(b)).device?.home_hint_dismissed).toBe(true);
+  expect((await dump(b)).install!.install_ids).toContain(other);
+  await ctx.close();
+});
+
 test("Android Chrome gets no Home Screen hint", async ({ page }) => {
   await waitLoaded(page);
   await page.goto("/#/");
