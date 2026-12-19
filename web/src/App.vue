@@ -6,10 +6,10 @@ import SessionView from "./SessionView.vue";
 import { bundledDrills, findDrill } from "./drills";
 import { route } from "./route";
 import { isStandalone, needsHomeScreenHint } from "./device";
-import { active, discardActive, loaded, settings, storageError, updateSettings } from "./sessions";
+import { active, device, discardActive, install, setDevice, storageError } from "./sessions";
 
 const hint = computed(
-  () => loaded.value && settings.value?.home_hint_dismissed !== true && needsHomeScreenHint(navigator.userAgent, navigator.platform, navigator.maxTouchPoints, isStandalone()),
+  () => install.value !== undefined && device.value.home_hint_dismissed !== true && needsHomeScreenHint(navigator.userAgent, navigator.platform, navigator.maxTouchPoints, isStandalone()),
 );
 const openTitle = computed(() => active.value && (findDrill(active.value.drill_id, active.value.drill_version)?.title ?? active.value.drill_id));
 </script>
@@ -34,7 +34,7 @@ const openTitle = computed(() => active.value && (findDrill(active.value.drill_i
       <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
       <div v-if="hint" class="open" data-testid="home-hint">
         <span>iPhone Safari can clear this app's sessions after a week without a visit. Add it to your Home Screen to keep them: tap Share, then Add to Home Screen.</span>
-        <button type="button" data-testid="hint-dismiss" @click="updateSettings({ home_hint_dismissed: true })">Got it</button>
+        <button type="button" data-testid="hint-dismiss" @click="setDevice({ home_hint_dismissed: true })">Got it</button>
       </div>
       <ul v-if="bundledDrills.length" class="drills">
         <li v-for="drill in bundledDrills" :key="drill.id" data-testid="drill">

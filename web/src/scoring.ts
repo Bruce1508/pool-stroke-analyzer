@@ -36,18 +36,13 @@ export function currentLevel(drill: Drill, attempts: Attempt[]): number {
   return Math.min(Math.max(next, 1), drill.levels!.length);
 }
 
-/** The run the next attempt belongs to, and the balls already made in it. A run ends at a miss or when every target ball is down. */
+/** The run the next attempt belongs to, and the balls already made in it. A run ends at a miss or when every target ball is down. Reads back only the current run, so a long session stays cheap to replay. */
 export function currentRun(drill: Drill, attempts: Attempt[]): { run: number; made: number } {
-  let run = 1;
+  const last = attempts.at(-1);
+  if (!last) return { run: 1, made: 0 };
   let made = 0;
-  for (const a of attempts) {
-    made = a.made ? made + 1 : made;
-    if (!a.made || made === drill.targets.length) {
-      run += 1;
-      made = 0;
-    }
-  }
-  return { run, made };
+  for (let i = attempts.length - 1; i >= 0 && attempts[i]!.run === last.run; i--) if (attempts[i]!.made) made += 1;
+  return !last.made || made === drill.targets.length ? { run: last.run! + 1, made: 0 } : { run: last.run!, made };
 }
 
 export function isComplete(drill: Drill, attempts: Attempt[]): boolean {

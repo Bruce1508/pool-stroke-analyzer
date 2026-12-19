@@ -1,24 +1,8 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { dump, seed, validateSession as validate, type Row } from "./helpers";
 
-const schema = JSON.parse(readFileSync(fileURLToPath(new URL("../../schemas/session.schema.json", import.meta.url)), "utf8"));
-const validate = new Ajv2020({ allErrors: true }).compile(schema);
-
-async function stored(page: Page): Promise<Record<string, unknown>[]> {
-  return page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const r = indexedDB.open("strokelab");
-        r.onsuccess = () => {
-          const get = r.result.transaction("sessions").objectStore("sessions").getAll();
-          get.onsuccess = () => resolve(get.result);
-          get.onerror = () => reject(get.error);
-        };
-        r.onerror = () => reject(r.error);
-      }),
-  );
+async function stored(page: Page): Promise<Row[]> {
+  return (await dump(page)).sessions;
 }
 
 async function openDrill(page: Page, title: string) {
@@ -165,7 +149,7 @@ test("a write the device aborts is reported and not shown", async ({ page }) => 
   await openDrill(page, "Straight back to the tip");
   await page.getByTestId("start").click();
   await page.getByTestId("made").click();
-  await expect(page.getByRole("alert")).toContainText("Could not save");
+  await expect(page.getByRole("alert")).toContainText("Could not use this device's storage");
   await expect(page.getByTestId("score")).toHaveText("no attempts");
 });
 
@@ -184,19 +168,7 @@ test("undo to no attempts, then reload, leaves no open session", async ({ page }
 
 test("an open session of a drill version the app lacks can be discarded", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open("strokelab");
-        r.onerror = () => reject(r.error);
-        r.onsuccess = () => {
-          const tx = r.result.transaction("sessions", "readwrite");
-          tx.objectStore("sessions").put({ schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "straight-back", drill_version: 99, started_at: "2026-12-18T19:00:00.000Z", attempts: [{ t_ms: 0, made: true }] });
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-  );
+  await seed(page, "sessions", { schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "straight-back", drill_version: 99, started_at: "2026-12-18T19:00:00.000Z", attempts: [{ t_ms: 0, made: true }] });
   await page.goto("/#/session");
   await page.reload();
   await expect(page.getByText("not in this version of the app")).toBeVisible();

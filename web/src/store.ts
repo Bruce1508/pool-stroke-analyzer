@@ -1,14 +1,15 @@
-/** Sessions and settings on the device in IndexedDB (D35, D38, D39). Version 2 adds the `meta` store for the settings record. */
+/** Sessions and settings on the device in IndexedDB (D35, D38, D39). Version 2 adds the `meta` store: the install identity and this device's flags. */
 import type { Session } from "./scoring";
 import type { Meta } from "./transfer";
 
-/** The install identity (exported) and this device's own flags (not exported). */
-export interface Settings extends Meta { persisted?: boolean; home_hint_dismissed?: boolean }
+/** This device's own flags; never exported. */
+export interface Device { persisted?: boolean; home_hint_dismissed?: boolean }
 
 const DB = "strokelab";
 const SESSIONS = "sessions";
 const META = "meta";
-const SETTINGS_KEY = "settings";
+const INSTALL = "install";
+const DEVICE = "device";
 
 let db: Promise<IDBDatabase> | undefined;
 
@@ -39,20 +40,39 @@ function open(): Promise<IDBDatabase> {
 }
 
 /** Runs the work in one transaction and settles when it commits, so an aborted write is an error and a multi-store write is all or nothing. */
-async function run<T>(stores: string[], mode: IDBTransactionMode, work: (tx: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
+async function run(stores: string[], mode: IDBTransactionMode, work: (tx: IDBTransaction) => void): Promise<void> {
   const tx = (await open()).transaction(stores, mode);
-  const req = work(tx);
+  work(tx);
   return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve(req ? req.result : undefined);
-    tx.onabort = tx.onerror = () => reject(tx.error ?? (req && req.error) ?? new Error("the write was aborted"));
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("the write was aborted"));
   });
 }
 
 /** Plain copies: Vue's reactive proxies cannot be cloned into IndexedDB. */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
+const isMeta = (m: unknown): m is Meta =>
+  typeof (m as Meta)?.install_id === "string" && Array.isArray((m as Meta).install_ids) && (m as Meta).install_ids.includes((m as Meta).install_id) && typeof (m as Meta).stats_enabled === "boolean";
+
+/** Reads a record and writes back what `change` makes of it, inside the caller's transaction, so concurrent writers never undo each other. */
+function update<T>(tx: IDBTransaction, key: string, change: (current: unknown) => T, done: (next: T) => void): void {
+  const meta = tx.objectStore(META);
+  const req = meta.get(key);
+  req.onsuccess = () => {
+    const next = change(req.result);
+    if (next !== req.result) meta.put(plain(next), key);
+    done(next);
+  };
+}
+
 export async function allSessions(): Promise<Session[]> {
-  return (await run([SESSIONS], "readonly", (tx) => tx.objectStore(SESSIONS).getAll() as IDBRequest<Session[]>))!;
+  let out: Session[] = [];
+  await run([SESSIONS], "readonly", (tx) => {
+    const req = tx.objectStore(SESSIONS).getAll();
+    req.onsuccess = () => (out = req.result);
+  });
+  return out;
 }
 
 export async function saveSession(session: Session): Promise<void> {
@@ -63,18 +83,25 @@ export async function deleteSession(id: string): Promise<void> {
   await run([SESSIONS], "readwrite", (tx) => tx.objectStore(SESSIONS).delete(id));
 }
 
-export function readSettings(): Promise<Settings | undefined> {
-  return run([META], "readonly", (tx) => tx.objectStore(META).get(SETTINGS_KEY) as IDBRequest<Settings | undefined>);
+/** The stored install identity; a missing or broken record is replaced by `fresh()` (D35: the first start creates the install id). */
+export async function loadInstall(fresh: () => Meta): Promise<Meta> {
+  let out!: Meta;
+  await run([META], "readwrite", (tx) => update(tx, INSTALL, (cur) => (isMeta(cur) ? cur : fresh()), (next) => (out = next)));
+  return out;
 }
 
-export async function saveSettings(settings: Settings): Promise<void> {
-  await run([META], "readwrite", (tx) => tx.objectStore(META).put(plain(settings), SETTINGS_KEY));
+export async function updateDevice(change: Device): Promise<Device> {
+  let out!: Device;
+  await run([META], "readwrite", (tx) => update(tx, DEVICE, (cur) => ({ ...(cur as Device | undefined), ...change }), (next) => (out = next)));
+  return out;
 }
 
-/** Writes imported sessions and the merged settings in one transaction: either all are stored or none. */
-export async function saveImport(sessions: Session[], settings: Settings): Promise<void> {
+/** Writes imported sessions and merges the install identity with the stored one in one transaction: either all of it is stored or none. */
+export async function saveImport(sessions: Session[], imported: Meta, merge: (local: Meta, imported: Meta) => Meta): Promise<Meta> {
+  let out!: Meta;
   await run([SESSIONS, META], "readwrite", (tx) => {
     for (const s of sessions) tx.objectStore(SESSIONS).put(plain(s));
-    tx.objectStore(META).put(plain(settings), SETTINGS_KEY);
+    update(tx, INSTALL, (cur) => (isMeta(cur) ? merge(cur, imported) : imported), (next) => (out = next));
   });
+  return out;
 }

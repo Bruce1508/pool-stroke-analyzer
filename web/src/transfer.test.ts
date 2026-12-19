@@ -4,7 +4,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { bundledDrills, findDrill } from "./drills";
 import { addAttempt, finish, newSession, type Session } from "./scoring";
-import { buildExport, MAX_IMPORT_BYTES, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
+import { buildExport, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
 
 const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
 const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
@@ -30,6 +30,8 @@ const SESSIONS = [
 ];
 
 const text = (o: unknown) => JSON.stringify(o);
+/** The same session under a drill version the app lacks, so it is checked only by the schema and the drill-independent rules. */
+const unknown = (s: Session): Session => ({ ...s, drill_version: 99 });
 const fileOf = (sessions: Session[], meta = META) => text(buildExport(meta, sessions, T0));
 
 describe("export", () => {
@@ -60,6 +62,15 @@ describe("import validation", () => {
     ["points above the table", /points must be 0 to 4/, () => fileOf([{ ...SESSIONS[2]!, attempts: [{ t_ms: 0, made: true, points: 9 }] }])],
     ["a score that does not follow from the attempts", /score does not follow/, () => fileOf([{ ...SESSIONS[0]!, score: 3 }])],
     ["more attempts than the drill allows", /attempt 21: session is complete/, () => fileOf([{ ...SESSIONS[0]!, attempts: Array.from({ length: 21 }, (_, i) => ({ t_ms: i, made: true })), score: 21 }])],
+    ["a session with no attempts", /has no attempts/, () => fileOf([{ ...unknown(SESSIONS[0]!), attempts: [], score: undefined }])],
+    ["an open session with a score", /open session has a score/, () => fileOf([{ ...played("straight-back", [true], uuid(9), false), score: 1 }])],
+    ["a session that ends before it starts", /ends before it starts/, () => fileOf([{ ...SESSIONS[0]!, ended_at: "2026-12-18T18:00:00.000Z" }])],
+    ["a day that does not exist", /not a real date/, () => fileOf([{ ...SESSIONS[0]!, started_at: "2026-02-30T19:00:00.000Z", ended_at: "2026-03-01T19:00:00.000Z" }])],
+    ["an export time that does not exist", /not a real date/, () => text({ ...buildExport(META, SESSIONS, T0), exported_at: "2026-04-31T10:00:00Z" })],
+    ["too many install ids", /too many install ids/, () => fileOf(SESSIONS, { ...META, install_ids: [META.install_id, ...Array.from({ length: MAX_INSTALL_IDS }, (_, i) => uuid(1000 + i))] })],
+    ["a drill id longer than drills allow", /drill id is too long/, () => fileOf([{ ...unknown(SESSIONS[0]!), drill_id: "a".repeat(61) }])],
+    ["more attempts in all than an import checks", /too many attempts/, () =>
+      fileOf(Array.from({ length: MAX_IMPORT_ATTEMPTS / 1000 + 1 }, (_, i) => ({ ...unknown(SESSIONS[0]!), id: uuid(2000 + i), attempts: Array.from({ length: 1000 }, (_, t) => ({ t_ms: t, made: true })) })))],
   ];
   for (const [name, reason, make] of rejects) {
     it(`rejects ${name} and says why`, async () => {
@@ -83,11 +94,18 @@ describe("import validation", () => {
 });
 
 describe("install ids", () => {
-  it("keeps every install id of both devices and takes the imported id and setting", () => {
+  it("keeps every install id of both devices and takes the imported id", () => {
     const here: Meta = { install_id: uuid(1), install_ids: [uuid(1)], stats_enabled: false };
-    const there: Meta = { install_id: uuid(2), install_ids: [uuid(3), uuid(2)], stats_enabled: true };
-    expect(mergeMeta(here, there)).toEqual({ install_id: uuid(2), install_ids: [uuid(1), uuid(3), uuid(2)], stats_enabled: true });
+    const there: Meta = { install_id: uuid(2), install_ids: [uuid(3), uuid(2)], stats_enabled: false };
+    expect(mergeMeta(here, there)).toEqual({ install_id: uuid(2), install_ids: [uuid(1), uuid(3), uuid(2)], stats_enabled: false });
     expect(mergeMeta(there, there)).toEqual(there);
+  });
+
+  it("lets a file turn statistics off but never on (D39)", () => {
+    const on = (b: boolean, n: number): Meta => ({ install_id: uuid(n), install_ids: [uuid(n)], stats_enabled: b });
+    expect(mergeMeta(on(false, 1), on(true, 2)).stats_enabled).toBe(false);
+    expect(mergeMeta(on(true, 1), on(false, 2)).stats_enabled).toBe(false);
+    expect(mergeMeta(on(true, 1), on(true, 2)).stats_enabled).toBe(true);
   });
 });
 
@@ -110,6 +128,15 @@ describe("merge by session id", () => {
     expect(mergeSessions([longer], [open])).toMatchObject({ put: [], updated: 0 });
     const sameLength = { ...open, attempts: [{ t_ms: 0, made: false }] };
     expect(mergeSessions([open], [sameLength])).toMatchObject({ put: [], updated: 0 });
+  });
+
+  it("closes a local open session before taking another open one, whatever the file order", () => {
+    const openA = played("straight-back", [true], uuid(5), false);
+    const doneA = played("straight-back", [true], uuid(5));
+    const openB = played("three-ball-pattern", [true], uuid(6), false);
+    for (const file of [[openB, doneA], [doneA, openB]]) {
+      expect(mergeSessions([openA], file)).toMatchObject({ put: [doneA, openB], updated: 1, added: 1, skippedOpen: 0 });
+    }
   });
 
   it("skips an open session when another session is open here", () => {

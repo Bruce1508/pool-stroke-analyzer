@@ -1,32 +1,6 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
 import { devices, expect, test, type Page } from "@playwright/test";
-
-const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
-const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
-
-type Row = Record<string, unknown>;
-
-async function dump(page: Page): Promise<{ sessions: Row[]; settings: Row | undefined }> {
-  return page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const r = indexedDB.open("strokelab");
-        r.onsuccess = () => {
-          const tx = r.result.transaction(["sessions", "meta"]);
-          const s = tx.objectStore("sessions").getAll();
-          const m = tx.objectStore("meta").get("settings");
-          tx.oncomplete = () => {
-            r.result.close();
-            resolve({ sessions: s.result, settings: m.result });
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-        r.onerror = () => reject(r.error);
-      }),
-  );
-}
+import { dump, seed, validateExport, waitLoaded, type Row } from "./helpers";
 
 async function play(page: Page, title: string, taps: string[]) {
   await page.goto("/#/");
@@ -59,20 +33,18 @@ test("export, import on a fresh device, equal field by field, twice adds nothing
   expect(validateExport(file), JSON.stringify(validateExport.errors)).toBe(true);
   const here = await dump(page);
   expect(file.sessions).toHaveLength(2);
-  expect(file.install_id).toBe(here.settings!.install_id);
+  expect(file.install_id).toBe(here.install!.install_id);
 
   const other = await browser.newContext({ ...devices["Pixel 7"], baseURL: "http://localhost:4173" });
   const phone = await other.newPage();
-  await phone.goto("/");
-  await expect(phone.getByTestId("data-link")).toBeVisible();
+  await waitLoaded(phone);
   const before = await dump(phone);
   await importFile(phone, text);
   await expect(phone.getByTestId("import-result")).toHaveText("Imported: 2 new, 0 updated, 0 already here.");
   const after = await dump(phone);
   const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   expect(byId(after.sessions)).toEqual(byId(file.sessions));
-  expect(after.settings).toMatchObject({ install_id: file.install_id, stats_enabled: false });
-  expect(after.settings!.install_ids).toEqual([before.settings!.install_id, file.install_id]);
+  expect(after.install).toEqual({ install_id: file.install_id, install_ids: [before.install!.install_id, file.install_id], stats_enabled: false });
 
   await importFile(phone, text);
   await expect(phone.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 2 already here.");
@@ -128,15 +100,29 @@ test("sessions stored by the A1-4 app survive the database upgrade", async ({ pa
   );
   await page.goto("/#/drill/straight-back");
   await expect(page.getByTestId("best")).toHaveText("1 of 1");
-  const { sessions, settings } = await dump(page);
+  await waitLoaded(page);
+  const { sessions, install } = await dump(page);
   expect(sessions).toHaveLength(1);
-  expect(settings!.install_ids).toEqual([settings!.install_id]);
+  expect(install!.install_ids).toEqual([install!.install_id]);
 });
 
 test("the data page reports whether the browser keeps the data", async ({ page }) => {
-  await page.goto("/#/data");
-  await expect(page.getByTestId("persisted")).toHaveText(/browser/);
-  await expect.poll(async () => typeof (await dump(page)).settings?.persisted).toBe("boolean");
+  await waitLoaded(page);
+  await expect.poll(async () => typeof (await dump(page)).device?.persisted).toBe("boolean");
+  const persisted = (await dump(page)).device!.persisted;
+  await expect(page.getByTestId("persisted")).toHaveText(persisted ? "This browser has agreed to keep the app's data." : /may clear the app's data/);
+});
+
+// Review A1-5 F1: a damaged install record is replaced on start, so export stays valid and the hint cannot write a record without an id.
+test("a stored install record without an id is replaced, and export stays valid", async ({ page }) => {
+  await waitLoaded(page);
+  await seed(page, "meta", { home_hint_dismissed: true }, "install");
+  await page.reload();
+  await waitLoaded(page);
+  const { install } = await dump(page);
+  expect(install!.install_ids).toEqual([install!.install_id]);
+  const file = JSON.parse(await exportFile(page));
+  expect(validateExport(file), JSON.stringify(validateExport.errors)).toBe(true);
 });
 
 test.describe("on iPhone Safari", () => {
@@ -148,14 +134,18 @@ test.describe("on iPhone Safari", () => {
     await page.screenshot({ path: "test-results/data-3-home-hint.png", fullPage: true });
     await page.getByTestId("hint-dismiss").click();
     await expect(page.getByTestId("home-hint")).toHaveCount(0);
+    await expect.poll(async () => (await dump(page)).device?.home_hint_dismissed).toBe(true);
     await page.reload();
+    await waitLoaded(page);
+    await page.goto("/#/");
     await expect(page.getByTestId("drill").first()).toBeVisible();
     await expect(page.getByTestId("home-hint")).toHaveCount(0);
   });
 });
 
 test("Android Chrome gets no Home Screen hint", async ({ page }) => {
-  await page.goto("/");
+  await waitLoaded(page);
+  await page.goto("/#/");
   await expect(page.getByTestId("drill").first()).toBeVisible();
   await expect(page.getByTestId("home-hint")).toHaveCount(0);
 });

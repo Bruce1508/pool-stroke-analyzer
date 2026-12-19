@@ -8,9 +8,20 @@ export interface ExportFile extends Meta { schema_version: 1; exported_at: strin
 
 /** Large enough for years of daily sessions; a bigger file is refused before it is parsed. */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+export const TOO_LARGE = `The file is too large: the limit is ${MAX_IMPORT_BYTES / 1024 / 1024} MB.`;
+/** Bounds the replay work of one import, which runs on the main thread. */
+export const MAX_IMPORT_ATTEMPTS = 100_000;
+/** A device holds a few install ids; a long list is not an export of this app. */
+export const MAX_INSTALL_IDS = 1000;
+/** The longest drill id schemas/drill.schema.json allows. */
+const MAX_DRILL_ID = 60;
+
+export function pickMeta({ install_id, install_ids, stats_enabled }: Meta): Meta {
+  return { install_id, install_ids, stats_enabled };
+}
 
 export function buildExport(meta: Meta, sessions: Session[], now: Date): ExportFile {
-  return { schema_version: 1, exported_at: now.toISOString(), ...meta, sessions };
+  return { schema_version: 1, exported_at: now.toISOString(), ...pickMeta(meta), sessions };
 }
 
 export type ImportResult = { ok: true; file: ExportFile } | { ok: false; error: string };
@@ -24,21 +35,43 @@ function schemaCheck(): Promise<(data: unknown) => string | undefined> {
     import("../../schemas/session.schema.json"),
     import("../../schemas/export.schema.json"),
   ]).then(([{ default: Ajv2020 }, session, exp]) => {
-    const validate = new Ajv2020({ allErrors: false }).addSchema(session.default).compile(exp.default);
+    const validate = new Ajv2020().addSchema(session.default).compile(exp.default);
     return (data: unknown) => {
       if (validate(data)) return undefined;
       const e = validate.errors![0]!;
       return `${e.instancePath || "the file"} ${e.message}`;
     };
+  }).catch((e) => {
+    validator = undefined;
+    throw e;
   });
   return validator;
 }
 
-const newer = (o: unknown) => typeof o === "object" && o !== null && typeof (o as { schema_version?: unknown }).schema_version === "number" && (o as { schema_version: number }).schema_version > 1;
+const newer = (o: unknown) => {
+  const v = (o as { schema_version?: unknown } | null)?.schema_version;
+  return typeof v === "number" && v > 1;
+};
+
+/** The schema's pattern admits 30 February; the reference checker does not (D36), so neither does import. */
+function realTime(iso: string): boolean {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number) as [number, number, number];
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate() && Number.isFinite(Date.parse(iso));
+}
+
+/** Rules that hold for every session, whether or not the app has its drill. */
+function sessionError(s: Session): string | undefined {
+  if (s.drill_id.length > MAX_DRILL_ID) return "its drill id is too long";
+  if (!s.attempts.length) return "it has no attempts";
+  if (s.ended_at === undefined && s.score !== undefined) return "an open session has a score";
+  if (![s.started_at, s.ended_at].every((t) => t === undefined || realTime(t))) return "a time in it is not a real date";
+  if (s.ended_at !== undefined && Date.parse(s.ended_at) < Date.parse(s.started_at)) return "it ends before it starts";
+  return undefined;
+}
 
 /** Validates a whole file; any error rejects all of it, so a failed import changes nothing. */
 export async function parseImport(text: string): Promise<ImportResult> {
-  if (text.length > MAX_IMPORT_BYTES) return { ok: false, error: `The file is too large: the limit is ${MAX_IMPORT_BYTES / 1024 / 1024} MB.` };
+  if (text.length > MAX_IMPORT_BYTES) return { ok: false, error: TOO_LARGE };
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -52,11 +85,17 @@ export async function parseImport(text: string): Promise<ImportResult> {
   const schemaError = (await schemaCheck())(data);
   if (schemaError) return { ok: false, error: `This is not a valid strokelab export: ${schemaError}.` };
   const file = data as ExportFile;
-  if (!file.install_ids.includes(file.install_id)) return { ok: false, error: "This is not a valid strokelab export: its install id is not in its list of install ids." };
+  const invalid = (why: string): ImportResult => ({ ok: false, error: `This is not a valid strokelab export: ${why}.` });
+  if (!realTime(file.exported_at)) return invalid("its export time is not a real date");
+  if (!file.install_ids.includes(file.install_id)) return invalid("its install id is not in its list of install ids");
+  if (file.install_ids.length > MAX_INSTALL_IDS) return invalid("it lists too many install ids");
+  if (file.sessions.reduce((n, s) => n + s.attempts.length, 0) > MAX_IMPORT_ATTEMPTS) return invalid(`it holds too many attempts to check (the limit is ${MAX_IMPORT_ATTEMPTS})`);
   const ids = new Set<string>();
   for (const s of file.sessions) {
-    if (ids.has(s.id)) return { ok: false, error: `This is not a valid strokelab export: session ${s.id} appears twice.` };
+    if (ids.has(s.id)) return invalid(`session ${s.id} appears twice`);
     ids.add(s.id);
+    const broken = sessionError(s);
+    if (broken) return invalid(`in session ${s.id}, ${broken}`);
     const drill = findDrill(s.drill_id, s.drill_version);
     const problem = drill && replayError(drill, s);
     if (problem) return { ok: false, error: `Session ${s.id} of ${s.drill_id} does not match its drill: ${problem}.` };
@@ -82,7 +121,7 @@ function replayError(drill: Drill, s: Session): string | undefined {
   return undefined;
 }
 
-export interface Merge { put: Session[]; added: number; updated: number; skippedOpen: number }
+export interface Merge { put: Session[]; added: number; updated: number; unchanged: number; skippedOpen: number }
 
 const finished = (s: Session) => s.ended_at !== undefined;
 /** A finished copy beats an open one; otherwise the copy with more attempts; a tie keeps the local copy. */
@@ -90,12 +129,17 @@ const further = (a: Session, b: Session) => (finished(a) !== finished(b) ? finis
 
 /** The sessions to write. At most one session stays open: an incoming open session is skipped while another is open here. */
 export function mergeSessions(local: Session[], incoming: Session[]): Merge {
+  // Finished copies first, so a local open session they close frees the slot whatever the file order.
+  incoming = [...incoming.filter(finished), ...incoming.filter((s) => !finished(s))];
   const byId = new Map(local.map((s) => [s.id, s]));
   let openId = local.find((s) => !finished(s))?.id;
-  const out: Merge = { put: [], added: 0, updated: 0, skippedOpen: 0 };
+  const out: Merge = { put: [], added: 0, updated: 0, unchanged: 0, skippedOpen: 0 };
   for (const s of incoming) {
     const mine = byId.get(s.id);
-    if (mine && !further(s, mine)) continue;
+    if (mine && !further(s, mine)) {
+      out.unchanged += 1;
+      continue;
+    }
     if (!finished(s) && openId !== undefined && openId !== s.id) {
       out.skippedOpen += 1;
       continue;
@@ -110,9 +154,9 @@ export function mergeSessions(local: Session[], incoming: Session[]): Merge {
   return out;
 }
 
-/** The install ids of both devices are kept, so "delete my data" (D35) can reach every row either has sent. */
+/** The install ids of both devices are kept, so "delete my data" (D35) can reach every row either has sent. A file can turn statistics off, never on (D39). */
 export function mergeMeta(local: Meta, imported: Meta): Meta {
   const install_ids = [...new Set([...local.install_ids, ...imported.install_ids])];
-  // ponytail: no device sends statistics before A2-3, so the imported id and setting always win; A2-3 keeps the local id once this device has sent.
-  return { install_id: imported.install_id, install_ids, stats_enabled: imported.stats_enabled };
+  // ponytail: no device sends statistics before A2-3, so the imported id always wins; A2-3 keeps the local id once this device has sent.
+  return { install_id: imported.install_id, install_ids, stats_enabled: local.stats_enabled && imported.stats_enabled };
 }

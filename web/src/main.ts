@@ -3,7 +3,7 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App.vue";
 import { requestPersist } from "./device";
 import { startRouting } from "./route";
-import { load, settings, updateSettings } from "./sessions";
+import { load, setDevice } from "./sessions";
 
 registerSW({ immediate: true });
 startRouting();
@@ -13,6 +13,6 @@ createApp(App).mount("#app");
 async function start() {
   await load();
   const persisted = await requestPersist();
-  if (persisted !== undefined && settings.value) await updateSettings({ persisted });
+  if (persisted !== undefined) await setDevice({ persisted });
 }
 void start();
