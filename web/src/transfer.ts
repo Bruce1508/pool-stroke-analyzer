@@ -1,4 +1,4 @@
-/** Export and import of all sessions as one JSON file (PRD R15, D35, D39). Pure apart from loading Ajv on first import. */
+/** Export and import of all sessions as one JSON file (PRD R15, D35, D39). Pure apart from loading the validator on first import. */
 import { findDrill, type Drill } from "./drills";
 import { addAttempt, newSession, score, type Attempt, type Session } from "./scoring";
 
@@ -28,23 +28,18 @@ export type ImportResult = { ok: true; file: ExportFile } | { ok: false; error: 
 
 let validator: Promise<(data: unknown) => string | undefined> | undefined;
 
-/** Ajv and the schemas load only when a file is imported, so the app bundle stays small. */
+/** The validator is compiled at build time (scripts/export-validator.ts) and loads only when a file is imported, so the app bundle stays small. */
 function schemaCheck(): Promise<(data: unknown) => string | undefined> {
-  validator ??= Promise.all([
-    import("ajv/dist/2020.js"),
-    import("../../schemas/session.schema.json"),
-    import("../../schemas/export.schema.json"),
-  ]).then(([{ default: Ajv2020 }, session, exp]) => {
-    const validate = new Ajv2020().addSchema(session.default).compile(exp.default);
-    return (data: unknown) => {
+  validator ??= import("virtual:export-validator")
+    .then(({ validate }) => (data: unknown) => {
       if (validate(data)) return undefined;
       const e = validate.errors![0]!;
       return `${e.instancePath || "the file"} ${e.message}`;
-    };
-  }).catch((e) => {
-    validator = undefined;
-    throw e;
-  });
+    })
+    .catch((e) => {
+      validator = undefined;
+      throw e;
+    });
   return validator;
 }
 
