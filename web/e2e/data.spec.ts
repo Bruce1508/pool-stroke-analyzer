@@ -178,3 +178,21 @@ test("the manifest lists PNG icons, one maskable, and the page links an apple-to
   const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
   expect((await page.request.get(touch!)).headers()["content-type"]).toBe("image/png");
 });
+
+// D40: the app works under the CSP Vercel sends (vite preview sends the same headers from vercel.json).
+test("a session, an export and an import run under the deployed CSP with no violation", async ({ page }) => {
+  const violations: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text());
+  });
+  const res = await page.goto("/");
+  expect(res!.headers()["content-security-policy"]).toContain("script-src 'self'");
+  expect(res!.headers()["content-security-policy"]).not.toContain("unsafe-eval");
+  await play(page, "Straight back to the tip", ["made", "missed"]);
+  const text = await exportFile(page);
+  await importFile(page, text);
+  await expect(page.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 1 already here.");
+  await importFile(page, text.slice(0, -10));
+  await expect(page.getByTestId("import-result")).toContainText("cut short");
+  expect(violations).toEqual([]);
+});
