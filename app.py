@@ -13,7 +13,7 @@ import streamlit as st
 
 from strokelab.check import check_video
 from strokelab.config import Config
-from strokelab.metrics import FLAG_TEXT, METRIC_COLUMNS, NOT_MEASURED
+from strokelab.metrics import METRIC_COLUMNS, NOT_MEASURED, notes
 from strokelab.pipeline import analyze_video
 from strokelab.pose import VideoError
 from strokelab.render import plot_shot, render_overlay
@@ -46,7 +46,7 @@ def trend(per_session: pd.Series, label: str, fmt: str = "{:.2f}") -> None:
 
 def process(upload, cfg: Config, setup_key: tuple | None, check: bool) -> None:
     """Check the clip when `check` is set, then analyze it unless the check failed."""
-    for key in ("analysis", "overlay", "video_name") + (("setup_check", "setup_key") if check else ()):
+    for key in ("analysis", "overlay", "video_name", "saved") + (("setup_check", "setup_key") if check else ()):
         st.session_state.pop(key, None)
     bar = st.progress(0.0, text="Detecting pose")
     try:
@@ -91,8 +91,9 @@ tab_analyze, tab_history, tab_insights = st.tabs(["Analyze", "History", "What ma
 with tab_analyze:
     upload = st.file_uploader("Session video", type=["mp4", "mov", "m4v", "avi"])
     setup_key = (upload.file_id, arm, model) if upload else None
+    # A check or a result is shown and saved only for the exact upload, arm and model it was made with.
     if st.session_state.get("setup_key") != setup_key:
-        for key in ("setup_check", "setup_key"):
+        for key in ("setup_check", "setup_key", "analysis", "overlay", "video_name", "saved"):
             st.session_state.pop(key, None)
     cfg = Config(arm=arm, model=model)
     if upload and st.button("Analyze", type="primary"):
@@ -105,7 +106,7 @@ with tab_analyze:
         if st.button("Analyze anyway"):
             process(upload, cfg, setup_key, check=False)
     elif checks:
-        st.success("Setup check passed. This clip is good enough to measure.")
+        st.success("Setup checks passed. Measurements are experimental.")
 
     a = st.session_state.get("analysis")
     if a is not None:
@@ -120,19 +121,25 @@ with tab_analyze:
         if not a.metrics.empty:
             shown = a.metrics[list(SHOW)].round(1)
             table = shown.astype(object).where(shown.notna(), NOT_MEASURED).rename(columns=SHOW)
-            table["Flags"] = [", ".join(FLAG_TEXT[f] for f in fl) or "None" for fl in a.metrics["flags"]]
-            table["Outcome"] = "unlabeled"
+            table["Measurement notes"] = ["; ".join(notes(m)) for _, m in a.metrics.iterrows()]
+            saved = st.session_state.get("saved")
+            table["Outcome"] = [o or "unlabeled" for o in saved[1]] if saved else "unlabeled"
             edited = st.data_editor(
                 table,
                 hide_index=True,
-                disabled=[c for c in table.columns if c != "Outcome"],
                 column_config={"Outcome": st.column_config.SelectboxColumn(options=["unlabeled", "hit", "miss"])},
                 use_container_width=True,
+                disabled=True if saved else [c for c in table.columns if c != "Outcome"],
             )
-            if st.button("Save session"):
+            st.caption("Every value is experimental: none has passed the repeatability check yet (docs/METRICS.md).")
+            # One save per analysis: a second copy of the same shots would inflate the hit and miss counts.
+            if saved:
+                st.success(f"Saved as session {saved[0]}. Outcomes are fixed once saved.")
+            elif st.button("Save session"):
                 outcomes = [o if o in ("hit", "miss") else None for o in edited["Outcome"]]
                 sid = save_session(DB_PATH, a.metrics, st.session_state["video_name"], a.meta.fps, a.cfg.arm, outcomes)
-                st.success(f"Saved as session {sid}")
+                st.session_state["saved"] = (sid, outcomes)
+                st.rerun()
             shot_no = st.selectbox("Chart for shot", [s.index for s in a.shots])
             st.pyplot(plot_shot(a, shot_no))
 
@@ -152,12 +159,19 @@ with tab_history:
 
 with tab_insights:
     shots = load_shots(DB_PATH) if DB_PATH.exists() else pd.DataFrame()
-    if shots.empty or shots["outcome"].isna().all():
+    labeled = not shots.empty and shots["outcome"].notna().any()
+    res = metric_vs_outcome(shots) if labeled else pd.DataFrame()
+    if res.empty:
         st.info("Label shots as hit or miss in the Analyze tab first.")
     else:
-        res = metric_vs_outcome(shots)
-        n = int(res[["n_hit", "n_miss"]].min(axis=1).max()) if not res.empty else 0
-        if n < 30:
-            st.warning(f"Only {n} labeled shots in the smaller group. Treat this as a hint, not a result.")
+        MIN_PER_GROUP = Config().min_measured_per_group
+        smaller = res[["n_hit", "n_miss"]].min(axis=1)
+        res.insert(1, "sample", ["too few to compare" if n < 2 else f"fewer than {MIN_PER_GROUP} per group: a hint" if n < MIN_PER_GROUP else f"{MIN_PER_GROUP} or more per group" for n in smaller])
+        sparse = int((smaller < MIN_PER_GROUP).sum())
+        if sparse:
+            st.warning(
+                f"{sparse} of {len(res)} metrics have fewer than {MIN_PER_GROUP} measured shots in the smaller of the hit and miss groups. "
+                "Treat those rows as hints, not results."
+            )
         st.dataframe(res.round(3), hide_index=True, use_container_width=True)
         st.caption("r > 0: larger values go with hits. r < 0: larger values go with misses.")

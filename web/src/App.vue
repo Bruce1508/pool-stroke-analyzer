@@ -6,7 +6,7 @@ import SessionView from "./SessionView.vue";
 import { bundledDrills, findDrill } from "./drills";
 import { route } from "./route";
 import { isStandalone, needsHomeScreenHint } from "./device";
-import { active, device, discardActive, install, setDevice, storageError } from "./sessions";
+import { active, busy, device, discardActive, install, load, loaded, setDevice, storageError } from "./sessions";
 
 const hint = computed(
   () => install.value !== undefined && device.value.home_hint_dismissed !== true && needsHomeScreenHint(navigator.userAgent, navigator.platform, navigator.maxTouchPoints, isStandalone()),
@@ -20,14 +20,17 @@ const openTitle = computed(() => active.value && (findDrill(active.value.drill_i
       <h1><a href="#/">strokelab drills</a></h1>
       <a href="#/data" data-testid="data-link">Your data</a>
     </header>
-    <p v-if="storageError" class="error" role="alert">{{ storageError }}</p>
+    <p v-if="storageError" class="error" role="alert">
+      {{ storageError }}
+      <button v-if="!loaded" type="button" data-testid="retry" :disabled="busy" @click="load">Retry</button>
+    </p>
     <p v-if="active && route.name !== 'session'" class="open" data-testid="open-session">
       Session open: {{ openTitle }}.
       <a href="#/session">Resume</a>
       <button type="button" data-testid="discard" @click="discardActive">Discard</button>
     </p>
 
-    <SessionView v-if="route.name === 'session'" />
+    <SessionView v-if="route.name === 'session'" :key="active?.id" />
     <DrillView v-else-if="route.name === 'drill'" :id="route.id" />
     <DataView v-else-if="route.name === 'data'" />
     <template v-else>

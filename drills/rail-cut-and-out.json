@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "rail-cut-and-out",
-  "version": 1,
+  "version": 2,
   "title": "Rail cut and out",
   "level": "advanced",
   "tables": [
@@ -58,7 +58,20 @@
       "1": 1,
       "middle": 1,
       "head": 2
-    }
+    },
+    "outcomes": [
+      [
+        "1"
+      ],
+      [
+        "1",
+        "middle"
+      ],
+      [
+        "1",
+        "head"
+      ]
+    ]
   },
   "instructions": "The 1 ball is frozen to the right rail two diamonds from the foot right corner. Cut it down the rail and bring the cue ball off the rail back up the table. One point for the ball; with the ball in, one more for the cue ball in the middle zone or two for the head zone. Best possible: 30.",
   "author": "Bruce Vo",

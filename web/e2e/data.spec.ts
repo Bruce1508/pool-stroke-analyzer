@@ -196,3 +196,73 @@ test("a session, an export and an import run under the deployed CSP with no viol
   await expect(page.getByTestId("import-result")).toContainText("cut short");
   expect(violations).toEqual([]);
 });
+
+test("points backups preserve v1 exactly and reject impossible v2 attempts atomically", async ({ page, browser }) => {
+  await waitLoaded(page);
+  const old = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "lag-to-the-head-rail", drill_version: 1,
+    started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 4,
+    attempts: [{ t_ms: 0, made: true, points: 4 }],
+  };
+  await seed(page, "sessions", old);
+  await page.reload();
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await page.getByTestId("start").click();
+  await page.getByTestId("save-attempt").click();
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("best")).toHaveCount(2);
+  const text = await exportFile(page);
+  const file = JSON.parse(text);
+  expect(file.sessions).toContainEqual(old);
+  const current = file.sessions.find((s: Row) => s.drill_version === 2);
+  expect(current.score).toBe(0);
+  const other = await browser.newPage({ baseURL: "http://localhost:4173" });
+  await waitLoaded(other);
+  const before = await dump(other);
+  current.score = 2;
+  current.attempts[0] = { t_ms: 0, made: true, points: 2 };
+  await importFile(other, JSON.stringify(file));
+  await expect(other.getByTestId("import-result")).toContainText("points cannot be earned");
+  expect(await dump(other)).toEqual(before);
+  await importFile(other, text);
+  await expect(other.getByTestId("import-result")).toContainText("2 new");
+  expect(JSON.parse(await exportFile(other)).sessions).toEqual(JSON.parse(text).sessions);
+  await other.close();
+});
+
+test("an upgrade preserves previously unknown invalid scores without ranking or resuming them", async ({ page }) => {
+  await waitLoaded(page);
+  const finished = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "lag-to-the-head-rail", drill_version: 2,
+    started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 2,
+    attempts: [{ t_ms: 0, made: true, points: 2 }],
+  };
+  const open = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bee", drill_id: finished.drill_id, drill_version: 2,
+    started_at: "2026-12-18T20:00:00.000Z", attempts: [{ t_ms: 0, made: true }],
+  };
+  await seed(page, "sessions", finished);
+  await seed(page, "sessions", open);
+  await page.reload();
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await expect(page.getByTestId("drill-view")).toContainText("excluded from progress");
+  await expect(page.getByTestId("best")).toHaveCount(0);
+  await page.goto("/#/session");
+  await expect(page.getByRole("alert")).toContainText("cannot be resumed");
+  await expect(page.getByTestId("save-attempt")).toHaveCount(0);
+  expect(JSON.parse(await exportFile(page)).sessions).toEqual([finished, open]);
+  await expect(page.getByTestId("import-result")).toContainText("cannot import it back");
+});
+
+test("a shared session id with a different drill version reports a conflict", async ({ page }) => {
+  await waitLoaded(page);
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await page.getByTestId("start").click();
+  await page.getByTestId("save-attempt").click();
+  const backup = JSON.parse(await exportFile(page));
+  const before = await dump(page);
+  Object.assign(backup.sessions[0], { drill_version: 1, score: 0, ended_at: backup.exported_at });
+  await importFile(page, JSON.stringify(backup));
+  await expect(page.getByTestId("import-result")).toContainText("different drill or version");
+  expect(await dump(page)).toEqual(before);
+});

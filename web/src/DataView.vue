@@ -14,9 +14,9 @@ const keeping = computed(() =>
 
 let lastUrl: string | undefined;
 
-function download() {
+async function download() {
   const now = new Date();
-  const out = exportText(now);
+  const out = await exportText(now);
   if (out === undefined) return;
   const blob = new Blob([out.text], { type: "application/json" });
   // The previous file's URL is released here, not right after the click, so a slow download is never cut off.

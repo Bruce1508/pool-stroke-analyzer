@@ -1,6 +1,7 @@
 import os
 import tempfile
 
+import pandas as pd
 import pytest
 
 from strokelab.config import Config
@@ -165,7 +166,7 @@ def test_a_clip_that_passes_the_setup_check_says_so_and_is_analyzed(tmp_path, mo
     next(b for b in at.button if b.label == "Analyze").click().run()
 
     assert not at.exception
-    assert [s.value for s in at.success if "Setup check passed" in s.value]
+    assert [s.value for s in at.success if "Setup checks passed" in s.value]
     assert not at.warning
     assert len(calls) == 1 and "analysis" in at.session_state
     assert "Analyze anyway" not in buttons(at)
@@ -251,3 +252,120 @@ def test_a_new_clip_or_setting_drops_the_failed_check_and_its_analyze_anyway_but
     assert "Analyze anyway" in buttons(at)
     at.file_uploader[0].set_value(("other.mp4", b"other clip", "video/mp4")).run()
     assert "Analyze anyway" not in buttons(at) and calls == []
+
+
+# Handoff 04: a result belongs to the exact upload, arm and model it was analyzed with.
+@pytest.mark.parametrize("change", ["arm", "model", "cleared", "same name, other bytes"])
+def test_changing_the_input_after_analysis_drops_the_result_and_its_save_button(tmp_path, monkeypatch, change):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert "Save session" in buttons(at) and at.metric
+
+    if change == "arm":
+        at.radio[0].set_value("left")
+    elif change == "model":
+        at.sidebar.selectbox[0].set_value("lite")
+    elif change == "cleared":
+        at.file_uploader[0].set_value(None)
+    else:
+        at.file_uploader[0].set_value(("clip.mp4", (tmp_path / "clip.mp4").read_bytes() + b"\0", "video/mp4"))
+    at.run()
+
+    assert not at.exception
+    assert "Save session" not in buttons(at)
+    assert not [m for m in at.metric if m.label == "Shots found"]
+    assert "analysis" not in at.session_state and "overlay" not in at.session_state
+    assert not at.success
+
+
+# Handoff 05: passing the camera checks says nothing about whether the numbers are valid.
+def test_a_passed_setup_check_says_the_measurements_are_experimental_and_shows_no_placeholder_flags(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+
+    assert [s.value for s in at.success] == ["Setup checks passed. Measurements are experimental."]
+    columns = list(at.data_editor[0].value.columns) if at.data_editor else []
+    assert "Flags" not in columns
+    assert "Measurement notes" in columns
+
+
+def test_a_hidden_metric_says_why_it_was_not_measured(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    raw, meta, _ = make_session([ShotSpec()], fps=240, noise_px=5.0)
+    a = analyze_track(raw, meta, Config())
+    assert a.metrics["not_measured"].iloc[0]
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["analysis"] = a
+    at.session_state["overlay"] = b"overlay"
+    at.session_state["video_name"] = "noisy.mp4"
+    at.run()
+    assert not at.exception
+    assert "local jitter" in at.data_editor[0].value["Measurement notes"].iloc[0]
+
+
+# Handoff 10: one well-sampled metric must not hide a sparse one.
+def test_what_matters_counts_each_metric_on_its_own(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    raw, meta, _ = make_session([ShotSpec(), ShotSpec(elbow_drop_pre_px=15)], fps=120)
+    m = analyze_track(raw, meta, Config()).metrics
+    many = pd.concat([m] * 30, ignore_index=True)
+    many.loc[2:, "head_lift_pct"] = float("nan")
+    many.loc[40:, "finish_hold_ms"] = float("nan")
+    save_session("strokes.db", many, "synthetic.mp4", meta.fps, "right", ["hit", "miss"] * 30)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+
+    assert not at.exception
+    table = at.dataframe[0].value.set_index("metric")
+    assert table.loc["pause_ms", ["n_hit", "n_miss"]].tolist() == [30, 30]
+    assert table.loc["pause_ms", "sample"] == "30 or more per group"
+    assert table.loc["finish_hold_ms", ["n_hit", "n_miss"]].tolist() == [20, 20]
+    assert table.loc["finish_hold_ms", "sample"] == "fewer than 30 per group: a hint"
+    assert table.loc["head_lift_pct", ["n_hit", "n_miss"]].tolist() == [1, 1]
+    assert table.loc["head_lift_pct", "sample"] == "too few to compare"
+    sparse = int((table[["n_hit", "n_miss"]].min(axis=1) < 30).sum())
+    assert sparse >= 2
+    assert [w.value for w in at.warning if w.value.startswith(f"{sparse} of {len(table)} metrics have fewer than 30")]
+
+
+def test_a_result_from_analyze_anyway_is_dropped_when_the_input_changes(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=30)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    next(b for b in at.button if b.label == "Analyze anyway").click().run()
+    assert "Save session" in buttons(at)
+
+    at.radio[0].set_value("left").run()
+    assert not at.exception
+    assert "Save session" not in buttons(at) and "Analyze anyway" not in buttons(at)
+    assert "analysis" not in at.session_state
+
+
+def test_a_session_is_saved_once_and_a_new_analysis_can_be_saved_again(tmp_path, monkeypatch):
+    from strokelab.store import load_shots
+
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    next(b for b in at.button if b.label == "Save session").click().run()
+    assert not at.exception
+    assert "Save session" not in buttons(at)
+    assert [s.value for s in at.success if s.value.startswith("Saved as session 1.")]
+    at.run()
+    assert len(load_shots("strokes.db")) == 1
+    assert at.data_editor[0].proto.disabled, "outcomes edited after saving would be silently dropped"
+
+
+    at.radio[0].set_value("left").run()
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    next(b for b in at.button if b.label == "Save session").click().run()
+    shots = load_shots("strokes.db")
+    assert len(shots) == 2 and shots["created_at"].nunique() == 2
+
+
+def test_a_saved_session_shows_the_outcomes_it_saved(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    at.session_state["saved"] = (7, ["hit"])
+    at.run()
+    assert not at.exception
+    assert at.data_editor[0].value["Outcome"].tolist() == ["hit"]
+    assert [s.value for s in at.success if s.value.startswith("Saved as session 7.")]

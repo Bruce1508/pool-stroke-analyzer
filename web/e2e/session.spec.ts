@@ -1,13 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dump, seed, validateSession as validate, type Row } from "./helpers";
+import { dump, openDrill, seed, validateSession as validate, type Row } from "./helpers";
 
 async function stored(page: Page): Promise<Row[]> {
   return (await dump(page)).sessions;
-}
-
-async function openDrill(page: Page, title: string) {
-  await page.getByRole("link", { name: new RegExp(title) }).click();
-  await expect(page.getByTestId("diagram")).toBeVisible();
 }
 
 async function startOffline(page: Page, context: BrowserContext) {
@@ -141,7 +136,7 @@ test("a write the device aborts is reported and not shown", async ({ page }) => 
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["put"]>) {
       const r = put.apply(this, a);
-      r.addEventListener("success", () => this.transaction.abort());
+      if (this.name === "sessions") r.addEventListener("success", () => this.transaction.abort());
       return r;
     };
   });
@@ -149,8 +144,9 @@ test("a write the device aborts is reported and not shown", async ({ page }) => 
   await openDrill(page, "Straight back to the tip");
   await page.getByTestId("start").click();
   await page.getByTestId("made").click();
-  await expect(page.getByRole("alert")).toContainText("Could not use this device's storage");
+  await expect(page.getByRole("alert")).toContainText("Attempt not saved. Try again.");
   await expect(page.getByTestId("score")).toHaveText("no attempts");
+  expect(await stored(page)).toEqual([]);
 });
 
 test("undo to no attempts, then reload, leaves no open session", async ({ page }) => {
@@ -176,5 +172,136 @@ test("an open session of a drill version the app lacks can be discarded", async 
   await page.getByTestId("discard").click();
   await page.goto("/#/");
   await expect(page.getByTestId("open-session")).toHaveCount(0);
+  expect(await stored(page)).toEqual([]);
+});
+
+// Handoff P0-03: storage that cannot be opened must not let a session start, and Retry recovers once it opens.
+test("storage that cannot be opened blocks scoring until Retry succeeds", async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    (window as { deny?: boolean }).deny = true;
+    indexedDB.open = (...a: Parameters<IDBFactory["open"]>) => {
+      if ((window as { deny?: boolean }).deny) throw new DOMException("denied by the test", "SecurityError");
+      return open(...a);
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("denied by the test");
+  await openDrill(page, "Straight back to the tip");
+  await expect(page.getByTestId("start")).toBeDisabled();
+  await expect(page.getByTestId("storage-hint")).toBeVisible();
+
+  await page.evaluate(() => ((window as { deny?: boolean }).deny = false));
+  await page.getByTestId("retry").click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByTestId("start").click();
+  await page.getByTestId("made").click();
+  await expect(page.getByTestId("score")).toHaveText("1 of 1");
+  expect(await stored(page)).toHaveLength(1);
+});
+
+// Handoff P0-03: a failed attempt write says so, keeps the choices and counts once when retried.
+test("a points attempt that fails to save keeps its choices and saves once on retry", async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as { failPut?: boolean }).failPut = true;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["put"]>) {
+      const r = put.apply(this, a);
+      if (this.name === "sessions" && (window as { failPut?: boolean }).failPut) r.addEventListener("success", () => this.transaction.abort());
+      return r;
+    };
+  });
+  await page.goto("/");
+  await openDrill(page, "Stop, follow, draw on one line");
+  await page.getByTestId("start").click();
+  await page.getByRole("button", { name: "ball 1 +1" }).click();
+  await page.getByTestId("save-attempt").click();
+  await expect(page.getByRole("alert")).toContainText("Attempt not saved. Try again.");
+  await expect(page.getByRole("button", { name: "ball 1 +1" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("score")).toHaveText("no attempts");
+
+  await page.evaluate(() => ((window as { failPut?: boolean }).failPut = false));
+  await page.getByTestId("save-attempt").click();
+  await expect(page.getByTestId("score")).toHaveText("1 points");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(((await stored(page)) as { attempts: unknown[] }[])[0]!.attempts).toHaveLength(1);
+});
+
+// Handoff P0-03: a refused request to keep the data is not a storage failure.
+test("a refused persistence request leaves the app usable and the answer unknown", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.storage.persist = () => Promise.reject(new Error("refused by the test"));
+  });
+  await page.goto("/#/data");
+  await expect(page.getByTestId("export")).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByTestId("persisted")).toContainText("does not say");
+});
+
+test("an undo whose delete the device aborts keeps the stored attempt", async ({ page }) => {
+  await page.addInitScript(() => {
+    const del = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["delete"]>) {
+      const r = del.apply(this, a);
+      r.addEventListener("success", () => this.transaction.abort());
+      return r;
+    };
+  });
+  await page.goto("/");
+  await openDrill(page, "Straight back to the tip");
+  await page.getByTestId("start").click();
+  await page.getByTestId("made").click();
+  await expect(page.getByTestId("score")).toHaveText("1 of 1");
+  await page.getByTestId("undo").click();
+  await expect(page.getByRole("alert")).toContainText("Could not use this device's storage.");
+  await expect(page.getByTestId("score")).toHaveText("1 of 1");
+  expect(((await stored(page)) as { attempts: unknown[] }[])[0]!.attempts).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByTestId("score")).toHaveText("1 of 1");
+});
+
+test("a load that fails after reading the sessions offers no session to play until Retry", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["get"]>) {
+      if (this.name === "meta" && localStorage.getItem("failMeta")) throw new DOMException("meta read denied by the test", "UnknownError");
+      return get.apply(this, a);
+    };
+  });
+  await page.goto("/");
+  await openDrill(page, "Straight back to the tip");
+  await page.getByTestId("start").click();
+  await page.getByTestId("made").click();
+  await expect(page.getByTestId("score")).toHaveText("1 of 1");
+
+  await page.evaluate(() => localStorage.setItem("failMeta", "1"));
+  await page.goto("/#/");
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("meta read denied by the test");
+  await expect(page.getByTestId("open-session")).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.removeItem("failMeta"));
+  await page.getByTestId("retry").click();
+  await expect(page.getByTestId("open-session")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("an import whose identity read throws stores nothing and says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["get"]>) {
+      if (this.name === "meta" && (window as { failGet?: boolean }).failGet) throw new DOMException("meta read denied by the test", "UnknownError");
+      return get.apply(this, a);
+    };
+  });
+  await page.goto("/#/data");
+  await expect(page.getByTestId("export")).toBeEnabled();
+  const { install } = await dump(page);
+  await page.evaluate(() => ((window as { failGet?: boolean }).failGet = true));
+  const s = { schema_version: 1, id: "6f1c2d4e-8a9b-4c3d-9e2f-1a2b3c4d5e6f", drill_id: "three-ball-pattern", drill_version: 1, started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 1, attempts: [{ t_ms: 0, made: true }] };
+  const text = JSON.stringify({ schema_version: 1, exported_at: "2026-12-19T19:00:00.000Z", ...install, sessions: [s] });
+  await page.getByTestId("import").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  await expect(page.getByTestId("import-result")).toContainText("Nothing was changed");
+  await page.evaluate(() => ((window as { failGet?: boolean }).failGet = false));
   expect(await stored(page)).toEqual([]);
 });

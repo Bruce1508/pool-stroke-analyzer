@@ -64,7 +64,7 @@ All metrics describe the final stroke of a shot. Lengths are in % L, where L is 
 | `peak_speed_Lps` | L/s | Peak wrist speed. Informational. | experimental |
 | Shot count, practice strokes, contact time | count, s | Shot segmentation and the contact estimate | experimental |
 
-"Experimental" means no metric has met the stability criteria yet. The CLI and the app still print every value and the rule flags, so do not read them as validated. Evidence per metric: [docs/METRICS.md](docs/METRICS.md#status).
+"Experimental" means no metric has met the stability criteria yet. The CLI and the app still print every value, and the CLI prints the rule flags, so do not read them as validated. The app and the overlay video do not show the rule flags, except the low arm visibility warning (D43). Evidence per metric: [docs/METRICS.md](docs/METRICS.md#status).
 
 ## How it works
 
@@ -197,6 +197,8 @@ To label shots, use the straight-in drill: cue ball on the head spot, shoot over
 The license terms of the RTMPose weights and of their training datasets are not verified. Check them before you rely on this backend beyond local experiments. The code dependencies are Apache-2.0 (rtmlib) and MIT (onnxruntime); rtmlib also pulls tqdm (MPL-2.0 and MIT).
 
 ## Limitations
+
+- **Practice scores are self-reported.** A points attempt stores its total only. Import can check whether that total is possible, but cannot reconstruct the choices. Version 1 scores may include incompatible zones and stay separate from corrected version 2 results (D41).
 
 - **60 fps is the supported frame rate** (D30). One frame is 16.7 ms, so pauses under about 150 ms and timing differences under 2 frames are below resolution. No 120 or 240 fps clip has been run.
 - **One real clip, one shot, has been through the harness**, and it failed (table above). Earlier runs of the same clip, on the full frame and on a 2x upscaled crop, disagreed on elbow drop (16 vs 8% L), forearm angle (-1 vs -10 deg) and finish hold (200 vs 17 ms). Only contact time and pause were repeatable to 1 frame, and that is repeatability on one shot, not accuracy. Do not treat any other number as precise: the worst spreads are 8.68% L (elbow drop), 13.33 deg (forearm angle) and 617 ms (finish hold).

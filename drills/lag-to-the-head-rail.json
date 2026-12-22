@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "lag-to-the-head-rail",
-  "version": 1,
+  "version": 2,
   "title": "Lag to the head rail",
   "level": "intermediate",
   "tables": [
@@ -40,9 +40,17 @@
     "points": {
       "close": 3,
       "near": 1
-    }
+    },
+    "outcomes": [
+      [
+        "close"
+      ],
+      [
+        "near"
+      ]
+    ]
   },
-  "instructions": "Place the cue ball anywhere behind the head string. Shoot it to the foot rail and back, one rail only, with no side spin. Three points when it stops within a quarter diamond of the head rail, one point within three quarters. Touching a long rail scores nothing. Alternate the left and right halves of the table.",
+  "instructions": "Place the cue ball anywhere behind the head string. Shoot it to the foot rail and back, one rail only, with no side spin. Choose one distance from the head rail. Close earns three points up to and including a quarter diamond. Near earns one point above a quarter through three quarters. Farther earns zero. Touching a long rail scores nothing. Alternate the left and right halves of the table.",
   "author": "Bruce Vo",
   "source": "Written for this project",
   "licence": "CC-BY-4.0"

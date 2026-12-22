@@ -51,6 +51,20 @@ FLAG_TEXT = {
 }
 
 
+def notes(m) -> list[str]:
+    """What a person must know before reading one shot's values: why a value is missing, and whether the arm was visible enough.
+
+    Rule flags are left out: their thresholds are placeholders and are not shown to users (METRICS.md, Flags).
+    """
+    out = list(m["not_measured"])
+    gated = {name for p, names in POINT_METRICS.items() if any(r.startswith(f"{p} position") for r in out) for name in names}
+    if any(pd.isna(m[c]) for c in METRIC_COLUMNS if c not in gated):
+        out.append("some values could not be computed from the tracked points")
+    if "low_confidence" in m["flags"]:
+        out.append(FLAG_TEXT["low_confidence"])
+    return out
+
+
 def _median(a: np.ndarray, lo: int, hi: int) -> float:
     seg = a[max(0, lo) : max(lo + 1, hi)]
     return float(np.nanmedian(seg)) if not np.all(np.isnan(seg)) else np.nan

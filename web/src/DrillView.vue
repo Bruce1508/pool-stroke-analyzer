@@ -4,7 +4,8 @@ import TableDiagram from "./TableDiagram.vue";
 import { bundledDrills, findDrill } from "./drills";
 import { go } from "./route";
 import { newSession, score, scoreMax, scoreText, type Session } from "./scoring";
-import { active, fresh, loaded, sessions } from "./sessions";
+import { active, fresh, loaded, sessions, storageError } from "./sessions";
+import { invalidStoredPoints } from "./transfer";
 
 const props = defineProps<{ id: string }>();
 
@@ -12,15 +13,17 @@ const drill = computed(() => bundledDrills.find((d) => d.id === props.id));
 const blocked = computed(() => !loaded.value || (active.value !== undefined && active.value.drill_id !== props.id));
 
 /** Finished sessions of this drill, one group per version, newest version first. */
-const versions = computed(() => {
-  const done = sessions.value.filter((s) => s.drill_id === props.id && s.ended_at !== undefined);
+const progress = computed(() => {
+  const finished = sessions.value.filter((s) => s.drill_id === props.id && s.ended_at !== undefined);
+  const done = finished.filter((s) => !invalidStoredPoints(s));
   const numbers = [...new Set(done.map((s) => s.drill_version))].sort((a, b) => b - a);
-  return numbers.map((version) => {
+  const versions = numbers.map((version) => {
     const d = findDrill(props.id, version);
     const list = done.filter((s) => s.drill_version === version).sort((a, b) => a.started_at.localeCompare(b.started_at));
     const best = d && list.reduce<Session | undefined>((top, s) => (top && score(d, top.attempts)! >= score(d, s.attempts)! ? top : s), undefined);
     return { version, drill: d, list, best, recent: list.slice(-5).reverse() };
   });
+  return { versions, excluded: finished.length - done.length };
 });
 
 function trend(d: NonNullable<typeof drill.value>, list: Session[]): string {
@@ -52,11 +55,13 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
       {{ active?.drill_id === drill.id ? "Resume session" : "Start session" }}
     </button>
     <p v-if="blocked && loaded" class="hint">Another session is open. Finish or discard it first.</p>
+    <p v-else-if="!loaded && storageError" class="hint" data-testid="storage-hint">Sessions cannot start until this device's storage opens. Use Retry above.</p>
 
     <h3>Progress</h3>
-    <p v-if="!versions.length" data-testid="no-progress">No finished sessions yet.</p>
-    <div v-for="v in versions" :key="v.version" data-testid="progress">
-      <h4 v-if="versions.length > 1">Version {{ v.version }}<span v-if="v.version !== drill.version"> (older layout)</span></h4>
+    <p v-if="progress.excluded" role="alert">Scores excluded from progress because they do not match the drill: {{ progress.excluded }}. The original records are still on this device.</p>
+    <p v-else-if="!progress.versions.length" data-testid="no-progress">No finished sessions yet.</p>
+    <div v-for="v in progress.versions" :key="v.version" data-testid="progress">
+      <h4 v-if="progress.versions.length > 1 || v.version !== drill.version">Version {{ v.version }}<span v-if="v.version < drill.version"> (previous rules)</span></h4>
       <template v-if="v.drill">
         <p>Best: <strong data-testid="best">{{ scoreText(v.drill, v.best!) }}</strong> · {{ v.list.length }} {{ v.list.length === 1 ? "session" : "sessions" }}</p>
         <svg v-if="v.list.length > 1" class="trend" viewBox="-2 -2 104 34" role="img" aria-label="Score trend" data-testid="trend">

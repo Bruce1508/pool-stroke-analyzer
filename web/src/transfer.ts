@@ -123,7 +123,13 @@ function replayError(drill: Drill, s: Session): string | undefined {
   return undefined;
 }
 
-export interface Merge { put: Session[]; added: number; updated: number; unchanged: number; skippedOpen: number }
+/** An older app could import a then-unknown version without replaying its points. */
+export function invalidStoredPoints(s: Session): boolean {
+  const drill = findDrill(s.drill_id, s.drill_version);
+  return drill?.scoring.mode === "points" && Boolean(sessionError(s) || replayError(drill, s));
+}
+
+export interface Merge { put: Session[]; added: number; updated: number; unchanged: number; skippedOpen: number; conflicts: number }
 
 const finished = (s: Session) => s.ended_at !== undefined;
 /** A finished copy beats an open one; otherwise the copy with more attempts; a tie keeps the local copy. */
@@ -135,9 +141,13 @@ export function mergeSessions(local: Session[], incoming: Session[]): Merge {
   incoming = [...incoming.filter(finished), ...incoming.filter((s) => !finished(s))];
   const byId = new Map(local.map((s) => [s.id, s]));
   let openId = local.find((s) => !finished(s))?.id;
-  const out: Merge = { put: [], added: 0, updated: 0, unchanged: 0, skippedOpen: 0 };
+  const out: Merge = { put: [], added: 0, updated: 0, unchanged: 0, skippedOpen: 0, conflicts: 0 };
   for (const s of incoming) {
     const mine = byId.get(s.id);
+    if (mine && (mine.drill_id !== s.drill_id || mine.drill_version !== s.drill_version)) {
+      out.conflicts += 1;
+      continue;
+    }
     if (mine && !further(s, mine)) {
       out.unchanged += 1;
       continue;

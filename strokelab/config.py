@@ -66,6 +66,7 @@ class Config:
     ball_match_min_score: float = 0.6  # template match score for the ball to count as at rest
     ball_move_fraction: float = 0.25  # contact: the ball centre has moved this share of its diameter
     reliability_match_window_s: float = 0.25  # harness: shots in two runs match when contact times differ by at most this
+    min_measured_per_group: int = 30  # app, What matters: fewer measured shots in the smaller of the hit and miss groups make a row a hint
 
     # Rule thresholds (placeholders until calibrated)
     max_elbow_drop_pre_contact_pct: float = 5.0
