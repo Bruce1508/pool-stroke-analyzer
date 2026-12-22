@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dump, openDrill, validateExport, type Row } from "./helpers";
+import { dump, endAndOpenHistory, openDrill, type Row, validateExport } from "./helpers";
 
 // Two pages of one context share the origin's IndexedDB, as two tabs of one browser do (handoff P0-02).
 async function tabs(context: BrowserContext): Promise<[Page, Page]> {
@@ -161,7 +161,7 @@ test("a stale tab does not reopen a session another tab ended", async ({ context
   await b.goto("/#/session");
   await expect(b.getByTestId("score")).toHaveText("1 of 1");
 
-  await a.getByTestId("end").click();
+  await endAndOpenHistory(a);
   await expect(a.getByTestId("best")).toHaveText("1 of 1");
   await b.getByTestId("made").click();
   await expect(b.getByRole("alert")).toContainText(STALE);

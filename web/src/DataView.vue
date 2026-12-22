@@ -56,11 +56,10 @@ async function pick(event: Event) {
     <h3>Import</h3>
     <p class="hint">Adds the sessions of an export file. Sessions already here are kept; importing the same file twice adds nothing.</p>
     <input type="file" class="file" accept="application/json,.json" data-testid="import" :disabled="!install || busy" @change="pick" />
-    <p v-if="result" :class="result.ok ? 'ok' : 'error'" role="status" data-testid="import-result">{{ result.message }}</p>
+    <p v-if="result" :class="result.ok ? 'panel' : 'error'" role="status" data-testid="import-result">{{ result.message }}</p>
   </section>
 </template>
 
 <style scoped>
 .file { display: block; margin: 0.5rem 0; }
-.ok { padding: 0.75rem; background: #f3f6f4; border-radius: 0.5rem; }
 </style>

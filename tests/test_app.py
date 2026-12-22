@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 
@@ -31,7 +32,7 @@ def test_history_with_one_session_shows_values_not_empty_charts(tmp_path, monkey
     save_session("strokes.db", a.metrics, "synthetic.mp4", meta.fps, "right", ["hit", "miss"])
     at = AppTest.from_file(APP, default_timeout=60).run()
     shown = {m.label: m.value for m in at.metric}
-    assert shown["elbow_drop_pre_contact_pct"] == f"{a.metrics['elbow_drop_pre_contact_pct'].median():.2f}"
+    assert shown["Elbow drop before contact (% L)"] == f"{a.metrics['elbow_drop_pre_contact_pct'].median():.2f}"
     assert shown["Hit rate"] == "50%"
     assert any("Only one session has a value so far" in c.value for c in at.caption)
 
@@ -157,6 +158,11 @@ def upload_clip(tmp_path, monkeypatch, fps, noise_px=0.5):
     return at.run(), calls
 
 
+def outcome_radio(at):
+    """The hit or miss choice beside the selected shot's chart."""
+    return next(r for r in at.radio if r.label.startswith("Outcome of shot"))
+
+
 def buttons(at):
     return [b.label for b in at.button]
 
@@ -264,7 +270,7 @@ def test_changing_the_input_after_analysis_drops_the_result_and_its_save_button(
     if change == "arm":
         at.radio[0].set_value("left")
     elif change == "model":
-        at.sidebar.selectbox[0].set_value("lite")
+        at.selectbox(key="model").set_value("lite")
     elif change == "cleared":
         at.file_uploader[0].set_value(None)
     else:
@@ -284,7 +290,7 @@ def test_a_passed_setup_check_says_the_measurements_are_experimental_and_shows_n
     next(b for b in at.button if b.label == "Analyze").click().run()
 
     assert [s.value for s in at.success] == ["Setup checks passed. Measurements are experimental."]
-    columns = list(at.data_editor[0].value.columns) if at.data_editor else []
+    columns = list(at.dataframe[0].value.columns) if at.dataframe else []
     assert "Flags" not in columns
     assert "Measurement notes" in columns
 
@@ -301,7 +307,7 @@ def test_a_hidden_metric_says_why_it_was_not_measured(tmp_path, monkeypatch):
     at.session_state["video_name"] = "noisy.mp4"
     at.run()
     assert not at.exception
-    assert "local jitter" in at.data_editor[0].value["Measurement notes"].iloc[0]
+    assert "local jitter" in at.dataframe[0].value["Measurement notes"].iloc[0]
 
 
 # Handoff 10: one well-sampled metric must not hide a sparse one.
@@ -351,7 +357,7 @@ def test_a_session_is_saved_once_and_a_new_analysis_can_be_saved_again(tmp_path,
     assert [s.value for s in at.success if s.value.startswith("Saved as session 1.")]
     at.run()
     assert len(load_shots("strokes.db")) == 1
-    assert at.data_editor[0].proto.disabled, "outcomes edited after saving would be silently dropped"
+    assert outcome_radio(at).disabled, "outcomes changed after saving would be silently dropped"
 
 
     at.radio[0].set_value("left").run()
@@ -367,5 +373,87 @@ def test_a_saved_session_shows_the_outcomes_it_saved(tmp_path, monkeypatch):
     at.session_state["saved"] = (7, ["hit"])
     at.run()
     assert not at.exception
-    assert at.data_editor[0].value["Outcome"].tolist() == ["hit"]
+    assert at.dataframe[0].value["Outcome"].tolist() == ["hit"]
     assert [s.value for s in at.success if s.value.startswith("Saved as session 7.")]
+
+
+# Handoff 10: setup beside the upload, labels beside the shot, plain names for every metric.
+def test_setup_sits_with_the_upload_and_outcome_sits_beside_the_shot(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    assert not at.sidebar.radio and not at.sidebar.selectbox
+    assert at.radio[0].label == "Stroking arm" and at.selectbox(key="model").value == "full"
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert list(at.dataframe[0].value.columns[:2]) == ["Shot", "Outcome"]
+
+
+def test_history_and_what_matters_use_plain_metric_names(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    raw, meta, _ = make_session([ShotSpec(), ShotSpec(elbow_drop_pre_px=15)], fps=120)
+    a = analyze_track(raw, meta, Config())
+    save_session("strokes.db", a.metrics, "synthetic.mp4", meta.fps, "right", ["hit", "miss"])
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert at.selectbox(key="hist_metric").format_func("tempo_ratio") == "Back/forward time"
+    table = at.dataframe[0].value
+    assert set(table["measure"]) >= {"Pause at the back (ms)", "Head lift (% L)"}
+    assert not table["measure"].isna().any()
+    shown = json.loads(at.dataframe[0].proto.columns)
+    assert shown["metric"] == {"hidden": True}
+    assert {shown[c]["label"] for c in ("n_hit", "n_miss", "p_value")} == {"Hits measured", "Misses measured", "p"}
+
+
+def test_a_shot_is_labelled_beside_its_chart_and_saved_with_that_label(tmp_path, monkeypatch):
+    from strokelab.store import load_shots
+
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    shot = at.selectbox(key="shot").value
+    radio = outcome_radio(at)
+    assert radio.label == f"Outcome of shot {shot}" and radio.value == "unlabeled"
+    radio.set_value("hit").run()
+    assert at.dataframe[0].value["Outcome"].tolist() == ["hit"]
+    next(b for b in at.button if b.label == "Save session").click().run()
+    assert not at.exception
+    assert load_shots("strokes.db")["outcome"].tolist() == ["hit"]
+
+    at.radio[0].set_value("left").run()
+    assert "outcomes" not in at.session_state, "a new input starts unlabeled"
+
+
+def test_labels_of_every_shot_survive_switching_shots_and_are_all_saved(tmp_path, monkeypatch):
+    from strokelab.store import load_shots
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    raw, meta, _ = make_session([ShotSpec(), ShotSpec(elbow_drop_pre_px=15)], fps=120)
+    a = analyze_track(raw, meta, Config())
+    first, second = list(a.metrics["shot"])
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["analysis"] = a
+    at.session_state["overlay"] = b"overlay"
+    at.session_state["video_name"] = "two.mp4"
+    at.run()
+    outcome_radio(at).set_value("hit").run()
+    at.selectbox(key="shot").set_value(second).run()
+    outcome_radio(at).set_value("miss").run()
+    at.run()
+    assert at.dataframe[0].value["Outcome"].tolist() == ["hit", "miss"]
+    at.selectbox(key="shot").set_value(first).run()
+    assert outcome_radio(at).value == "hit"
+    next(b for b in at.button if b.label == "Save session").click().run()
+    assert not at.exception
+    assert load_shots("strokes.db")["outcome"].tolist() == ["hit", "miss"]
+    assert outcome_radio(at).value == "hit" and outcome_radio(at).disabled
+
+
+def test_analyzing_the_same_input_again_starts_every_shot_unlabeled(tmp_path, monkeypatch):
+    at, _ = upload_clip(tmp_path, monkeypatch, fps=60)
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    outcome_radio(at).set_value("hit").run()
+    assert at.dataframe[0].value["Outcome"].tolist() == ["hit"]
+    old_key = outcome_radio(at).key
+    next(b for b in at.button if b.label == "Analyze").click().run()
+    assert not at.exception
+    assert outcome_radio(at).key != old_key, "a reused widget key keeps the old choice in the browser"
+    assert at.dataframe[0].value["Outcome"].tolist() == ["unlabeled"]
+    assert outcome_radio(at).value == "unlabeled"

@@ -62,5 +62,13 @@ export async function waitLoaded(page: Page): Promise<void> {
 
 export async function openDrill(page: Page, title: string): Promise<void> {
   await page.getByRole("link", { name: new RegExp(title) }).click();
-  await expect(page.getByTestId("diagram")).toBeVisible();
+  await expect(page.getByTestId("drill-view").getByRole("heading", { name: title })).toBeVisible();
+}
+
+/** Ends the open session, checks its result screen, then opens the drill's history, as a player does after saving (audit 07). */
+export async function endAndOpenHistory(page: Page): Promise<void> {
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("result-score")).toBeVisible();
+  await page.getByTestId("history").click();
+  await expect(page.getByTestId("drill-view")).toBeVisible();
 }

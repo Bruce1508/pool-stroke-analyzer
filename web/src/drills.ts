@@ -50,3 +50,8 @@ export const allDrills: Drill[] = [...bundledDrills, ...Object.values(archived)]
 export function findDrill(id: string, version: number): Drill | undefined {
   return allDrills.find((d) => d.id === id && d.version === version);
 }
+
+/** The version of a drill this app offers for new sessions. */
+export function bundledDrill(id: string): Drill | undefined {
+  return bundledDrills.find((d) => d.id === id);
+}

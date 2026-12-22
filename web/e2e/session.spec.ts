@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dump, openDrill, seed, validateSession as validate, type Row } from "./helpers";
+import { dump, endAndOpenHistory, openDrill, type Row, seed, validateSession as validate } from "./helpers";
 
 async function stored(page: Page): Promise<Row[]> {
   return (await dump(page)).sessions;
@@ -31,6 +31,16 @@ test("made or missed: tap, undo, reload, resume, save, see progress, all offline
   await page.getByRole("link", { name: "Resume" }).click();
 
   await page.getByTestId("end").click();
+  await expect(page.getByTestId("result-title")).toBeFocused();
+  await expect(page.getByTestId("result-score")).toHaveText("2 of 3");
+  await expect(page.getByTestId("result-detail")).toHaveText("67% made · 3 of 20 attempts");
+  await page.screenshot({ path: "test-results/journey-3-result.png" });
+  await page.reload();
+  await expect(page.getByTestId("result-score")).toHaveText("2 of 3");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/#\/session$/);
+  await page.getByRole("link", { name: /Straight back to the tip/ }).click();
+  await expect(page.getByTestId("drill-view")).toBeVisible();
   await expect(page.getByTestId("best")).toHaveText("2 of 3");
   await expect(page.getByTestId("recent")).toHaveCount(1);
   await page.screenshot({ path: "test-results/journey-3-progress.png", fullPage: true });
@@ -51,7 +61,7 @@ test("progressive, points and run until miss record their own fields", async ({ 
   await page.getByTestId("missed").click();
   await expect(page.getByTestId("status")).toContainText("Level 1");
   await page.screenshot({ path: "test-results/journey-4-progressive.png", fullPage: true });
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveText("level 1");
 
   await page.goto("/#/");
@@ -62,7 +72,7 @@ test("progressive, points and run until miss record their own fields", async ({ 
   await page.getByTestId("save-attempt").click();
   await page.getByTestId("save-attempt").click();
   await expect(page.getByTestId("score")).toHaveText("2 points");
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveText("2 points");
 
   await page.goto("/#/");
@@ -70,7 +80,7 @@ test("progressive, points and run until miss record their own fields", async ({ 
   await page.getByTestId("start").click();
   for (const tap of ["made", "made", "missed", "made"]) await page.getByTestId(tap).click();
   await expect(page.getByTestId("status")).toContainText("Run 2: 1 made");
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveText("best run 2");
 
   const rows = await stored(page);
@@ -222,7 +232,7 @@ test("a points attempt that fails to save keeps its choices and saves once on re
 
   await page.evaluate(() => ((window as { failPut?: boolean }).failPut = false));
   await page.getByTestId("save-attempt").click();
-  await expect(page.getByTestId("score")).toHaveText("1 points");
+  await expect(page.getByTestId("score")).toHaveText("1 point");
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(((await stored(page)) as { attempts: unknown[] }[])[0]!.attempts).toHaveLength(1);
 });

@@ -1,6 +1,8 @@
 /** The sessions on this device, kept in step with IndexedDB: a change shows only after it is stored. */
 import { computed, ref } from "vue";
-import type { Session } from "./scoring";
+import type { Drill } from "./drills";
+import { go } from "./route";
+import { newSession, type Session } from "./scoring";
 import { requestPersist } from "./device";
 import { allSessions, loadInstall, readDevice, readExport, saveImport, StaleError, updateDevice, writeSession, type Device } from "./store";
 import { buildExport, invalidStoredPoints, limitError, MAX_IMPORT_BYTES, mergeMeta, mergeSessions, parseImport, pickMeta, type Merge, type Meta } from "./transfer";
@@ -143,12 +145,18 @@ export function remove(id: string): Promise<boolean> {
   });
 }
 
+/** Opens the session screen: the open session if there is one, otherwise a fresh session of `drill`. */
+export function begin(drill: Drill): void {
+  if (!active.value) fresh.value = newSession(drill, new Date(), crypto.randomUUID());
+  go("#/session");
+}
+
 /** Drops the open session after the player confirms; a session with attempts is deleted from the device. */
 export async function discardActive(): Promise<boolean> {
   const s = active.value;
   if (busy.value) return false;
   if (!s) return true;
-  if (s.attempts.length && !confirm(`Discard this session and its ${s.attempts.length} attempts?`)) return false;
+  if (s.attempts.length && !confirm(`Discard this session and its ${s.attempts.length} ${s.attempts.length === 1 ? "attempt" : "attempts"}?`)) return false;
   if (s.attempts.length && !(await remove(s.id))) return false;
   fresh.value = undefined;
   return true;

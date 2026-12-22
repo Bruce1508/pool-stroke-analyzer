@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Page } from "@playwright/test";
-import { dump, seed, validateExport, waitLoaded, type Row } from "./helpers";
+import { dump, endAndOpenHistory, type Row, seed, validateExport, waitLoaded } from "./helpers";
 
 async function play(page: Page, title: string, taps: string[]) {
   await page.goto("/#/");
   await page.getByRole("link", { name: new RegExp(title) }).click();
   await page.getByTestId("start").click();
   for (const t of taps) await page.getByTestId(t).click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toBeVisible();
 }
 
@@ -162,6 +162,7 @@ test("a hint dismissed in a tab loaded before an import keeps the imported insta
 });
 
 test("Android Chrome gets no Home Screen hint", async ({ page }) => {
+  test.skip(/iPhone|iPad/.test(await page.evaluate(() => navigator.userAgent)), "this case is about Android; on an iPhone the hint is expected");
   await waitLoaded(page);
   await page.goto("/#/");
   await expect(page.getByTestId("drill").first()).toBeVisible();
@@ -209,7 +210,7 @@ test("points backups preserve v1 exactly and reject impossible v2 attempts atomi
   await page.goto("/#/drill/lag-to-the-head-rail");
   await page.getByTestId("start").click();
   await page.getByTestId("save-attempt").click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveCount(2);
   const text = await exportFile(page);
   const file = JSON.parse(text);

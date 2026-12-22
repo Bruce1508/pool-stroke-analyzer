@@ -152,7 +152,7 @@ export function scoreText(drill: Drill, session: Session): string {
     case "made_of_attempts":
       return `${s} of ${session.attempts.length}`;
     case "points":
-      return `${s} points`;
+      return `${s} ${s === 1 ? "point" : "points"}`;
     case "progressive":
       return `level ${s}`;
     case "run_until_miss":

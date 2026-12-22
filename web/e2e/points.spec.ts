@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dump, seed, waitLoaded } from "./helpers";
+import { dump, endAndOpenHistory, seed, waitLoaded } from "./helpers";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -9,7 +9,7 @@ test("only the called zone after ball 1 scores, including offline, Resume and Un
   await context.setOffline(true);
   await page.getByTestId("start").click();
   const save = page.getByTestId("save-attempt");
-  await expect(save).toHaveText("Save attempt: 0 of 2");
+  await expect(save).toHaveText("Save attempt: 0 of 2 points");
   const ball = button(page, "ball 1 +1");
   const stop = button(page, "stop +1");
   const follow = button(page, "follow +1");
@@ -18,7 +18,7 @@ test("only the called zone after ball 1 scores, including offline, Resume and Un
   await expect(follow).toBeDisabled();
   await expect(button(page, "draw +1")).toBeDisabled();
   await stop.click();
-  await expect(save).toHaveText("Save attempt: 2 of 2");
+  await expect(save).toHaveText("Save attempt: 2 of 2 points");
   await page.screenshot({ path: "test-results/points-stop.png", fullPage: true });
   await save.click();
   await expect(page.getByTestId("score")).toHaveText("2 points");
@@ -30,7 +30,7 @@ test("only the called zone after ball 1 scores, including offline, Resume and Un
   await follow.click();
   await expect(page.getByTestId("undo")).toBeDisabled();
   await button(page, "Clear choices").click();
-  await expect(save).toHaveText("Save attempt: 0 of 2");
+  await expect(save).toHaveText("Save attempt: 0 of 2 points");
   await expect(follow).toBeDisabled();
   await ball.click();
   await follow.click();
@@ -43,7 +43,7 @@ test("only the called zone after ball 1 scores, including offline, Resume and Un
   await expect(stop).toBeDisabled();
   await save.click();
   await save.click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveText("3 points");
   expect((await dump(page)).sessions).toMatchObject([{ drill_version: 2, score: 3, attempts: [{ points: 2 }, { points: 1 }, { points: 0 }] }]);
 });
@@ -63,13 +63,13 @@ test("Resume keeps v1 points separate and scores only legal new taps", async ({ 
   await expect(button(page, "stop +1")).toBeDisabled();
   await button(page, "follow +1").click();
   await page.getByTestId("save-attempt").click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("progress")).toContainText("Version 1");
   await expect(page.getByTestId("best")).toHaveText("6 points");
   expect((await dump(page)).sessions).toMatchObject([{ drill_version: 1, score: 6, attempts: [original, { points: 2 }] }]);
   await page.getByTestId("start").click();
   await page.getByTestId("save-attempt").click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toHaveText(["0 points", "6 points"]);
 });
 
@@ -92,10 +92,10 @@ test.describe("desktop", () => {
       if (name === "side-cut-to-the-spot") await button(page, locked).click();
       else await expect(button(page, locked)).toBeDisabled();
       const save = page.getByTestId("save-attempt");
-      await expect(save).toHaveText(`Save attempt: ${points} of 3`);
+      await expect(save).toHaveText(`Save attempt: ${points} of 3 points`);
       await page.screenshot({ path: `test-results/${name}.png`, fullPage: true });
       await save.click();
-      await page.getByTestId("end").click();
+      await endAndOpenHistory(page);
       await expect(page.getByTestId("best")).toHaveText(`${points} points`);
     }
   });

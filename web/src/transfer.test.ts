@@ -88,9 +88,9 @@ describe("import validation", () => {
 
   it("counts a note by code point, as Python len() does (D36)", async () => {
     const withNote = (note: string) => fileOf([{ ...SESSIONS[0]!, attempts: SESSIONS[0]!.attempts.map((a, i) => (i ? a : { ...a, note })) }]);
-    expect((await parseImport(withNote("😀".repeat(200)))).ok).toBe(true);
+    expect((await parseImport(withNote("\u{1F600}".repeat(200)))).ok).toBe(true);
     expect((await parseImport(withNote("\ud800" + "a".repeat(199)))).ok).toBe(true);
-    const r = await parseImport(withNote("😀".repeat(201)));
+    const r = await parseImport(withNote("\u{1F600}".repeat(201)));
     expect(!r.ok && r.error).toMatch(/note must NOT have more than 200 characters/);
   });
 
