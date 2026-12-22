@@ -187,29 +187,29 @@ function toggled(key: string) {
 <style scoped>
 .session { display: flex; flex-direction: column; gap: 0.6rem; }
 h2 { margin-bottom: 0; }
-.status { margin: 0; color: var(--muted); }
-.status strong { font-size: 1.75rem; color: var(--ink); font-weight: 750; }
+.status { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status strong { font-size: 2rem; color: var(--display); font-weight: 800; }
 .status strong.unscored { font-size: 1rem; font-weight: 400; color: var(--muted); }
 .marks { margin: 0; }
 .moved { margin: 0; }
 .rules p { margin: 0 0 0.5rem; line-height: 1.45; }
 .points { display: grid; gap: 0.5rem; }
 .call { font-size: 1.125rem; }
-.pick { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; text-align: left; font-size: 1.0625rem; }
-.pick .tick { width: 1.4rem; height: 1.4rem; display: grid; place-items: center; border: 1.5px solid var(--muted); border-radius: 3px; }
+.pick { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; text-align: left; font-size: 1.0625rem; font-weight: 500; border-color: var(--muted); }
+.pick .tick { width: 1.4rem; height: 1.4rem; display: grid; place-items: center; border: 1.5px solid var(--muted); border-radius: 6px; }
 .pick[aria-pressed="true"] { border: 2px solid var(--action); }
 .pick[aria-pressed="true"] .tick { background: var(--action); border-color: var(--action); }
 .pick[aria-pressed="true"] .tick::after { content: ""; width: 0.35rem; height: 0.7rem; margin-top: -0.15rem; border: solid var(--on-action); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .hint { margin: 0; }
 /* M and X need a keyboard; a touch screen has none to press. */
 @media (pointer: coarse) { .keys { display: none; } }
-.dock { position: sticky; bottom: 0; display: grid; gap: 0.5rem; margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom)); padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); background: var(--canvas); border-top: 1px solid var(--line); }
+.dock { position: sticky; bottom: 0; display: grid; gap: 0.5rem; margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom)); padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); background: var(--surface); }
 .dock .error { margin: 0; }
 .dock .hint { font-size: 0.8125rem; }
-.save { min-height: 3.5rem; font-size: 1.125rem; }
+.save { min-height: 3.5rem; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .taps, .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .taps button { flex: 1 1 8rem; min-height: 4rem; font-size: 1.25rem; }
-.miss { background: var(--surface); color: var(--miss); border: 2px solid var(--miss); font-weight: 700; }
+.miss { background: var(--surface); color: var(--miss); border: 2px solid var(--miss); }
 .actions button { flex: 1 1 6rem; }
 /* Short phones: the call, every pick and Save still share the first screen; targets stay at 44 px. */
 @media (max-height: 640px) {

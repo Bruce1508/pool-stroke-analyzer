@@ -45,7 +45,7 @@ async function pick(event: Event) {
 <template>
   <section data-testid="data-view">
     <p class="crumb"><a href="#/">All drills</a></p>
-    <h2>Your data</h2>
+    <h2 class="display">Your data</h2>
     <p>Sessions stay on this device: {{ sessions.length }} stored. Nothing is sent anywhere.</p>
     <p data-testid="persisted">{{ keeping }}</p>
 
@@ -62,6 +62,6 @@ async function pick(event: Event) {
 
 <style scoped>
 .file { display: block; max-width: 100%; margin: 0.5rem 0; font: inherit; }
-.file::file-selector-button { font: inherit; min-height: 2.75rem; margin-right: 0.75rem; padding: 0.5rem 0.9rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); }
-.file:disabled::file-selector-button { color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.file::file-selector-button { font: inherit; min-height: 2.75rem; margin-right: 0.75rem; font-weight: 600; padding: 0.5rem 1rem; border: 1px solid var(--ink); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.file:disabled::file-selector-button { color: var(--muted); border-color: var(--muted); border-style: dashed; cursor: not-allowed; }
 </style>

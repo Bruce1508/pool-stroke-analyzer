@@ -25,7 +25,7 @@ function closed() {
 
 <template>
   <figure class="practice-table">
-    <TableDiagram :drill="drill" :level="level" :from="from" />
+    <div class="board"><TableDiagram :drill="drill" :level="level" :from="from" /></div>
     <figcaption>
       <button ref="opener" type="button" class="link" data-testid="zoom" @click="show">Larger table</button>
       <details>
@@ -47,12 +47,12 @@ function closed() {
 <style scoped>
 .practice-table { margin: 0; }
 figcaption { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; margin-top: 0.4rem; font-size: 0.9375rem; }
-.link { padding: 0.5rem 0; min-height: 2.75rem; border: 0; background: none; color: var(--action); text-decoration: underline; }
+.link { padding: 0.5rem 0; min-height: 2.75rem; border: 0; background: none; color: var(--link); font-weight: 500; text-decoration: underline; }
 details { flex: 1 1 12rem; }
 ul { margin: 0.25rem 0 0; padding-left: 1.1rem; color: var(--ink); line-height: 1.45; }
-.zoom { width: min(26rem, calc(100vw - 1rem)); max-height: calc(100dvh - 1rem); padding: 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); color: var(--ink); }
+.zoom { width: min(26rem, calc(100vw - 1rem)); max-height: calc(100dvh - 1rem); padding: 0.75rem; border: 0; border-radius: 16px; background: var(--canvas); color: var(--ink); }
 .zoom::backdrop { background: rgb(0 0 0 / 0.6); }
-.zoom h2 { font-size: 1.125rem; margin: 0 0 0.5rem; }
+.zoom h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
 .zoom :deep(.table) { max-height: calc(100dvh - 9.5rem); width: auto; margin: 0 auto; }
 .zoom .hint { margin: 0.25rem 0; font-size: 0.875rem; }
 .zoom form button { width: 100%; min-height: 3rem; }

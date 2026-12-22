@@ -84,9 +84,9 @@ test("the dark scheme follows the device setting", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(15, 29, 23)");
+  expect(bg).toBe("rgb(24, 29, 38)");
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(245, 247, 245)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(250, 245, 232)");
 });
 
 for (const [width, height] of [[375, 667], [320, 568]] as const) test(`on a points drill the call, every choice and Save fit the first ${width} × ${height} screen`, async ({ page }) => {
@@ -228,7 +228,52 @@ test("at twice the text size the session dock stays on screen", async ({ page })
     const b = (await page.getByTestId(id).boundingBox())!;
     expect(b.x + b.width, id).toBeLessThanOrEqual(width + 1);
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test("at twice the text size the home page and drill pages do not scroll sideways on a phone", async ({ page }) => {
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const path of ["/#/", "/#/drill/diagonal-stop-ladder", "/#/drill/straight-back"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      // A mobile viewport widens innerWidth to fit the content, so compare against the width the test set.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  await page.goto("/#/");
+  await openDrill(page, "Stop, follow, draw on one line");
+  await page.getByTestId("start").click();
+  await page.getByTestId("save-attempt").click();
+  await endAndOpenHistory(page);
+  await page.goto("/#/");
+  const card = page.getByTestId("last-time");
+  await expect(card).toContainText("points");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const outer = (await card.boundingBox())!;
+  const score = (await card.locator(".score strong").boundingBox())!;
+  expect(score.x + score.width).toBeLessThanOrEqual(outer.x + outer.width);
+  await card.getByRole("link", { name: "See this result" }).click();
+  await expect(page.getByTestId("result-score")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "result at 320px").toBeLessThanOrEqual(320);
+});
+
+test("at normal text size each mode tag sits beside its drill name", async ({ page }) => {
+  for (const [width, height] of [[320, 700], [375, 667], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/#/");
+    await page.evaluate(() => document.fonts.ready);
+    for (const row of await page.getByTestId("drill").all()) {
+      const title = (await row.locator(".title").boundingBox())!;
+      const mode = (await row.locator(".mode").boundingBox())!;
+      expect(mode.y, `${await row.locator(".title").textContent()} at ${width}px`).toBeLessThan(title.y + title.height);
+    }
+  }
 });
 
 test("a screen without a focused title also opens at its top", async ({ page }) => {
@@ -414,7 +459,7 @@ test("the ladder map counts makes at each level, for all sessions or the newest 
   await pick.selectOption({ index: 1 });
   await expect(pick.locator("option:checked")).toContainText("level 4");
   expect((await rows()).slice(3)).toEqual([["3: 2.1 diamonds", "1 of 1"], ["2: 1.4 diamonds", "1 of 1"], ["1: 0.7 diamond", "1 of 2"]]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("a session chosen in one ladder map does not carry over to another drill's map", async ({ page }) => {

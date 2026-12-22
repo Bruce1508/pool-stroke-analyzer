@@ -41,7 +41,7 @@ const trendName = (d: NonNullable<typeof drill.value>) =>
 <template>
   <section v-if="drill" class="drill" data-testid="drill-view">
     <p class="crumb"><a href="#/">All drills</a></p>
-    <h2 ref="heading" tabindex="-1">{{ drill.title }}</h2>
+    <h2 ref="heading" tabindex="-1" class="display">{{ drill.title }}</h2>
     <p class="meta">
       <span class="cap">{{ drill.level }}</span> · {{ MODE_NAME[drill.scoring.mode] }}<span v-if="drill.attempts"> · {{ drill.attempts }} attempts</span>
     </p>
@@ -89,12 +89,12 @@ h2 { margin: 0; }
 .meta { margin: 0; }
 .instructions { line-height: 1.5; margin: 0.25rem 0; font-size: 1.0625rem; }
 .credit { font-size: 0.8125rem; }
-h3 { font-size: 1.125rem; color: var(--ink); margin-top: 1.25rem; }
-.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border: 1px solid var(--muted); border-radius: 3px; font-size: 0.75rem; color: var(--muted); }
+.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border: 1px solid var(--muted); border-radius: 32px; font-size: 0.75rem; color: var(--muted); }
 .trend-box { margin: 0; }
+.best, .recent { font-variant-numeric: tabular-nums; }
 .best { margin: 0.25rem 0; }
 .detail { color: var(--muted); }
 .trend { width: 100%; height: 4rem; }
-.trend polyline { fill: none; stroke: var(--action); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.trend polyline { fill: none; stroke: var(--action); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .recent { padding-left: 1.25rem; line-height: 1.6; }
 </style>

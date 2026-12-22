@@ -33,7 +33,7 @@ watch(shown, async (v, old) => {
   <p v-else-if="session.ended_at === undefined">This session is still open. <a href="#/session">Resume</a></p>
   <p v-else-if="!shown">This result cannot be shown: its drill version is not in this app, or its score does not match the drill. <a href="#/data">Your data</a></p>
   <section v-else data-testid="result">
-    <h2 ref="heading" tabindex="-1" data-testid="result-title">{{ drill!.title }}</h2>
+    <h2 ref="heading" tabindex="-1" data-testid="result-title" class="display">{{ drill!.title }}</h2>
     <p class="score"><strong data-testid="result-score">{{ shown.summary.headline }}</strong> <span data-testid="result-detail">{{ shown.summary.detail }}</span></p>
     <p class="meta">Saved on this phone.</p>
     <ol class="marks" :aria-label="MARKS_NAME[drill!.scoring.mode]">
@@ -61,7 +61,7 @@ watch(shown, async (v, old) => {
 dl { margin: 0 0 1rem; }
 dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 dt { color: var(--muted); }
-dd { margin: 0; font-weight: 600; text-align: right; }
-.row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-.row .button { flex: 1; }
+dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.row .button { flex: 1 1 8rem; }
 </style>

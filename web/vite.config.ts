@@ -26,7 +26,7 @@ export default defineConfig({
           { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
-      workbox: { globPatterns: ["**/*.{js,css,html,png,svg}"] },
+      workbox: { globPatterns: ["**/*.{js,css,html,png,svg,woff2}"] },
     }),
   ],
   // Dev server may read web/, the bundled drills and the schemas only; ".." would expose data/, keypoints and evidence.
