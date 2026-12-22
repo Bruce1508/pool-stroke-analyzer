@@ -220,6 +220,55 @@ def write(path, data):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
+def rotating_points_drill():
+    d = points_drill()
+    d.update(schema_version=2, version=2, cue_targets=["A", "B"])
+    d["zones"].append({"id": "B", "x0": 2.0, "y0": 1.0, "x1": 3.0, "y1": 2.0})
+    d["scoring"].update(points={"1": 1, "A": 2, "B": 1},
+                        outcomes=[["1"], ["1", "A"], ["1", "B"]], rotate_cue_targets=True)
+    return d
+
+
+def test_points_library_keeps_v1_only_in_archive(tmp_path):
+    old = points_drill()
+    path = tmp_path / "position-test.json"
+    write(path, old)
+    assert any("schema_version" in e for e in check_library(tmp_path))
+    write(tmp_path / "archive" / "position-test@v1.json", old)
+    current = rotating_points_drill()
+    write(path, current)
+    assert check_library(tmp_path) == []
+
+
+def test_points_outcomes_allow_rotating_and_fixed_targets():
+    current = rotating_points_drill()
+    assert check_drill(current) == []
+    del current["scoring"]["rotate_cue_targets"]
+    assert check_drill(current) == []
+
+
+@pytest.mark.parametrize("change", [
+    lambda d: d["scoring"].pop("outcomes"),
+    lambda d: d["scoring"].pop("points"),
+    lambda d: d["scoring"].update(mode="made_of_attempts"),
+    lambda d: d["scoring"].update(outcomes=[]),
+    lambda d: d["scoring"]["outcomes"].append([]),
+    lambda d: d["scoring"]["outcomes"].append(["1", "1"]),
+    lambda d: d["scoring"]["outcomes"].append(["A", "1"]),
+    lambda d: d["scoring"]["outcomes"].append(["unknown"]),
+    lambda d: d["scoring"]["outcomes"].append(["1", "A", "B"]),
+    lambda d: d["scoring"]["outcomes"].pop(),
+    lambda d: d["scoring"]["outcomes"].pop(0),
+    lambda d: d["scoring"]["points"].update({"1": 0}),
+    lambda d: d["scoring"].update(rotate_cue_targets=False),
+    lambda d: d.update(cue_targets=["A"]),
+    lambda d: d.update(cue_targets=["A", "A"]),
+    lambda d: d.update(schema_version=1),
+])
+def test_invalid_points_outcomes_are_rejected(change):
+    assert check_drill(broken(rotating_points_drill, change))
+
+
 def test_library_accepts_current_and_archived_versions(tmp_path):
     d = made_drill()
     write(tmp_path / "straight-in-test.json", {**d, "version": 2})

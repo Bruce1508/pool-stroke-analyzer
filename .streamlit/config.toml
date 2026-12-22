@@ -1,0 +1,7 @@
+# DESIGN.md (D44): the primary action is felt green in light and chalk blue in dark, not the default red that reads as a warning.
+# Separate light and dark tables keep the app following the viewer's light or dark setting.
+[theme.light]
+primaryColor = "#0f5132"
+
+[theme.dark]
+primaryColor = "#8cc3ee"

@@ -4,7 +4,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { bundledDrills, findDrill } from "./drills";
 import { addAttempt, finish, newSession, type Session } from "./scoring";
-import { buildExport, limitError, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
+import { buildExport, invalidStored, limitError, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
 
 const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
 const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
@@ -59,7 +59,8 @@ describe("import validation", () => {
     ["current install id missing from the list", /list of install ids/, () => fileOf(SESSIONS, { ...META, install_ids: [uuid(901)] })],
     ["a level that breaks the progression", /attempt 2 does not follow/, () => fileOf([{ ...SESSIONS[1]!, attempts: SESSIONS[1]!.attempts.map((a, i) => (i === 1 ? { ...a, level: 3 } : a)) }])],
     ["a run on a made_of_attempts drill", /attempt 1 does not follow/, () => fileOf([{ ...SESSIONS[0]!, attempts: [{ ...SESSIONS[0]!.attempts[0]!, run: 1 }, ...SESSIONS[0]!.attempts.slice(1)] }])],
-    ["points above the table", /points must be 0 to 4/, () => fileOf([{ ...SESSIONS[2]!, attempts: [{ t_ms: 0, made: true, points: 9 }] }])],
+    ["points above the v1 table", /points must be 0 to 4/, () => fileOf([{ ...SESSIONS[2]!, drill_version: 1, attempts: [{ t_ms: 0, made: true, points: 9 }] }])],
+    ["points above the v2 maximum", /points cannot be earned/, () => fileOf([{ ...SESSIONS[2]!, attempts: [{ t_ms: 0, made: true, points: 9 }] }])],
     ["a score that does not follow from the attempts", /score does not follow/, () => fileOf([{ ...SESSIONS[0]!, score: 3 }])],
     ["more attempts than the drill allows", /attempt 21: session is complete/, () => fileOf([{ ...SESSIONS[0]!, attempts: Array.from({ length: 21 }, (_, i) => ({ t_ms: i, made: true })), score: 21 }])],
     ["a session with no attempts", /has no attempts/, () => fileOf([{ ...unknown(SESSIONS[0]!), attempts: [], score: undefined }])],
@@ -87,9 +88,9 @@ describe("import validation", () => {
 
   it("counts a note by code point, as Python len() does (D36)", async () => {
     const withNote = (note: string) => fileOf([{ ...SESSIONS[0]!, attempts: SESSIONS[0]!.attempts.map((a, i) => (i ? a : { ...a, note })) }]);
-    expect((await parseImport(withNote("😀".repeat(200)))).ok).toBe(true);
+    expect((await parseImport(withNote("\u{1F600}".repeat(200)))).ok).toBe(true);
     expect((await parseImport(withNote("\ud800" + "a".repeat(199)))).ok).toBe(true);
-    const r = await parseImport(withNote("😀".repeat(201)));
+    const r = await parseImport(withNote("\u{1F600}".repeat(201)));
     expect(!r.ok && r.error).toMatch(/note must NOT have more than 200 characters/);
   });
 
@@ -160,5 +161,28 @@ describe("merge by session id", () => {
     const theirs = played("three-ball-pattern", [true], uuid(6), false);
     expect(mergeSessions([mine], [theirs])).toMatchObject({ put: [], added: 0, skippedOpen: 1 });
     expect(mergeSessions([], [theirs])).toMatchObject({ put: [theirs], added: 1, skippedOpen: 0 });
+  });
+});
+
+describe("stored sessions checked again before use", () => {
+  const drill = findDrill("diagonal-stop-ladder", 1)!;
+  let s = newSession(drill, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000aa");
+  for (const made of [true, false]) s = addAttempt(drill, s, { made }, new Date("2026-12-20T10:00:05Z"));
+  const done = finish(drill, s, new Date("2026-12-20T10:01:00Z"))!;
+
+  it("accepts sessions this app writes: a finished ladder, an open best run and a short made-or-missed session", () => {
+    expect(invalidStored(done)).toBe(false);
+    const runout = findDrill("six-ball-runout", 1)!;
+    let open = newSession(runout, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000ab");
+    for (const made of [true, true, false, true]) open = addAttempt(runout, open, { made }, new Date("2026-12-20T10:00:05Z"));
+    expect(invalidStored(open)).toBe(false);
+    const straight = findDrill("straight-back", 1)!;
+    const short = finish(straight, addAttempt(straight, newSession(straight, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000ac"), { made: false }, new Date("2026-12-20T10:00:05Z")), new Date("2026-12-20T10:00:09Z"))!;
+    expect(invalidStored(short)).toBe(false);
+  });
+
+  it("rejects a ladder session whose stored level the drill does not have or would not reach", () => {
+    expect(invalidStored({ ...done, attempts: [{ ...done.attempts[0]!, level: 7 }, done.attempts[1]!] })).toBe(true);
+    expect(invalidStored({ ...done, attempts: [done.attempts[0]!, { ...done.attempts[1]!, level: 3 }] })).toBe(true);
   });
 });

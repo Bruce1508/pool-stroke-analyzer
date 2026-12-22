@@ -138,3 +138,16 @@ def test_the_shot_chart_labels_hidden_metrics_and_the_insights_table_counts_them
     })
     row = metric_vs_outcome(shots, ["head_lift_pct"]).iloc[0]
     assert (row["n_hit"], row["n_miss"], row["n_not_measured"]) == (2, 2, 1)
+
+
+def test_overlay_text_shows_no_placeholder_rule_flags():
+    """METRICS.md, Flags: thresholds are placeholders, so flags are not shown to users."""
+    from strokelab.metrics import FLAG_TEXT
+    from strokelab.render import shot_lines
+
+    for noise in (0.0, 5.0):
+        a = analysis(noise_px=noise)
+        for shot, (_, m) in zip(a.shots, a.metrics.iterrows()):
+            lines = shot_lines(shot, m)
+            assert not {FLAG_TEXT[f] for f in FLAG_TEXT if f != "low_confidence"} & set(lines)
+            assert "No flags" not in lines and "Experimental values" in lines

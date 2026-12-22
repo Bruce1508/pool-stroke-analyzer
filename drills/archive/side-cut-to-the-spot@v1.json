@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "side-cut-to-the-spot",
+  "version": 1,
+  "title": "Side cut to the foot spot",
+  "level": "intermediate",
+  "tables": [
+    7,
+    8,
+    9
+  ],
+  "zones": [
+    {
+      "id": "shape",
+      "x0": 5.6,
+      "y0": 1.6,
+      "x1": 6.4,
+      "y1": 2.4
+    }
+  ],
+  "balls": [
+    {
+      "id": "cue",
+      "x": 3.0,
+      "y": 2.2
+    },
+    {
+      "id": "1",
+      "x": 4.0,
+      "y": 0.5
+    },
+    {
+      "id": "2",
+      "x": 7.2,
+      "y": 3.2
+    }
+  ],
+  "cue_ball": "fixed",
+  "targets": [
+    {
+      "ball": "1",
+      "pocket": "side_left"
+    },
+    {
+      "ball": "2",
+      "pocket": "foot_right"
+    }
+  ],
+  "order": [
+    "1",
+    "2"
+  ],
+  "reset": "each_attempt",
+  "cue_targets": [
+    "shape"
+  ],
+  "attempts": 10,
+  "scoring": {
+    "mode": "points",
+    "points": {
+      "1": 1,
+      "shape": 1,
+      "2": 1
+    }
+  },
+  "instructions": "Cut the 1 ball into the left side pocket and bring the cue ball out to the zone around the foot spot, where the 2 ball is straight in to the foot right corner. Then pocket the 2 ball. One point for each ball, one for the cue ball in the zone after the first shot. If the 1 ball misses, the attempt ends with what you have. Best possible: 30.",
+  "author": "Bruce Vo",
+  "source": "Written for this project",
+  "licence": "CC-BY-4.0"
+}

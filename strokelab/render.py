@@ -10,7 +10,7 @@ from typing import Callable
 
 import numpy as np
 
-from .metrics import FLAG_TEXT, NOT_MEASURED, fmt
+from .metrics import NOT_MEASURED, fmt, notes
 from .pipeline import Analysis
 from .pose import VideoError
 
@@ -69,7 +69,7 @@ def shot_lines(shot, m) -> list[str]:
         f"Head lift: {fmt(m['head_lift_pct'], '.1f', '% L')}",
         f"Pause: {fmt(m['pause_ms'], '.0f', ' ms')}  Hold: {fmt(m['finish_hold_ms'], '.0f', ' ms')}",
     ]
-    return lines + ([FLAG_TEXT[f] for f in m["flags"]] or ["No flags"])
+    return lines + notes(m) + ["Experimental values"]
 
 
 def render_overlay(

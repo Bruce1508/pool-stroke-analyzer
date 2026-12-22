@@ -158,6 +158,30 @@ def _layout_key(d: dict, level: dict) -> tuple:
     return tuple(frozenset(frozenset(e.items()) for e in m.values()) for m in (balls, zones))
 
 
+def _outcome_errors(d: dict, zone_ids: set[str]) -> list[str]:
+    scoring, targets = d["scoring"], d.get("cue_targets", [])
+    target_ids = set(targets)
+    table = scoring["points"]
+    outcomes = {frozenset(keys) for keys in scoring["outcomes"]}
+    out = []
+    if len(outcomes) != len(scoring["outcomes"]):
+        out.append("scoring: duplicate outcome (key order does not matter)")
+    if set().union(*outcomes) != set(table):
+        out.append("scoring: outcomes must use exactly the points table keys")
+    if scoring.get("rotate_cue_targets"):
+        if len(targets) < 2 or len(target_ids) != len(targets) or target_ids != zone_ids.intersection(table):
+            out.append("scoring: rotation needs two or more distinct cue_targets covering all scored zones")
+    for keys in scoring["outcomes"]:
+        if not any(table.get(key) for key in keys):
+            out.append(f"scoring: outcome {keys} needs a positive score")
+        if len(target_ids.intersection(keys)) > 1:
+            out.append(f"scoring: outcome {keys} includes multiple cue targets")
+        # Each tap must leave a legal selection, starting from the empty set.
+        if len(keys) > 1 and not any(frozenset(keys) - {key} in outcomes for key in keys):
+            out.append(f"scoring: outcome {keys} cannot be reached one key at a time")
+    return out
+
+
 def _scoring_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list[str]:
     out, mode = [], d["scoring"]["mode"]
     if mode == "run_until_miss":
@@ -177,6 +201,8 @@ def _scoring_errors(d: dict, object_balls: set[str], zone_ids: set[str]) -> list
         out.append(f"scoring: a points table is only for points scoring, not {mode}")
     for key in sorted(set(table or {}) - object_balls - zone_ids):
         out.append(f"scoring: points table names unknown ball or zone {key}")
+    if "outcomes" in d["scoring"]:
+        out += _outcome_errors(d, zone_ids)
     return out
 
 
@@ -257,6 +283,8 @@ def check_library(folder: Path) -> list[str]:
         out += [f"{rel}: {e}" for e in errors]
         if errors:
             continue
+        if not in_archive and data["scoring"]["mode"] == "points" and data["schema_version"] == 1:
+            out.append(f"{rel}: current points drills need schema_version 2 with explicit outcomes")
         key = (data["id"], data["version"])
         expected = f"{key[0]}@v{key[1]}.json" if in_archive else f"{key[0]}.json"
         if path.name != expected:

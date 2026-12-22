@@ -24,9 +24,37 @@
     "source",
     "licence"
   ],
+  "if": {
+    "properties": {
+      "schema_version": { "const": 2 },
+      "scoring": {
+        "type": "object",
+        "properties": { "mode": { "const": "points" } }
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "scoring": {
+        "type": "object",
+        "properties": { "points": true, "outcomes": true },
+        "required": ["points", "outcomes"]
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "schema_version": { "const": 1 },
+      "scoring": {
+        "type": "object",
+        "properties": { "outcomes": false, "rotate_cue_targets": false }
+      }
+    }
+  },
   "properties": {
     "schema_version": {
-      "const": 1
+      "type": "integer",
+      "enum": [1, 2]
     },
     "id": {
       "type": "string",
@@ -322,6 +350,21 @@
             "minimum": 0,
             "maximum": 100
           }
+        },
+        "outcomes": {
+          "description": "Allowed sets of scoring keys. An empty selection always scores zero.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "rotate_cue_targets": {
+          "description": "On each attempt only the next zone in cue_targets can score, cycling from the first.",
+          "const": true
         }
       }
     },

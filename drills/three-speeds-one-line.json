@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "three-speeds-one-line",
-  "version": 1,
+  "version": 2,
   "title": "Stop, follow, draw on one line",
   "level": "beginner",
   "tables": [
@@ -66,7 +66,25 @@
       "stop": 1,
       "follow": 1,
       "draw": 1
-    }
+    },
+    "outcomes": [
+      [
+        "1"
+      ],
+      [
+        "1",
+        "stop"
+      ],
+      [
+        "1",
+        "follow"
+      ],
+      [
+        "1",
+        "draw"
+      ]
+    ],
+    "rotate_cue_targets": true
   },
   "instructions": "A straight-in shot into the foot right corner, cue ball two diamonds behind the 1 ball. Call the shots in turn: stop, follow, draw, stop, and so on. One point for the 1 ball in the pocket, one more when the cue ball ends in the zone you called. A zone you did not call scores nothing, and a zone without the ball in scores nothing. Best possible: 30.",
   "author": "Bruce Vo",

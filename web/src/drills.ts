@@ -4,7 +4,7 @@ export interface Zone { id: string; x0: number; y0: number; x1: number; y1: numb
 export interface Level { label: string; balls?: Ball[]; zones?: Zone[] }
 
 export interface Drill {
-  schema_version: 1;
+  schema_version: 1 | 2;
   id: string;
   version: number;
   title: string;
@@ -18,7 +18,12 @@ export interface Drill {
   order: "any" | string[];
   reset: "each_attempt" | "each_run" | "never";
   attempts?: number;
-  scoring: { mode: "made_of_attempts" | "points" | "run_until_miss" | "progressive"; points?: Record<string, number> };
+  scoring: {
+    mode: "made_of_attempts" | "points" | "run_until_miss" | "progressive";
+    points?: Record<string, number>;
+    outcomes?: string[][];
+    rotate_cue_targets?: true;
+  };
   levels?: Level[];
   progression?: { start: number; up_on_make: number; down_on_miss: number };
   instructions: string;
@@ -44,4 +49,9 @@ export const allDrills: Drill[] = [...bundledDrills, ...Object.values(archived)]
 
 export function findDrill(id: string, version: number): Drill | undefined {
   return allDrills.find((d) => d.id === id && d.version === version);
+}
+
+/** The version of a drill this app offers for new sessions. */
+export function bundledDrill(id: string): Drill | undefined {
+  return bundledDrills.find((d) => d.id === id);
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
 const ajv = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json"));
@@ -58,4 +58,17 @@ export function seed(page: Page, store: "sessions" | "meta", value: Row, key?: s
 export async function waitLoaded(page: Page): Promise<void> {
   await page.goto("/#/data");
   await page.getByTestId("export").and(page.locator(":enabled")).waitFor();
+}
+
+export async function openDrill(page: Page, title: string): Promise<void> {
+  await page.getByRole("link", { name: new RegExp(title) }).click();
+  await expect(page.getByTestId("drill-view").getByRole("heading", { name: title })).toBeVisible();
+}
+
+/** Ends the open session, checks its result screen, then opens the drill's history, as a player does after saving (audit 07). */
+export async function endAndOpenHistory(page: Page): Promise<void> {
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("result-score")).toBeVisible();
+  await page.getByTestId("history").click();
+  await expect(page.getByTestId("drill-view")).toBeVisible();
 }

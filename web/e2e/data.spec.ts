@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Page } from "@playwright/test";
-import { dump, seed, validateExport, waitLoaded, type Row } from "./helpers";
+import { dump, endAndOpenHistory, type Row, seed, validateExport, waitLoaded } from "./helpers";
 
 async function play(page: Page, title: string, taps: string[]) {
   await page.goto("/#/");
   await page.getByRole("link", { name: new RegExp(title) }).click();
   await page.getByTestId("start").click();
   for (const t of taps) await page.getByTestId(t).click();
-  await page.getByTestId("end").click();
+  await endAndOpenHistory(page);
   await expect(page.getByTestId("best")).toBeVisible();
 }
 
@@ -40,14 +40,14 @@ test("export, import on a fresh device, equal field by field, twice adds nothing
   await waitLoaded(phone);
   const before = await dump(phone);
   await importFile(phone, text);
-  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 2 new, 0 updated, 0 already here.");
+  await expect(phone.getByTestId("import-result")).toHaveText("Restored: 2 new, 0 updated, 0 already here.");
   const after = await dump(phone);
   const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   expect(byId(after.sessions)).toEqual(byId(file.sessions));
   expect(after.install).toEqual({ install_id: file.install_id, install_ids: [before.install!.install_id, file.install_id], stats_enabled: false });
 
   await importFile(phone, text);
-  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 2 already here.");
+  await expect(phone.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 2 already here.");
   expect(byId((await dump(phone)).sessions)).toEqual(byId(after.sessions));
   await phone.goto("/#/drill/straight-back");
   await expect(phone.getByTestId("best")).toHaveText("2 of 3");
@@ -153,7 +153,7 @@ test("a hint dismissed in a tab loaded before an import keeps the imported insta
   await waitLoaded(b);
   const other = "00000000-0000-4000-8000-000000000777";
   await importFile(a, JSON.stringify({ schema_version: 1, exported_at: "2026-12-18T19:00:00.000Z", install_id: other, install_ids: [other], stats_enabled: false, sessions: [] }));
-  await expect(a.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 0 already here.");
+  await expect(a.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 0 already here.");
   await b.goto("/#/");
   await b.getByTestId("hint-dismiss").click();
   await expect.poll(async () => (await dump(b)).device?.home_hint_dismissed).toBe(true);
@@ -162,6 +162,7 @@ test("a hint dismissed in a tab loaded before an import keeps the imported insta
 });
 
 test("Android Chrome gets no Home Screen hint", async ({ page }) => {
+  test.skip(/iPhone|iPad/.test(await page.evaluate(() => navigator.userAgent)), "this case is about Android; on an iPhone the hint is expected");
   await waitLoaded(page);
   await page.goto("/#/");
   await expect(page.getByTestId("drill").first()).toBeVisible();
@@ -191,8 +192,78 @@ test("a session, an export and an import run under the deployed CSP with no viol
   await play(page, "Straight back to the tip", ["made", "missed"]);
   const text = await exportFile(page);
   await importFile(page, text);
-  await expect(page.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 1 already here.");
+  await expect(page.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 1 already here.");
   await importFile(page, text.slice(0, -10));
   await expect(page.getByTestId("import-result")).toContainText("cut short");
   expect(violations).toEqual([]);
+});
+
+test("points backups preserve v1 exactly and reject impossible v2 attempts atomically", async ({ page, browser }) => {
+  await waitLoaded(page);
+  const old = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "lag-to-the-head-rail", drill_version: 1,
+    started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 4,
+    attempts: [{ t_ms: 0, made: true, points: 4 }],
+  };
+  await seed(page, "sessions", old);
+  await page.reload();
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await page.getByTestId("start").click();
+  await page.getByTestId("save-attempt").click();
+  await endAndOpenHistory(page);
+  await expect(page.getByTestId("best")).toHaveCount(2);
+  const text = await exportFile(page);
+  const file = JSON.parse(text);
+  expect(file.sessions).toContainEqual(old);
+  const current = file.sessions.find((s: Row) => s.drill_version === 2);
+  expect(current.score).toBe(0);
+  const other = await browser.newPage({ baseURL: "http://localhost:4173" });
+  await waitLoaded(other);
+  const before = await dump(other);
+  current.score = 2;
+  current.attempts[0] = { t_ms: 0, made: true, points: 2 };
+  await importFile(other, JSON.stringify(file));
+  await expect(other.getByTestId("import-result")).toContainText("points cannot be earned");
+  expect(await dump(other)).toEqual(before);
+  await importFile(other, text);
+  await expect(other.getByTestId("import-result")).toContainText("2 new");
+  expect(JSON.parse(await exportFile(other)).sessions).toEqual(JSON.parse(text).sessions);
+  await other.close();
+});
+
+test("an upgrade preserves previously unknown invalid scores without ranking or resuming them", async ({ page }) => {
+  await waitLoaded(page);
+  const finished = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", drill_id: "lag-to-the-head-rail", drill_version: 2,
+    started_at: "2026-12-18T19:00:00.000Z", ended_at: "2026-12-18T19:05:00.000Z", score: 2,
+    attempts: [{ t_ms: 0, made: true, points: 2 }],
+  };
+  const open = {
+    schema_version: 1, id: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bee", drill_id: finished.drill_id, drill_version: 2,
+    started_at: "2026-12-18T20:00:00.000Z", attempts: [{ t_ms: 0, made: true }],
+  };
+  await seed(page, "sessions", finished);
+  await seed(page, "sessions", open);
+  await page.reload();
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await expect(page.getByTestId("drill-view")).toContainText("excluded from progress");
+  await expect(page.getByTestId("best")).toHaveCount(0);
+  await page.goto("/#/session");
+  await expect(page.getByRole("alert")).toContainText("cannot be resumed");
+  await expect(page.getByTestId("save-attempt")).toHaveCount(0);
+  expect(JSON.parse(await exportFile(page)).sessions).toEqual([finished, open]);
+  await expect(page.getByTestId("import-result")).toContainText("cannot import it back");
+});
+
+test("a shared session id with a different drill version reports a conflict", async ({ page }) => {
+  await waitLoaded(page);
+  await page.goto("/#/drill/lag-to-the-head-rail");
+  await page.getByTestId("start").click();
+  await page.getByTestId("save-attempt").click();
+  const backup = JSON.parse(await exportFile(page));
+  const before = await dump(page);
+  Object.assign(backup.sessions[0], { drill_version: 1, score: 0, ended_at: backup.exported_at });
+  await importFile(page, JSON.stringify(backup));
+  await expect(page.getByTestId("import-result")).toContainText("different drill or version");
+  expect(await dump(page)).toEqual(before);
 });
