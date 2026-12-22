@@ -19,7 +19,8 @@ const groups = (["beginner", "intermediate", "advanced"] as const).map((level) =
 
 /** The latest finished session whose drill this app has and whose score replays, for "Last time". */
 const last = computed(() => {
-  const s = sessions.value.filter(countable).sort((a, b) => Date.parse(b.ended_at!) - Date.parse(a.ended_at!))[0];
+  // Newest first, then replay only until one counts: replaying every stored session would grow with the whole history.
+  const s = sessions.value.filter((x) => x.ended_at !== undefined).sort((a, b) => Date.parse(b.ended_at!) - Date.parse(a.ended_at!)).find(countable);
   if (!s) return undefined;
   const drill = findDrill(s.drill_id, s.drill_version)!;
   return { session: s, drill, current: bundledDrill(s.drill_id), summary: summarize(drill, s) };
@@ -47,7 +48,7 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { date
     </p>
     <p v-if="active && route.name !== 'session'" class="open" data-testid="open-session">
       Session open: {{ openTitle }}.
-      <a href="#/session">Resume</a>
+      <a href="#/session" class="button">Resume</a>
       <button type="button" data-testid="discard" @click="discardActive">Discard</button>
     </p>
 
@@ -57,7 +58,13 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { date
     <div v-else class="columns" :class="{ home: route.name === 'list' }">
     <DrillView v-if="route.name === 'drill'" :id="route.id" class="content" />
     <div v-else class="content">
-      <p class="lead">Open pool drills, scored on your phone. Works offline after the first visit.</p>
+      <h2 class="pitch">Practice pool drills and track your progress</h2>
+      <ol v-if="loaded && !sessions.length" class="steps" data-testid="steps">
+        <li>Pick a drill.</li>
+        <li>Set up the balls as the table shows.</li>
+        <li>Shoot, then tap Made or Missed, or tick what you scored.</li>
+      </ol>
+      <p class="lead">Scores stay on this phone. No account. Works offline after the first visit.</p>
       <div v-if="hint" class="open" data-testid="home-hint">
         <span>iPhone Safari can clear this app's sessions after a week without a visit. Add it to your Home Screen to keep them: tap Share, then Add to Home Screen.</span>
         <button type="button" data-testid="hint-dismiss" @click="setDevice({ home_hint_dismissed: true })">Got it</button>
@@ -70,10 +77,10 @@ const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { date
         <a :href="`#/result/${last.session.id}`">See this result</a>
       </section>
       <section v-else-if="loaded && !active && !sessions.length && first" class="card" data-testid="start-here">
-        <h2>Start with {{ first.title }}</h2>
+        <h2>Try this first: {{ first.title }}</h2>
         <TableDiagram :drill="first" />
         <p class="meta">A beginner drill of {{ first.attempts }} attempts. Tap Made or Missed after each shot.</p>
-        <a class="button primary big" :href="`#/drill/${first.id}`">Set up this drill</a>
+        <a class="button primary big" :href="`#/drill/${first.id}`">Open this drill</a>
       </section>
     </div>
     <nav class="drills" aria-label="Drills">
@@ -126,14 +133,16 @@ main { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem calc(1rem + env(safe
   .columns > .drills, .columns:not(.home) > .drills { display: block; grid-column: 1; grid-row: 1; }
   .columns > .content { grid-column: 2; grid-row: 1; }
 }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+/* DESIGN.md: touch targets at least 44 px; the link keeps its text look. */
+header a, .crumb a, .card > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 h1 { font-size: 1.125rem; margin: 0.5rem 0; }
 h1 a { color: var(--ink); text-decoration: none; }
 h2 { font-size: 1.5rem; line-height: 1.15; margin: 0.25rem 0 0.5rem; font-weight: 750; letter-spacing: -0.01em; }
 h3 { font-size: 0.875rem; color: var(--muted); margin: 1rem 0 0.25rem; }
 .drills h3 { text-transform: capitalize; }
 a { color: var(--action); }
-button, .button { font: inherit; padding: 0.5rem 0.9rem; min-height: 2.75rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); }
+button, .button, select { font: inherit; padding: 0.5rem 0.9rem; min-height: 2.75rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); }
 button:disabled, button[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* A screen's title takes focus only to place screen readers on the new screen; it is not a control, so it shows no ring. */
@@ -142,6 +151,8 @@ h2[tabindex="-1"]:focus { outline: none; }
 .primary { background: var(--action); color: var(--on-action); border-color: var(--action); font-weight: 700; }
 .primary:disabled, .primary[aria-disabled="true"] { background: var(--surface); color: var(--muted); border-color: var(--muted); }
 .big { min-height: 3.5rem; font-size: 1.125rem; width: 100%; }
+.pitch { margin: 0 0 0.5rem; font-size: 1.5rem; line-height: 1.2; }
+.steps { margin: 0 0 0.5rem; padding-left: 1.4rem; font-size: 1.0625rem; line-height: 1.6; }
 .lead { color: var(--muted); margin-top: 0; }
 .meta { color: var(--muted); font-size: 0.9375rem; }
 .score { margin: 0.25rem 0 0.5rem; }
@@ -154,7 +165,10 @@ h2[tabindex="-1"]:focus { outline: none; }
 .drills a[aria-current] { font-weight: 700; color: var(--action); }
 .mode { color: var(--muted); font-size: 0.875rem; }
 .empty, .open, .panel { padding: 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
-summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--action); }
+summary { min-height: 2.75rem; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--action); }
+/* display: flex drops the native disclosure triangle, so draw it: a collapsed section must look openable. */
+summary::before { content: "▸"; content: "▸" / ""; }
+details[open] > summary::before { content: "▾"; content: "▾" / ""; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .open { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .hint { color: var(--muted); font-size: 0.9375rem; }

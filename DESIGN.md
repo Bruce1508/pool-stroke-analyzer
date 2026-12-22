@@ -68,6 +68,8 @@ Use `rem`, so text follows the browser's size setting.
 
 None in the comps. Phase 3 proposals (press 70 to 100 ms, confirmation 100 to 150 ms, setup change 220 to 300 ms) apply only with a `prefers-reduced-motion` alternative and never lock input.
 
+Shipped: a ladder step settles the moved ball or zone into its new place in 260 ms (opacity and scale from 1.6, ease-out-quart), with a dashed chalk outline where it was (D46). Under `prefers-reduced-motion` it appears in place without motion; the outline and the line in words stay.
+
 ## Known gaps
 
 - No real-device check yet for glare, VoiceOver, TalkBack or 200% text. Only Chromium was automated.

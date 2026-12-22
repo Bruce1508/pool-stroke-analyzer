@@ -294,7 +294,7 @@ test("an export from a stale tab carries the install identity another tab import
   const other = "0e9f3a52-7c1d-4b8e-a6f2-3d5c9b1e7a40";
   const text = JSON.stringify({ schema_version: 1, exported_at: "2026-12-19T19:00:00.000Z", install_id: other, install_ids: [other], stats_enabled: false, sessions: [] });
   await a.getByTestId("import").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
-  await expect(a.getByTestId("import-result")).toContainText("Imported");
+  await expect(a.getByTestId("import-result")).toContainText("Restored");
 
   const [download] = await Promise.all([b.waitForEvent("download"), b.getByTestId("export").click()]);
   const file = JSON.parse(readFileSync(await download.path(), "utf8"));

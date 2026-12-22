@@ -8,8 +8,8 @@ const keeping = computed(() =>
   device.value.persisted === true
     ? "This browser has agreed to keep the app's data."
     : device.value.persisted === false
-      ? "This browser may clear the app's data when space runs low. Export a backup now and then."
-      : "This browser does not say whether it keeps the app's data. Export a backup now and then.",
+      ? "This browser may clear the app's data when space runs low. Save a backup file now and then."
+      : "This browser does not say whether it keeps the app's data. Save a backup file now and then.",
 );
 
 let lastUrl: string | undefined;
@@ -44,22 +44,24 @@ async function pick(event: Event) {
 
 <template>
   <section data-testid="data-view">
-    <p><a href="#/">All drills</a></p>
+    <p class="crumb"><a href="#/">All drills</a></p>
     <h2>Your data</h2>
     <p>Sessions stay on this device: {{ sessions.length }} stored. Nothing is sent anywhere.</p>
     <p data-testid="persisted">{{ keeping }}</p>
 
-    <h3>Export</h3>
-    <p class="hint">Saves every session as one file. Keep it as a backup, or import it on another phone. The file also holds this app's install id, so do not share it.</p>
-    <button type="button" class="primary" data-testid="export" :disabled="!install || busy" @click="download">Export sessions</button>
+    <h3>Back up</h3>
+    <p class="hint">Saves every session as one file. Keep it as a backup, or restore it on another phone. Keep the file to yourself: it holds a private ID for this app.</p>
+    <button type="button" class="primary" data-testid="export" :disabled="!install || busy" @click="download">Save a backup file</button>
 
-    <h3>Import</h3>
-    <p class="hint">Adds the sessions of an export file. Sessions already here are kept; importing the same file twice adds nothing.</p>
+    <h3>Restore from a backup file</h3>
+    <p class="hint">Adds the sessions of a backup file. Nothing here is deleted: when both have the same session, the fuller copy stays. Restoring the same file twice adds nothing.</p>
     <input type="file" class="file" accept="application/json,.json" data-testid="import" :disabled="!install || busy" @change="pick" />
     <p v-if="result" :class="result.ok ? 'panel' : 'error'" role="status" data-testid="import-result">{{ result.message }}</p>
   </section>
 </template>
 
 <style scoped>
-.file { display: block; margin: 0.5rem 0; }
+.file { display: block; max-width: 100%; margin: 0.5rem 0; font: inherit; }
+.file::file-selector-button { font: inherit; min-height: 2.75rem; margin-right: 0.75rem; padding: 0.5rem 0.9rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.file:disabled::file-selector-button { color: var(--muted); border-style: dashed; cursor: not-allowed; }
 </style>

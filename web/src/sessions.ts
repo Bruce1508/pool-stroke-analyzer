@@ -5,7 +5,7 @@ import { go } from "./route";
 import { newSession, type Session } from "./scoring";
 import { requestPersist } from "./device";
 import { allSessions, loadInstall, readDevice, readExport, saveImport, StaleError, updateDevice, writeSession, type Device } from "./store";
-import { buildExport, invalidStoredPoints, limitError, MAX_IMPORT_BYTES, mergeMeta, mergeSessions, parseImport, pickMeta, type Merge, type Meta } from "./transfer";
+import { buildExport, invalidStored, limitError, MAX_IMPORT_BYTES, mergeMeta, mergeSessions, parseImport, pickMeta, type Merge, type Meta } from "./transfer";
 
 export const sessions = ref<Session[]>([]);
 /** The install identity (D35); undefined until read, or when reading failed. */
@@ -102,7 +102,7 @@ export async function exportText(now: Date): Promise<{ text: string; warning?: s
   const file = buildExport(install.value, ordered, now);
   const text = JSON.stringify(file);
   const over = text.length > MAX_IMPORT_BYTES ? `it is over ${MAX_IMPORT_BYTES / 1024 / 1024} MB` : limitError(file);
-  const problem = over ?? (ordered.some(invalidStoredPoints) ? "a stored score does not match its drill" : undefined);
+  const problem = over ?? (ordered.some(invalidStored) ? "a stored score does not match its drill" : undefined);
   return problem ? { text, warning: `The file is saved, but this version of the app cannot import it back: ${problem}.` } : { text };
 }
 
@@ -121,10 +121,10 @@ export async function importText(text: string): Promise<{ ok: boolean; message: 
     sessions.value = saved.sessions;
     if (merge.put.some((s) => s.ended_at === undefined)) fresh.value = undefined;
   });
-  if (!stored) return { ok: false, message: "The import could not be saved on this device. Nothing was changed." };
+  if (!stored) return { ok: false, message: "The backup could not be restored on this device. Nothing was changed." };
   const skipped = merge.skippedOpen ? ` ${merge.skippedOpen} open session${merge.skippedOpen === 1 ? " was" : "s were"} skipped because a session is open here.` : "";
   const conflicts = merge.conflicts ? ` Skipped ${merge.conflicts} with a matching ID but a different drill or version. Local scores kept.` : "";
-  return { ok: true, message: `Imported: ${merge.added} new, ${merge.updated} updated, ${merge.unchanged} already here.${skipped}${conflicts}` };
+  return { ok: true, message: `Restored: ${merge.added} new, ${merge.updated} updated, ${merge.unchanged} already here.${skipped}${conflicts}` };
 }
 
 const seen = (id: string) => sessions.value.find((x) => x.id === id);

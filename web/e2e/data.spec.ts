@@ -40,14 +40,14 @@ test("export, import on a fresh device, equal field by field, twice adds nothing
   await waitLoaded(phone);
   const before = await dump(phone);
   await importFile(phone, text);
-  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 2 new, 0 updated, 0 already here.");
+  await expect(phone.getByTestId("import-result")).toHaveText("Restored: 2 new, 0 updated, 0 already here.");
   const after = await dump(phone);
   const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   expect(byId(after.sessions)).toEqual(byId(file.sessions));
   expect(after.install).toEqual({ install_id: file.install_id, install_ids: [before.install!.install_id, file.install_id], stats_enabled: false });
 
   await importFile(phone, text);
-  await expect(phone.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 2 already here.");
+  await expect(phone.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 2 already here.");
   expect(byId((await dump(phone)).sessions)).toEqual(byId(after.sessions));
   await phone.goto("/#/drill/straight-back");
   await expect(phone.getByTestId("best")).toHaveText("2 of 3");
@@ -153,7 +153,7 @@ test("a hint dismissed in a tab loaded before an import keeps the imported insta
   await waitLoaded(b);
   const other = "00000000-0000-4000-8000-000000000777";
   await importFile(a, JSON.stringify({ schema_version: 1, exported_at: "2026-12-18T19:00:00.000Z", install_id: other, install_ids: [other], stats_enabled: false, sessions: [] }));
-  await expect(a.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 0 already here.");
+  await expect(a.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 0 already here.");
   await b.goto("/#/");
   await b.getByTestId("hint-dismiss").click();
   await expect.poll(async () => (await dump(b)).device?.home_hint_dismissed).toBe(true);
@@ -192,7 +192,7 @@ test("a session, an export and an import run under the deployed CSP with no viol
   await play(page, "Straight back to the tip", ["made", "missed"]);
   const text = await exportFile(page);
   await importFile(page, text);
-  await expect(page.getByTestId("import-result")).toHaveText("Imported: 0 new, 0 updated, 1 already here.");
+  await expect(page.getByTestId("import-result")).toHaveText("Restored: 0 new, 0 updated, 1 already here.");
   await importFile(page, text.slice(0, -10));
   await expect(page.getByTestId("import-result")).toContainText("cut short");
   expect(violations).toEqual([]);

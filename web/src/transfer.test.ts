@@ -4,7 +4,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { bundledDrills, findDrill } from "./drills";
 import { addAttempt, finish, newSession, type Session } from "./scoring";
-import { buildExport, limitError, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
+import { buildExport, invalidStored, limitError, MAX_IMPORT_ATTEMPTS, MAX_IMPORT_BYTES, MAX_INSTALL_IDS, mergeMeta, mergeSessions, parseImport, type Meta } from "./transfer";
 
 const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../schemas/${name}`, import.meta.url)), "utf8"));
 const validateExport = new Ajv2020({ allErrors: true }).addSchema(read("session.schema.json")).compile(read("export.schema.json"));
@@ -161,5 +161,28 @@ describe("merge by session id", () => {
     const theirs = played("three-ball-pattern", [true], uuid(6), false);
     expect(mergeSessions([mine], [theirs])).toMatchObject({ put: [], added: 0, skippedOpen: 1 });
     expect(mergeSessions([], [theirs])).toMatchObject({ put: [theirs], added: 1, skippedOpen: 0 });
+  });
+});
+
+describe("stored sessions checked again before use", () => {
+  const drill = findDrill("diagonal-stop-ladder", 1)!;
+  let s = newSession(drill, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000aa");
+  for (const made of [true, false]) s = addAttempt(drill, s, { made }, new Date("2026-12-20T10:00:05Z"));
+  const done = finish(drill, s, new Date("2026-12-20T10:01:00Z"))!;
+
+  it("accepts sessions this app writes: a finished ladder, an open best run and a short made-or-missed session", () => {
+    expect(invalidStored(done)).toBe(false);
+    const runout = findDrill("six-ball-runout", 1)!;
+    let open = newSession(runout, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000ab");
+    for (const made of [true, true, false, true]) open = addAttempt(runout, open, { made }, new Date("2026-12-20T10:00:05Z"));
+    expect(invalidStored(open)).toBe(false);
+    const straight = findDrill("straight-back", 1)!;
+    const short = finish(straight, addAttempt(straight, newSession(straight, new Date("2026-12-20T10:00:00Z"), "00000000-0000-4000-8000-0000000000ac"), { made: false }, new Date("2026-12-20T10:00:05Z")), new Date("2026-12-20T10:00:09Z"))!;
+    expect(invalidStored(short)).toBe(false);
+  });
+
+  it("rejects a ladder session whose stored level the drill does not have or would not reach", () => {
+    expect(invalidStored({ ...done, attempts: [{ ...done.attempts[0]!, level: 7 }, done.attempts[1]!] })).toBe(true);
+    expect(invalidStored({ ...done, attempts: [done.attempts[0]!, { ...done.attempts[1]!, level: 3 }] })).toBe(true);
   });
 });

@@ -3,10 +3,11 @@
 import { computed, nextTick, ref } from "vue";
 import TableDiagram from "./TableDiagram.vue";
 import type { Drill } from "./drills";
-import { legend } from "./legend";
+import { legend, moved } from "./legend";
 
-const props = defineProps<{ drill: Drill; level?: number }>();
+const props = defineProps<{ drill: Drill; level?: number; from?: number }>();
 const words = computed(() => legend(props.drill, props.level));
+const stepped = computed(() => props.level !== undefined && moved(props.drill, props.from, props.level).length > 0);
 const dialog = ref<HTMLDialogElement>();
 const opener = ref<HTMLButtonElement>();
 const open = ref(false);
@@ -24,7 +25,7 @@ function closed() {
 
 <template>
   <figure class="practice-table">
-    <TableDiagram :drill="drill" :level="level" />
+    <TableDiagram :drill="drill" :level="level" :from="from" />
     <figcaption>
       <button ref="opener" type="button" class="link" data-testid="zoom" @click="show">Larger table</button>
       <details>
@@ -35,8 +36,8 @@ function closed() {
     <dialog ref="dialog" class="zoom" aria-labelledby="zoom-title" @close="closed">
       <template v-if="open">
         <h2 id="zoom-title">{{ drill.title }}</h2>
-        <TableDiagram :drill="drill" :level="level" vertical />
-        <p class="hint">Head rail at the bottom.</p>
+        <TableDiagram :drill="drill" :level="level" :from="from" vertical />
+        <p class="hint">Head rail at the bottom.<template v-if="stepped"> Dashed outline: where it was.</template></p>
         <form method="dialog"><button type="submit" class="primary" data-testid="zoom-close">Close</button></form>
       </template>
     </dialog>

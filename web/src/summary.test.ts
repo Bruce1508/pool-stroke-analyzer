@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findDrill } from "./drills";
 import { addAttempt, finish, newSession, scoreText, type Session, type Shot } from "./scoring";
-import { bestOf, MODE_NAME, summarize, trendShares } from "./summary";
+import { bestOf, levelCounts, MODE_NAME, summarize, trendShares } from "./summary";
 
 const T0 = new Date("2026-12-20T10:00:00Z");
 
@@ -52,7 +52,7 @@ describe("session summary", () => {
   });
 
   it("names every scoring mode in plain words", () => {
-    expect(MODE_NAME).toEqual({ made_of_attempts: "made or missed", points: "points", progressive: "ladder", run_until_miss: "best run" });
+    expect(MODE_NAME).toEqual({ made_of_attempts: "made or missed", points: "score points", progressive: "climb levels", run_until_miss: "longest run" });
   });
 
   it("keeps the headline equal to the stored score text for every drill", () => {
@@ -104,5 +104,27 @@ describe("progress line", () => {
     const ladder = findDrill("diagonal-stop-ladder", 1)!;
     const s = play("diagonal-stop-ladder", 1, [{ made: true }]);
     expect(trendShares(ladder, [s])).toEqual([2 / ladder.levels!.length]);
+  });
+});
+
+describe("ladder map", () => {
+  const drill = findDrill("diagonal-stop-ladder", 1)!;
+  // Shot at levels 1, 2, 3 and at 1, 1, 2, 3: counted by hand from the progression (start 1, up 1 on a make, down 1 on a miss, never below 1).
+  const a = play("diagonal-stop-ladder", 1, [{ made: true }, { made: true }, { made: false }]);
+  const b = play("diagonal-stop-ladder", 1, [{ made: false }, { made: true }, { made: true }, { made: true }]);
+  const row = (level: number, made: number, attempts: number) => ({ level, label: drill.levels![level - 1]!.label, made, attempts });
+
+  it("counts makes and attempts at each level, highest level first, with untried levels at zero", () => {
+    expect(levelCounts(drill, [a, b])).toEqual([row(6, 0, 0), row(5, 0, 0), row(4, 0, 0), row(3, 1, 2), row(2, 2, 2), row(1, 2, 3)]);
+  });
+
+  it("counts one session on its own and adds up to its attempts", () => {
+    const one = levelCounts(drill, [b]);
+    expect(one.filter((r) => r.attempts)).toEqual([row(3, 1, 1), row(2, 1, 1), row(1, 1, 2)]);
+    expect(one.reduce((n, r) => n + r.attempts, 0)).toBe(b.attempts.length);
+  });
+
+  it("is empty-handed for no sessions", () => {
+    expect(levelCounts(drill, []).every((r) => r.attempts === 0)).toBe(true);
   });
 });

@@ -1,13 +1,13 @@
 /** What a finished or open session means to the player: the score with its denominator, how long it ran, and each attempt in order. Derived from stored fields only (D38 scores unchanged). */
 import { findDrill, type Drill } from "./drills";
 import { maxPoints, score, scoreMax, scoreText, type Attempt, type Session } from "./scoring";
-import { invalidStoredPoints } from "./transfer";
+import { invalidStored } from "./transfer";
 
 export const MODE_NAME: Record<Drill["scoring"]["mode"], string> = {
   made_of_attempts: "made or missed",
-  points: "points",
-  progressive: "ladder",
-  run_until_miss: "best run",
+  points: "score points",
+  progressive: "climb levels",
+  run_until_miss: "longest run",
 };
 
 /** What each attempt mark shows, for screen readers. */
@@ -20,7 +20,7 @@ export const MARKS_NAME: Record<Drill["scoring"]["mode"], string> = {
 
 /** A finished session this app can replay and rank: its drill version is known and its points match the drill. */
 export function countable(s: Session): boolean {
-  return s.ended_at !== undefined && !invalidStoredPoints(s) && findDrill(s.drill_id, s.drill_version) !== undefined;
+  return s.ended_at !== undefined && !invalidStored(s) && findDrill(s.drill_id, s.drill_version) !== undefined;
 }
 
 export interface Summary {
@@ -76,4 +76,20 @@ export function summarize(drill: Drill, session: Session): Summary {
       return { headline, short, detail: `${runs} ${runs === 1 ? "run" : "runs"} · ${length} · ${drill.targets.length} balls a rack`, marks: a.map(madeOrMissed) };
     }
   }
+}
+
+/** A session start as the player reads it, in their own locale. */
+export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+export interface LevelCount { level: number; label: string; made: number; attempts: number }
+
+/** Makes and attempts at each level of a ladder drill version across the given sessions, highest level first; a level never shot at counts zero. Read from each stored attempt's level. */
+export function levelCounts(drill: Drill, list: Session[]): LevelCount[] {
+  const rows = drill.levels!.map((l, i) => ({ level: i + 1, label: l.label, made: 0, attempts: 0 }));
+  for (const a of list.flatMap((s) => s.attempts)) {
+    const row = rows[a.level! - 1]!;
+    row.attempts += 1;
+    if (a.made) row.made += 1;
+  }
+  return rows.reverse();
 }

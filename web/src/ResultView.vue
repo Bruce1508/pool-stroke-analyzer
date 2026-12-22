@@ -41,16 +41,16 @@ watch(shown, async (v, old) => {
     </ol>
     <section class="history">
       <h3>Your progress<span v-if="allDrills.filter((d) => d.id === session!.drill_id).length > 1">, version {{ session.drill_version }}</span></h3>
-      <p v-if="shown.summary.short" class="hint">A short session: kept in your progress.</p>
+      <p v-if="shown.summary.short" class="hint">You ended early. The session is still saved.</p>
       <dl>
-        <div><dt>Best</dt><dd>{{ shown.best!.headline }} <span class="detail">{{ shown.isBest ? "(this session)" : shown.best!.detail }}</span></dd></div>
+        <div v-if="shown.count > 1"><dt>Best</dt><dd>{{ shown.best!.headline }} <span class="detail">{{ shown.isBest ? "(this session)" : shown.best!.detail }}</span></dd></div>
         <div><dt>Finished sessions</dt><dd>{{ shown.count }}</dd></div>
       </dl>
     </section>
     <button v-if="current" type="button" class="primary big" data-testid="repeat" :disabled="busy || active !== undefined" @click="begin(current)">Repeat this drill</button>
     <p v-if="active" class="hint">Another session is open. Finish or discard it first.</p>
     <div class="row">
-      <a class="button" :href="`#/drill/${session.drill_id}`" data-testid="history">Your progress</a>
+      <a class="button" :href="`#/drill/${session.drill_id}`" data-testid="history">See your progress</a>
       <a class="button" href="#/">All drills</a>
     </div>
   </section>

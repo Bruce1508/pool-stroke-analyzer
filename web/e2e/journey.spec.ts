@@ -10,7 +10,7 @@ test("a first visit offers one drill to start, and a return visit offers the las
   await page.goto("/");
   await expect(page.getByTestId("start-here")).toContainText("Straight back to the tip");
   await expect(page.getByTestId("last-time")).toHaveCount(0);
-  await page.getByTestId("start-here").getByRole("link", { name: "Set up this drill" }).click();
+  await page.getByTestId("start-here").getByRole("link", { name: "Open this drill" }).click();
   await page.getByTestId("start").click();
   await page.getByTestId("made").click();
   await expect(page.getByTestId("announce")).toHaveText("Attempt 1 saved: made. 1 of 1.");
@@ -100,7 +100,7 @@ for (const [width, height] of [[375, 667], [320, 568]] as const) test(`on a poin
     const b = (await page.getByRole("button", { name }).boundingBox())!;
     expect(b.y + b.height, name).toBeLessThanOrEqual(dock.y);
   }
-  const call = (await page.getByText(/^Call /).boundingBox())!;
+  const call = (await page.locator(".call").boundingBox())!;
   expect(call.y).toBeGreaterThanOrEqual(0);
   expect(dock.y + dock.height).toBeLessThanOrEqual(viewport + 1);
   await expect(page.getByTestId("save-attempt")).toBeInViewport();
@@ -126,7 +126,7 @@ test("on a phone home the Tab order reaches the first drill before the list", as
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Set up this drill" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Open this drill" })).toBeFocused();
 });
 
 test("a session opens at its top with focus on its title, even from a scrolled drill page", async ({ page }) => {
@@ -138,7 +138,7 @@ test("a session opens at its top with focus on its title, even from a scrolled d
   await page.getByTestId("start").click();
   await expect(page.getByRole("heading", { name: "Stop, follow, draw on one line" })).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  await expect(page.getByText(/^Call /)).toBeInViewport();
+  await expect(page.locator(".call")).toBeInViewport();
   await expect(page.getByRole("button", { name: "ball 1 +1" })).toBeInViewport();
   await expect(page).toHaveTitle("Session · strokelab drills");
 });
@@ -159,7 +159,63 @@ test("a ladder attempt says made or missed and the next level", async ({ page })
   await openDrill(page, "Diagonal stop shot ladder");
   await page.getByTestId("start").click();
   await page.getByTestId("made").click();
-  await expect(page.getByTestId("announce")).toHaveText("Attempt 1 saved: made. Next attempt at level 2.");
+  await expect(page.getByTestId("announce")).toHaveText("Attempt 1 saved: made. Next attempt at level 2. Cue ball: 6 diamonds from the head rail, 2 from the left rail.");
+  await page.getByTestId("undo").click();
+  await expect(page.getByTestId("announce")).toHaveText("Last attempt removed. No attempts saved. Next attempt at level 1. Cue ball: 6.5 diamonds from the head rail, 1.5 from the left rail.");
+});
+
+test("a ladder step marks where the setup was and says what moved; a held level, Undo and reload agree", async ({ page }) => {
+  await page.goto("/");
+  await openDrill(page, "Side pocket draw ladder");
+  await page.getByTestId("start").click();
+  const was = page.getByTestId("diagram").locator(".was");
+  await page.getByTestId("missed").click();
+  await expect(page.getByTestId("announce")).toHaveText("Attempt 1 saved: missed. Next attempt at level 1.");
+  await expect(page.getByTestId("moved")).toHaveCount(0);
+  await expect(was).toHaveCount(0);
+
+  await page.getByTestId("made").click();
+  const line = "Back zone: 3.5 to 4.5 diamonds from the head rail, 1.5 to 2 from the left rail.";
+  await expect(page.getByTestId("moved")).toHaveText(`Up from level 1. ${line} Dashed outline: where it was.`);
+  await expect(page.getByTestId("announce")).toHaveText(`Attempt 2 saved: made. Next attempt at level 2. ${line}`);
+  await expect(was).toHaveCount(1);
+  expect(await was.evaluate((r) => ["x", "y", "width", "height"].map((a) => Number(r.getAttribute(a))))).toEqual([3.5, 2, 1, 0.5]);
+
+  await page.reload();
+  await expect(page.getByTestId("moved")).toHaveText(`Up from level 1. ${line} Dashed outline: where it was.`);
+  await expect(was).toHaveCount(1);
+  await page.getByTestId("zoom").click();
+  await expect(page.getByRole("dialog").getByTestId("diagram").locator(".was")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toContainText("Dashed outline: where it was.");
+  await page.getByTestId("zoom-close").click();
+
+  await page.getByTestId("made").click();
+  await expect(page.getByTestId("score")).toHaveText("level 3");
+  await page.getByTestId("undo").click();
+  await expect(page.getByTestId("score")).toHaveText("level 2");
+  await expect(page.getByTestId("moved")).toHaveText(`Down from level 3. ${line} Dashed outline: where it was.`);
+  await expect(page.getByTestId("announce")).toHaveText(`Last attempt removed. Next attempt at level 2. ${line}`);
+  expect(await was.evaluate((r) => ["x", "y", "width", "height"].map((a) => Number(r.getAttribute(a))))).toEqual([3.5, 1, 1, 0.5]);
+
+  await page.getByTestId("undo").click();
+  await expect(page.getByTestId("score")).toHaveText("level 1");
+  await expect(page.getByTestId("moved")).toHaveText("Down from level 2. Back zone: 3.5 to 4.5 diamonds from the head rail, 2 to 2.5 from the left rail. Dashed outline: where it was.");
+  await page.getByTestId("missed").click();
+  await expect(page.getByTestId("moved")).toHaveCount(0);
+  await expect(was).toHaveCount(0);
+});
+
+test("a moved ball settles into place, and stays still when motion is reduced", async ({ page }) => {
+  await page.goto("/");
+  await openDrill(page, "Corner cut ladder");
+  await page.getByTestId("start").click();
+  await page.getByTestId("made").click();
+  await expect(page.getByTestId("moved")).toHaveText("Up from level 3. Cue ball: 5 diamonds from the head rail, 1.75 from the left rail. Dashed outline: where it was.");
+  const now = page.getByTestId("diagram").locator(".now");
+  await expect(now).toHaveCount(1);
+  expect(await now.evaluate((e) => getComputedStyle(e).animationName)).not.toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await now.evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
 });
 
 test("at twice the text size the session dock stays on screen", async ({ page }) => {
@@ -192,6 +248,8 @@ test("the last ladder attempt says the session is complete, not a next attempt",
   await page.getByTestId("start").click();
   for (let i = 0; i < 15; i++) await page.getByTestId(i % 2 ? "missed" : "made").click();
   await expect(page.getByTestId("announce")).toContainText("Attempt 15 saved: made. All attempts are in. Final level");
+  await expect(page.getByTestId("moved")).toHaveCount(0);
+  await expect(page.getByTestId("diagram").locator(".was")).toHaveCount(0);
 });
 
 test("the last made-or-missed attempt says all attempts are in", async ({ page }) => {
@@ -328,4 +386,128 @@ test("ball numbers and zone names on the phone table are 12 px, beside their bal
           expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, `${id} at ${width}px`).toBe(false);
     }
   }
+});
+
+test("the ladder map counts makes at each level, for all sessions or the newest one on its own", async ({ page }) => {
+  await page.goto("/");
+  await openDrill(page, "Diagonal stop shot ladder");
+  await expect(page.getByTestId("ladder-map")).toHaveCount(0);
+  for (const taps of [["made", "made", "missed"], ["missed", "made", "made", "made"]]) {
+    await page.getByTestId("start").click();
+    for (const t of taps) await page.getByTestId(t).click();
+    await endAndOpenHistory(page);
+  }
+  const map = page.getByTestId("ladder-map");
+  const rows = () => map.locator("tbody tr").evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent!.trim())));
+  // Hand-counted: levels 1, 2, 3 then 1, 1, 2, 3.
+  expect(await rows()).toEqual([
+    ["6: 3.5 diamonds, small zone", "not tried"],
+    ["5: 3.5 diamonds", "not tried"],
+    ["4: 2.8 diamonds", "not tried"],
+    ["3: 2.1 diamonds", "1 of 2"],
+    ["2: 1.4 diamonds", "2 of 2"],
+    ["1: 0.7 diamond", "2 of 3"],
+  ]);
+  const pick = map.getByLabel("Made at each level in");
+  await expect(pick.locator("option")).toHaveCount(3);
+  await expect(pick).toHaveJSProperty("tagName", "SELECT");
+  await pick.selectOption({ index: 1 });
+  await expect(pick.locator("option:checked")).toContainText("level 4");
+  expect((await rows()).slice(3)).toEqual([["3: 2.1 diamonds", "1 of 1"], ["2: 1.4 diamonds", "1 of 1"], ["1: 0.7 diamond", "1 of 2"]]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("a session chosen in one ladder map does not carry over to another drill's map", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  for (const title of ["Side pocket draw ladder", "Corner cut ladder"]) {
+    await openDrill(page, title);
+    await page.getByTestId("start").click();
+    await page.getByTestId("made").click();
+    await endAndOpenHistory(page);
+  }
+  const pick = page.getByTestId("ladder-map").getByLabel("Made at each level in");
+  await pick.selectOption({ index: 1 });
+  await page.getByRole("link", { name: /Side pocket draw ladder/ }).click();
+  await expect(page.getByTestId("drill-view").getByRole("heading", { name: "Side pocket draw ladder" })).toBeVisible();
+  await expect(pick.locator("option:checked")).toHaveText("all 1 session");
+});
+
+test("the header link, Resume, the All drills links and the import picker are at least 44 px tall on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await openDrill(page, "Straight back to the tip");
+  await page.getByTestId("start").click();
+  await page.getByTestId("made").click();
+  await page.goto("/#/");
+  const targets = { "data-link": page.getByTestId("data-link"), resume: page.getByRole("link", { name: "Resume" }) };
+  for (const [name, t] of Object.entries(targets)) expect((await t.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+  await page.getByTestId("data-link").click();
+  const picker = (await page.getByTestId("import").boundingBox())!;
+  expect(picker.height, "import").toBeGreaterThanOrEqual(44);
+  expect(picker.x + picker.width, "import fits the screen").toBeLessThanOrEqual(375);
+  await page.evaluate(() => document.documentElement.style.setProperty("font-size", "200%"));
+  const large = (await page.getByTestId("import").boundingBox())!;
+  expect(large.x + large.width, "import fits the screen at twice the text size").toBeLessThanOrEqual(375);
+  await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  expect((await page.getByRole("link", { name: "All drills" }).boundingBox())!.height, "data crumb").toBeGreaterThanOrEqual(44);
+  await page.goto("/#/drill/straight-back");
+  expect((await page.getByTestId("drill-view").getByRole("link", { name: "All drills" }).boundingBox())!.height, "drill crumb").toBeGreaterThanOrEqual(44);
+  await page.goto("/#/session");
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("result-score")).toBeVisible();
+  await page.goto("/#/");
+  for (const name of ["strokelab drills", "See this result"]) {
+    expect((await page.getByRole("link", { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("a session with no attempts shows its score as plain text below the title, not as a boxed card", async ({ page }) => {
+  await page.goto("/");
+  await openDrill(page, "Straight back to the tip");
+  await page.getByTestId("start").click();
+  const score = page.getByTestId("score");
+  await expect(score).toHaveText("no attempts");
+  const title = (await page.getByTestId("session").getByRole("heading", { level: 2 }).boundingBox())!;
+  expect((await score.boundingBox())!.y, "score below the title").toBeGreaterThanOrEqual(title.y + title.height);
+  expect(await score.evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe("0px");
+});
+
+test("a first-time visitor reads what the app does, how to score and what a result means", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Practice pool drills and track your progress" })).toBeVisible();
+  await expect(page.getByTestId("steps").locator("li")).toHaveText(["Pick a drill.", "Set up the balls as the table shows.", "Shoot, then tap Made or Missed, or tick what you scored."]);
+  await expect(page.getByTestId("start-here").getByRole("heading")).toHaveText("Try this first: Straight back to the tip");
+  await expect(page.getByTestId("drill").filter({ hasText: "Diagonal stop shot ladder" })).toContainText("climb levels");
+
+  await page.getByRole("link", { name: "Open this drill" }).click();
+  await page.getByTestId("start").click();
+  const howTo = page.locator("details.rules");
+  await expect(howTo.locator("summary")).toHaveText("How to play");
+  await expect(howTo.locator("summary")).toHaveAccessibleName("How to play");
+  await expect(howTo).toHaveJSProperty("open", true);
+  await page.getByTestId("made").click();
+  await page.getByTestId("missed").click();
+  await expect(page.getByTestId("status")).toContainText("1 of 2 made");
+  await page.getByTestId("end").click();
+  await expect(page.getByTestId("result")).toContainText("You ended early. The session is still saved.");
+  await expect(page.getByTestId("result").getByText("Best")).toHaveCount(0);
+  await expect(page.getByTestId("history")).toHaveText("See your progress");
+
+  await page.goto("/#/");
+  await expect(page.getByTestId("steps")).toHaveCount(0);
+  await page.goto("/#/data");
+  await expect(page.getByRole("button", { name: "Save a backup file" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Restore from a backup file" })).toBeVisible();
+});
+
+test("a ladder session says how levels move and a points session says what to tick", async ({ page }) => {
+  await page.goto("/");
+  await openDrill(page, "Side pocket draw ladder");
+  await page.getByTestId("start").click();
+  await expect(page.getByTestId("session")).toContainText("A make moves you up a level, a miss down a level, between level 1 and level 7.");
+  await page.getByTestId("end").click();
+  await page.goto("/#/drill/three-speeds-one-line");
+  await page.getByTestId("start").click();
+  await expect(page.locator(".call")).toHaveText("This shot: stop. Tick ball 1 first.");
 });

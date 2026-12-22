@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import LadderMap from "./LadderMap.vue";
 import PracticeTable from "./PracticeTable.vue";
 import { bundledDrill, findDrill } from "./drills";
 import { scoreMax, type Session } from "./scoring";
 import { active, begin, loaded, sessions, storageError } from "./sessions";
-import { bestOf, MODE_NAME, summarize, trendShares } from "./summary";
-import { invalidStoredPoints } from "./transfer";
+import { bestOf, MODE_NAME, summarize, trendShares, when } from "./summary";
+import { invalidStored } from "./transfer";
 
 const props = defineProps<{ id: string }>();
 const heading = ref<HTMLElement>();
@@ -17,7 +18,7 @@ const blocked = computed(() => !loaded.value || (active.value !== undefined && a
 /** Finished sessions of this drill, one group per version, newest version first. Best is the raw score (D38); each row says how long the session ran. */
 const progress = computed(() => {
   const finished = sessions.value.filter((s) => s.drill_id === props.id && s.ended_at !== undefined);
-  const done = finished.filter((s) => !invalidStoredPoints(s));
+  const done = finished.filter((s) => !invalidStored(s));
   const numbers = [...new Set(done.map((s) => s.drill_version))].sort((a, b) => b - a);
   const versions = numbers.map((version) => {
     const d = findDrill(props.id, version);
@@ -35,7 +36,6 @@ function trend(d: NonNullable<typeof drill.value>, list: Session[]): string {
 const trendName = (d: NonNullable<typeof drill.value>) =>
   d.scoring.mode === "made_of_attempts" ? "Share made in each finished session, oldest to newest" : d.scoring.mode === "points" ? "Share of possible points in each finished session, oldest to newest" : `Score of each finished session out of ${scoreMax(d)}, oldest to newest`;
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 </script>
 
 <template>
@@ -67,6 +67,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
           </svg>
           <figcaption class="hint">{{ trendName(v.drill) }}.</figcaption>
         </figure>
+        <LadderMap v-if="v.drill.levels" :key="`${v.drill.id} ${v.version}`" :drill="v.drill" :list="v.list" />
         <ol class="recent">
           <li v-for="r in v.recent" :key="r.s.id" data-testid="recent">
             <a :href="`#/result/${r.s.id}`">{{ when(r.s.started_at) }}</a>: {{ r.sum!.headline }} <span class="detail">{{ r.sum!.detail }}</span><span v-if="r.sum!.short" class="tag">short</span>

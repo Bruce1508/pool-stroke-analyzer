@@ -123,10 +123,10 @@ function replayError(drill: Drill, s: Session): string | undefined {
   return undefined;
 }
 
-/** An older app could import a then-unknown version without replaying its points. */
-export function invalidStoredPoints(s: Session): boolean {
+/** An older app could import a then-unknown version without replaying it, so a stored session of a known version is played again before its score, points or levels are used. */
+export function invalidStored(s: Session): boolean {
   const drill = findDrill(s.drill_id, s.drill_version);
-  return drill?.scoring.mode === "points" && Boolean(sessionError(s) || replayError(drill, s));
+  return drill !== undefined && Boolean(sessionError(s) || replayError(drill, s));
 }
 
 export interface Merge { put: Session[]; added: number; updated: number; unchanged: number; skippedOpen: number; conflicts: number }
