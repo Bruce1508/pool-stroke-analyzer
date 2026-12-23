@@ -21,3 +21,8 @@ out_rerun/
 .agents/
 .codex/
 AGENTS.md
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcresult

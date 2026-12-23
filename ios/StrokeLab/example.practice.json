@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "id": "practice-last-three",
+  "revision": 1,
+  "distribution": "example",
+  "discipline": "9-ball",
+  "event": "Practice table",
+  "round": "Last three",
+  "provenance": "authored-example",
+  "verified": false,
+  "geometry": "head-left-8x4-v1",
+  "cases": [
+    {
+      "id": "practice-7",
+      "target": 7,
+      "next": 8,
+      "cueStart": {"x": 2.4, "y": 1.6},
+      "cueReference": {"x": 3.4, "y": 2.4},
+      "objects": [
+        {"number": 7, "position": {"x": 3.45, "y": 0.55}, "labelConfidence": "authored"},
+        {"number": 8, "position": {"x": 6.0, "y": 1.0}, "labelConfidence": "authored"},
+        {"number": 9, "position": {"x": 5.0, "y": 3.4}, "labelConfidence": "authored"}
+      ]
+    },
+    {
+      "id": "practice-8",
+      "target": 8,
+      "next": 9,
+      "cueStart": {"x": 3.4, "y": 2.4},
+      "cueReference": {"x": 6.1, "y": 2.7},
+      "objects": [
+        {"number": 8, "position": {"x": 6.0, "y": 1.0}, "labelConfidence": "authored"},
+        {"number": 9, "position": {"x": 5.0, "y": 3.4}, "labelConfidence": "authored"}
+      ]
+    }
+  ]
+}

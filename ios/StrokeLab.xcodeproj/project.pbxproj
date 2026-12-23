@@ -1,0 +1,478 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+
+/* Begin PBXBuildFile section */
+		3CCF1E93A44123175907334F /* ChallengeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04005627EEA187DDC14F4A36 /* ChallengeState.swift */; };
+		8357C436B15D31BB816F9086 /* ChallengeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00BE30FE44280843D1DFCA /* ChallengeView.swift */; };
+		01267B64829E274CA09DB224 /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BE085932012B2C20C4F8D5 /* Controls.swift */; };
+		DB42F2895F6C08CEBC9F2C05 /* LabelLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABDBFC706BD785EE3F73D9B /* LabelLayout.swift */; };
+		C1A6C9EE5093E886D1C325C3 /* PoolTableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89DC6EAE668C20CF88C2318F /* PoolTableView.swift */; };
+		E7E4A2C4B636514FC7D4E7D8 /* RackStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F29C52B9F6E8CF19FC4A7A9 /* RackStudy.swift */; };
+		523B9A27F6F4383B8F7FE6A9 /* StrokeLabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C5CF34C2F420BE0B0618CE /* StrokeLabApp.swift */; };
+		E9230B3415060EF94DF921AF /* StudyCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3490DAA0340A292548FF65BC /* StudyCopy.swift */; };
+		9517DDBA7D408403E111B6F3 /* StudyInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA6726AC1DDDC58DC91642C7 /* StudyInfoView.swift */; };
+		182B75CC877FCBBDD3E1ED83 /* StudyLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B3CB69D07D17609C6EE66C /* StudyLibrary.swift */; };
+		F54092B5F3EE41B60A003E7B /* SummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B171EE7EC194DCD8A1AF8EF /* SummaryView.swift */; };
+		A28C858BEE8472FAEEDD506F /* TableDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 582B2EBC16E5E5774F7BFAB7 /* TableDrawing.swift */; };
+		7412D44ED6CE2A9A5E771635 /* TableGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DA768B024892B89CFF4595 /* TableGeometry.swift */; };
+		9F8BDF63208168EC6CA775C4 /* TableLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7D9C0F8DA05CC9C2C14F12D /* TableLabels.swift */; };
+		48CB83B82AC32FD3754081E0 /* TableMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EF5D6AA7283CC9460B1587D /* TableMarks.swift */; };
+		970FCF1A2B9F3A80F60D64F0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB330FD9CE52857EE41E8A84 /* Theme.swift */; };
+		69493295CF66A237B80EB402 /* ChallengeStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6ABAB7CCF626FE649A7A0C /* ChallengeStateTests.swift */; };
+		702FC5CDA765D4EB426FDF6F /* LabelLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF6933E48F24E68C7345D9AA /* LabelLayoutTests.swift */; };
+		CAAB9CDEF712B793EB12175B /* RackStudyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34806953F9902895680A43D1 /* RackStudyTests.swift */; };
+		19F143D749C93963C1CD5C17 /* Samples.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDAE16E71F647FE1202DA146 /* Samples.swift */; };
+		A7A1B32661ACC0853A38281B /* TableDrawingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B871BD1262E76BBEC015DE4 /* TableDrawingTests.swift */; };
+		6895C1BF53BF898477CD45EB /* TableGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A654D7B21E79C3CFFC8D2D85 /* TableGeometryTests.swift */; };
+		F02C7B304C9B5DFA96057B86 /* Samples.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDAE16E71F647FE1202DA146 /* Samples.swift */; };
+		53BEAADDD17348F66495CCFD /* PracticeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D761025961C6B8A68DF170 /* PracticeUITests.swift */; };
+		370EBC58EAFBCCFA7616BA82 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BE3D51D7B8C607BEE5F77F4A /* Assets.xcassets */; };
+		30E1BC589475BA495020F3C4 /* example.practice.json in Resources */ = {isa = PBXBuildFile; fileRef = 1E5ED4B1F778DDA416B62331 /* example.practice.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D5C989ECF3900545C1C85FB0 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 4CF10244947F6748E29C6062; remoteInfo = StrokeLab; };
+		7FF42A2172F696E02D21714E /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */; proxyType = 1; remoteGlobalIDString = 4CF10244947F6748E29C6062; remoteInfo = StrokeLab; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		04005627EEA187DDC14F4A36 /* ChallengeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeState.swift; sourceTree = "<group>"; };
+		FE00BE30FE44280843D1DFCA /* ChallengeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeView.swift; sourceTree = "<group>"; };
+		77BE085932012B2C20C4F8D5 /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
+		AABDBFC706BD785EE3F73D9B /* LabelLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelLayout.swift; sourceTree = "<group>"; };
+		89DC6EAE668C20CF88C2318F /* PoolTableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoolTableView.swift; sourceTree = "<group>"; };
+		8F29C52B9F6E8CF19FC4A7A9 /* RackStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackStudy.swift; sourceTree = "<group>"; };
+		65C5CF34C2F420BE0B0618CE /* StrokeLabApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeLabApp.swift; sourceTree = "<group>"; };
+		3490DAA0340A292548FF65BC /* StudyCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyCopy.swift; sourceTree = "<group>"; };
+		DA6726AC1DDDC58DC91642C7 /* StudyInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyInfoView.swift; sourceTree = "<group>"; };
+		08B3CB69D07D17609C6EE66C /* StudyLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyLibrary.swift; sourceTree = "<group>"; };
+		7B171EE7EC194DCD8A1AF8EF /* SummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryView.swift; sourceTree = "<group>"; };
+		582B2EBC16E5E5774F7BFAB7 /* TableDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableDrawing.swift; sourceTree = "<group>"; };
+		11DA768B024892B89CFF4595 /* TableGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableGeometry.swift; sourceTree = "<group>"; };
+		C7D9C0F8DA05CC9C2C14F12D /* TableLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableLabels.swift; sourceTree = "<group>"; };
+		8EF5D6AA7283CC9460B1587D /* TableMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableMarks.swift; sourceTree = "<group>"; };
+		EB330FD9CE52857EE41E8A84 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		BE3D51D7B8C607BEE5F77F4A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1E5ED4B1F778DDA416B62331 /* example.practice.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = example.practice.json; sourceTree = "<group>"; };
+		FB6ABAB7CCF626FE649A7A0C /* ChallengeStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChallengeStateTests.swift; sourceTree = "<group>"; };
+		AF6933E48F24E68C7345D9AA /* LabelLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelLayoutTests.swift; sourceTree = "<group>"; };
+		34806953F9902895680A43D1 /* RackStudyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RackStudyTests.swift; sourceTree = "<group>"; };
+		DDAE16E71F647FE1202DA146 /* Samples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Samples.swift; sourceTree = "<group>"; };
+		4B871BD1262E76BBEC015DE4 /* TableDrawingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableDrawingTests.swift; sourceTree = "<group>"; };
+		A654D7B21E79C3CFFC8D2D85 /* TableGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableGeometryTests.swift; sourceTree = "<group>"; };
+		47D761025961C6B8A68DF170 /* PracticeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeUITests.swift; sourceTree = "<group>"; };
+		8953E668E85F8541E5F74A98 /* StrokeLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StrokeLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FBEBDBB0A750E974E1814E73 /* StrokeLabTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StrokeLabTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6B0B8976D72087A51E637A8D /* StrokeLabUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StrokeLabUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				376EB0A99DED2F1429B659B8 /* StrokeLab */,
+				681F11174429F18BC3F6FFA7 /* StrokeLabTests */,
+				16B4B1ED2676D5C16B51D1A4 /* StrokeLabUITests */,
+				105643AA4663A9D06E50D01B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		376EB0A99DED2F1429B659B8 /* StrokeLab */ = {
+			isa = PBXGroup;
+			children = (
+				04005627EEA187DDC14F4A36 /* ChallengeState.swift */,
+				FE00BE30FE44280843D1DFCA /* ChallengeView.swift */,
+				77BE085932012B2C20C4F8D5 /* Controls.swift */,
+				AABDBFC706BD785EE3F73D9B /* LabelLayout.swift */,
+				89DC6EAE668C20CF88C2318F /* PoolTableView.swift */,
+				8F29C52B9F6E8CF19FC4A7A9 /* RackStudy.swift */,
+				65C5CF34C2F420BE0B0618CE /* StrokeLabApp.swift */,
+				3490DAA0340A292548FF65BC /* StudyCopy.swift */,
+				DA6726AC1DDDC58DC91642C7 /* StudyInfoView.swift */,
+				08B3CB69D07D17609C6EE66C /* StudyLibrary.swift */,
+				7B171EE7EC194DCD8A1AF8EF /* SummaryView.swift */,
+				582B2EBC16E5E5774F7BFAB7 /* TableDrawing.swift */,
+				11DA768B024892B89CFF4595 /* TableGeometry.swift */,
+				C7D9C0F8DA05CC9C2C14F12D /* TableLabels.swift */,
+				8EF5D6AA7283CC9460B1587D /* TableMarks.swift */,
+				EB330FD9CE52857EE41E8A84 /* Theme.swift */,
+				BE3D51D7B8C607BEE5F77F4A /* Assets.xcassets */,
+				1E5ED4B1F778DDA416B62331 /* example.practice.json */,
+			);
+			path = StrokeLab;
+			sourceTree = "<group>";
+		};
+		681F11174429F18BC3F6FFA7 /* StrokeLabTests */ = {
+			isa = PBXGroup;
+			children = (
+				FB6ABAB7CCF626FE649A7A0C /* ChallengeStateTests.swift */,
+				AF6933E48F24E68C7345D9AA /* LabelLayoutTests.swift */,
+				34806953F9902895680A43D1 /* RackStudyTests.swift */,
+				DDAE16E71F647FE1202DA146 /* Samples.swift */,
+				4B871BD1262E76BBEC015DE4 /* TableDrawingTests.swift */,
+				A654D7B21E79C3CFFC8D2D85 /* TableGeometryTests.swift */,
+			);
+			path = StrokeLabTests;
+			sourceTree = "<group>";
+		};
+		16B4B1ED2676D5C16B51D1A4 /* StrokeLabUITests */ = {
+			isa = PBXGroup;
+			children = (
+				47D761025961C6B8A68DF170 /* PracticeUITests.swift */,
+			);
+			path = StrokeLabUITests;
+			sourceTree = "<group>";
+		};
+		105643AA4663A9D06E50D01B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8953E668E85F8541E5F74A98 /* StrokeLab.app */,
+				FBEBDBB0A750E974E1814E73 /* StrokeLabTests.xctest */,
+				6B0B8976D72087A51E637A8D /* StrokeLabUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4CF10244947F6748E29C6062 /* StrokeLab */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D9DDEDFE982002987F817B19;
+			buildPhases = (
+				FFF44CFB81D3FFDD02C412A1 /* Sources */,
+				BE23A84D6D28349619AA92E7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = StrokeLab;
+			productName = StrokeLab;
+			productReference = 8953E668E85F8541E5F74A98 /* StrokeLab.app */;
+			productType = "com.apple.product-type.application";
+		};
+		256E617AA23A663C209A176E /* StrokeLabTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AFEC2661869BDC0256CFEED6;
+			buildPhases = (
+				E9EEDFC8FC7E5DAD3B971EAD /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				368FC98BC4371488DD4C85DF /* PBXTargetDependency */,
+			);
+			name = StrokeLabTests;
+			productName = StrokeLabTests;
+			productReference = FBEBDBB0A750E974E1814E73 /* StrokeLabTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		9BE159D5C1018160F9A03440 /* StrokeLabUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 162EF7FECB875F46CA745A54;
+			buildPhases = (
+				CC5D20452B02D33CEE20CE41 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F928CF6F4C8ACD2BFA6CF3F0 /* PBXTargetDependency */,
+			);
+			name = StrokeLabUITests;
+			productName = StrokeLabUITests;
+			productReference = 6B0B8976D72087A51E637A8D /* StrokeLabUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					256E617AA23A663C209A176E = {
+						TestTargetID = 4CF10244947F6748E29C6062;
+					};
+					9BE159D5C1018160F9A03440 = {
+						TestTargetID = 4CF10244947F6748E29C6062;
+					};
+				};
+			};
+			buildConfigurationList = A109D0F4ED1639CE74CB5885;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			minimizedProjectReferenceProxies = 1;
+			productRefGroup = 105643AA4663A9D06E50D01B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4CF10244947F6748E29C6062 /* StrokeLab */,
+				256E617AA23A663C209A176E /* StrokeLabTests */,
+				9BE159D5C1018160F9A03440 /* StrokeLabUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BE23A84D6D28349619AA92E7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				370EBC58EAFBCCFA7616BA82 /* Assets.xcassets in Resources */,
+				30E1BC589475BA495020F3C4 /* example.practice.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FFF44CFB81D3FFDD02C412A1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CCF1E93A44123175907334F /* ChallengeState.swift in Sources */,
+				8357C436B15D31BB816F9086 /* ChallengeView.swift in Sources */,
+				01267B64829E274CA09DB224 /* Controls.swift in Sources */,
+				DB42F2895F6C08CEBC9F2C05 /* LabelLayout.swift in Sources */,
+				C1A6C9EE5093E886D1C325C3 /* PoolTableView.swift in Sources */,
+				E7E4A2C4B636514FC7D4E7D8 /* RackStudy.swift in Sources */,
+				523B9A27F6F4383B8F7FE6A9 /* StrokeLabApp.swift in Sources */,
+				E9230B3415060EF94DF921AF /* StudyCopy.swift in Sources */,
+				9517DDBA7D408403E111B6F3 /* StudyInfoView.swift in Sources */,
+				182B75CC877FCBBDD3E1ED83 /* StudyLibrary.swift in Sources */,
+				F54092B5F3EE41B60A003E7B /* SummaryView.swift in Sources */,
+				A28C858BEE8472FAEEDD506F /* TableDrawing.swift in Sources */,
+				7412D44ED6CE2A9A5E771635 /* TableGeometry.swift in Sources */,
+				9F8BDF63208168EC6CA775C4 /* TableLabels.swift in Sources */,
+				48CB83B82AC32FD3754081E0 /* TableMarks.swift in Sources */,
+				970FCF1A2B9F3A80F60D64F0 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E9EEDFC8FC7E5DAD3B971EAD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69493295CF66A237B80EB402 /* ChallengeStateTests.swift in Sources */,
+				702FC5CDA765D4EB426FDF6F /* LabelLayoutTests.swift in Sources */,
+				CAAB9CDEF712B793EB12175B /* RackStudyTests.swift in Sources */,
+				19F143D749C93963C1CD5C17 /* Samples.swift in Sources */,
+				A7A1B32661ACC0853A38281B /* TableDrawingTests.swift in Sources */,
+				6895C1BF53BF898477CD45EB /* TableGeometryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC5D20452B02D33CEE20CE41 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F02C7B304C9B5DFA96057B86 /* Samples.swift in Sources */,
+				53BEAADDD17348F66495CCFD /* PracticeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		368FC98BC4371488DD4C85DF /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 4CF10244947F6748E29C6062 /* StrokeLab */; targetProxy = D5C989ECF3900545C1C85FB0 /* PBXContainerItemProxy */; };
+		F928CF6F4C8ACD2BFA6CF3F0 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 4CF10244947F6748E29C6062 /* StrokeLab */; targetProxy = 7FF42A2172F696E02D21714E /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B69466B536F8CE43B6356EC1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		64E1E1CBE1CA8E88EF3A838A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		829F863A759C4D80A8BEEFEB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = StrokeLab;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		FEE9AD7FF1F5B46B85FF4FCA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = StrokeLab;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		C30CE79C69FFF09A667A36CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StrokeLab.app/StrokeLab";
+			};
+			name = Debug;
+		};
+		95D82459DCCBFBB31A379EEF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StrokeLab.app/StrokeLab";
+			};
+			name = Release;
+		};
+		9871D3A2C554B27151CACF14 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = StrokeLab;
+			};
+			name = Debug;
+		};
+		E94C8DB6A50DF5F5F5CC9848 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.bruce1508.strokelab.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = StrokeLab;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A109D0F4ED1639CE74CB5885 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B69466B536F8CE43B6356EC1 /* Debug */,
+				64E1E1CBE1CA8E88EF3A838A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D9DDEDFE982002987F817B19 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				829F863A759C4D80A8BEEFEB /* Debug */,
+				FEE9AD7FF1F5B46B85FF4FCA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AFEC2661869BDC0256CFEED6 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C30CE79C69FFF09A667A36CD /* Debug */,
+				95D82459DCCBFBB31A379EEF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		162EF7FECB875F46CA745A54 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9871D3A2C554B27151CACF14 /* Debug */,
+				E94C8DB6A50DF5F5F5CC9848 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}
