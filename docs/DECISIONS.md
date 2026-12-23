@@ -326,3 +326,15 @@ Project setup on Vercel (Bruce, once): import the GitHub repository, Root Direct
 
 Checks: Vitest asserts the generated validator has no `require`, `eval` or Function constructor, and that a note is counted by code point (200 emoji pass, 201 fail; replacing the counter with `s.length` makes that test fail); the import tests run through it. Playwright checks that the page is served with the policy and without `unsafe-eval`, and that a session, an export and imports (valid and truncated) raise no CSP violation; with `style-src 'none'` that test fails, so it sees violations. The first-use test of #89 (three new players, one on iPhone Safari, one on Android Chrome; offline session; export and import across devices, which also covers the real-iPhone check of #88) is Bruce's and is recorded in #89.
 
+
+## D50. A native iPhone pilot in `ios/` (Bruce, 2026-12-23)
+Bruce asked for a native iPhone app to test one idea: place the cue ball for the next shot, then compare with a reference position. It is a local pilot. It does not replace the web practice platform (D35), and nothing in `web/` or `strokelab/` changes. Android waits. D41 to D49 are used on the `warm-workshop-design` branch, so this entry starts at D50.
+
+- **SwiftUI, iOS 17, no dependencies, no server.** One app target, one unit test target, one UI test target. The project file lists every source file by name instead of syncing folders, so a stray data file cannot enter the app.
+- **The table is upright, in diamond units.** `x` runs 0 to 8 from head to foot and `y` runs 0 to 4. Drawing, touch and validation share one set of sizes. The ball radius (0.09) and the pocket radius (0.17) are UI approximations.
+- **No score.** The gap is rounded to a quarter diamond because the reference is an estimate. The app calls the reference an estimate or an example, never the right answer, and shows no path, spin or speed.
+- **The reference stays hidden until the player compares.** Views read it through `ChallengeState.reference`, which is nil until then, for drawing and for VoiceOver.
+- **Private studies are Debug only.** A study about a real match lives in the ignored `data/` folder and is copied into the simulator by hand. The code that reads it is not compiled into Release. `ios/scripts/check-release.sh` builds Release, allows only the expected files and assets, and searches them for the study's ids, names, event and prompts.
+- **Replay leaves the app.** After comparing, a study with a video id offers a link to a fixed YouTube host and path. There is no player and no network request in the app.
+
+This pilot carries no stroke metric, so the science gate does not apply to it. Not checked by machine: a real iPhone, iOS 17, spoken VoiceOver output, the look of the loupe, and opening the replay link. CI does not build `ios/` yet.

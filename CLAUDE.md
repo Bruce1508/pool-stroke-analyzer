@@ -25,6 +25,7 @@ streamlit run app.py
 python -m tools.drillcheck                         # check drills/ against schemas/
 cd web && npm ci && npx playwright install chromium   # web app setup (Node 22.12+)
 cd web && npm run licences && npm test && npm run build && npm run e2e
+# iPhone pilot (D50): build, test and private study steps are in ios/README.md
 ```
 
 Real clips live in `data/` (gitignored). If `data/` is empty, say so and work with synthetic data. Do not invent results for clips you have not run.

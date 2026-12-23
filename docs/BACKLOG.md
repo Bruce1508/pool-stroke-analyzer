@@ -58,6 +58,13 @@ Does not wait for Phase 1 or 2. [Milestone](https://github.com/Bruce1508/pool-st
 - [ ] **A2-1 Scaffold `api/`: FastAPI, PostgreSQL, drill endpoints, route-method test.** ([#90](https://github.com/Bruce1508/pool-stroke-analyzer/issues/90))
 - [ ] **A2-3 Opt-in pseudonymous session statistics.** ([#92](https://github.com/Bruce1508/pool-stroke-analyzer/issues/92)) PRD R17. Needs A1-4, A2-1.
 
+## iPhone pilot (D50)
+
+Local only, separate from Track A. Setup and limits in [ios/README.md](../ios/README.md).
+
+- [x] **I-1 Place and compare.** Native app with two invented positions, a Debug-only private study, tests and a Release check.
+- [ ] **I-2 Try it on a real iPhone (Bruce).** Drag, loupe, VoiceOver, largest text, the replay link and the return from it. Then show it to two or three players and note where they hesitate.
+
 ## Phase 2 (outline, detail when Phase 1 exits)
 
 - B2-1 ([#32](https://github.com/Bruce1508/pool-stroke-analyzer/issues/32)) Automatic hit/miss in the straight-in drill by tracking the cue ball's return path.

@@ -218,6 +218,7 @@ Two tracks (D35). Track A is an open practice platform: a free drill library, dr
 - [PRD.md](PRD.md): what the product is, who it is for, requirements
 - [ROADMAP.md](ROADMAP.md): phases and exit checks
 - [docs/BACKLOG.md](docs/BACKLOG.md): next tasks with acceptance criteria
+- [ios/README.md](ios/README.md): the local iPhone pilot, how to run and test it
 - [docs/RECORDING.md](docs/RECORDING.md): how to film a session
 - [docs/METRICS.md](docs/METRICS.md): metric definitions and their reliability status
 - [docs/RELIABILITY.md](docs/RELIABILITY.md): how metrics are tested for repeatability

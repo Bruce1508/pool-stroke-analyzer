@@ -77,7 +77,7 @@ strokelab gives the drill routine and progress record away as open source (Track
 
 ## Out of scope for v1
 
-Real-time feedback during the stroke. Ball and table tracking during games. Shot suggestions. User accounts and cloud sync of sessions (revisit when users ask, D35). Any upload of video. Leagues, tournaments and ratings. Native mobile apps. Carom and snooker.
+Real-time feedback during the stroke. Ball and table tracking during games. Shot suggestions. User accounts and cloud sync of sessions (revisit when users ask, D35). Any upload of video. Leagues, tournaments and ratings. Native mobile apps, except the local iPhone pilot in `ios/` (D50). Carom and snooker.
 
 ## Success measures
 

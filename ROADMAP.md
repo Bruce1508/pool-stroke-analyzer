@@ -33,6 +33,11 @@ Two tracks run side by side (D35). **Track A, the practice platform**, does not 
 
 The camera counts made and missed for the straight-in drill. Same work as Phase 2 B2-1 (#32), detailed when Phase 1 exits; it lands in the Track A app. No exit check until then. A1 and A2 do not wait for it.
 
+### iPhone pilot (from 2026-12-23, D50)
+
+A native app in `ios/` that asks one question: do players want to place the cue ball for the next shot and compare? It runs locally and blocks neither track.
+
+**Exit check:** Bruce uses it on a real iPhone, and two or three players finish the example without help. Then decide whether to continue, and with which positions.
 
 ## Phase 0: Foundation (week of 2026-12-08)
 
